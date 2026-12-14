@@ -5,7 +5,7 @@ import { useLive } from '../lib/live.js';
 import { useMembers, todayStr } from '../lib/members.js';
 import { useAuth } from '../lib/auth.jsx';
 import { IconPicker, IconTile, ItemIcon, guessIcon } from '../lib/icons.jsx';
-import { Alert, Avatar, Chips, Empty, Field, Modal, PageHeader, Spinner, Tabs } from '../components/ui.jsx';
+import { Alert, Avatar, Chips, DetailRow, EditButton, Empty, Field, Modal, PageHeader, Spinner, Tabs } from '../components/ui.jsx';
 import { PillMenu, QuickAdd, ViewMenu, groupList, useViewPrefs } from '../components/QuickAdd.jsx';
 import AssistantButton from '../components/Assistant.jsx';
 import TodoList from '../components/TodoList.jsx';
@@ -139,7 +139,7 @@ export default function Tasks() {
     setBusy(true); setError('');
     try {
       const body = { ...edit, rotation: edit.repeatUnit ? edit.rotation : [], assignee: edit.repeatUnit ? (edit.rotation[0] || null) : edit.assignee };
-      const { id, done, createdAt, ...rest } = body;
+      const { id, done, createdAt, view, ...rest } = body;
       if (id) await put(`/api/chores/${id}`, rest); else await post('/api/chores', rest);
       setEdit(null);
       if (!id) setText('');
@@ -204,7 +204,7 @@ export default function Tasks() {
                         <Check className="h-3.5 w-3.5" strokeWidth={3} />
                       </button>
                       <IconTile value={c.emoji} fallback="clean" className="bg-sunken text-muted" />
-                      <button className="min-w-0 flex-1 text-left" onClick={() => { setError(''); setEdit({ ...c }); }}>
+                      <button className="min-w-0 flex-1 text-left" onClick={() => { setError(''); setEdit({ ...c, view: true }); }}>
                         <div className="truncate font-medium">{c.title}</div>
                         <div className="flex flex-wrap items-center gap-x-2 text-xs">
                           <span className={due.tone}>{due.date} · {due.label}</span>
@@ -349,8 +349,33 @@ export default function Tasks() {
         )}
       </Modal>
 
-      <Modal open={!!edit} onClose={() => setEdit(null)} title={edit?.id ? 'Aufgabe bearbeiten' : 'Neue Aufgabe'}>
-        {edit && (
+      <Modal open={!!edit} onClose={() => setEdit(null)} title={edit?.view ? 'Aufgabe' : edit?.id ? 'Aufgabe bearbeiten' : 'Neue Aufgabe'}
+        actions={edit?.view && <EditButton onClick={() => setEdit({ ...edit, view: false })} />}>
+        {edit?.view && (() => {
+          const due = dueInfo(edit.dueDate);
+          const who = member(edit.assignee);
+          const rot = (edit.rotation || []).map(member).filter(Boolean);
+          return (
+            <>
+              <div className="mb-3 flex items-center gap-3">
+                <IconTile value={edit.emoji} fallback="clean" className="bg-sunken text-muted" />
+                <h3 className="min-w-0 break-words text-xl font-semibold leading-snug">{edit.title}</h3>
+              </div>
+              <div className="rows border-t border-line">
+                <DetailRow icon={CalendarDays}><span className={due.tone}>{due.date} · {due.label}</span></DetailRow>
+                <DetailRow icon={Repeat}>{repeatLabel(edit)}</DetailRow>
+                <DetailRow icon={CircleUserRound}>
+                  {edit.repeatUnit && rot.length > 0 ? (
+                    <div className="flex flex-wrap items-center gap-2">Reihum: {rot.map((m, i) => <span key={m.id} className="flex items-center gap-1.5"><Avatar name={m.name} color={m.color} photo={m.photo} size="h-6 w-6 text-[10px]" />{m.name}{i < rot.length - 1 && <span className="text-muted">→</span>}</span>)}</div>
+                  ) : who ? <span className="flex items-center gap-1.5"><Avatar name={who.name} color={who.color} photo={who.photo} size="h-6 w-6 text-[10px]" />{who.name}</span> : 'Egal, wer'}
+                </DetailRow>
+                <DetailRow icon={Gauge}>{edit.points} Punkte</DetailRow>
+                <DetailRow icon={SlidersHorizontal}>{edit.notes && <p className="whitespace-pre-wrap text-muted">{edit.notes}</p>}</DetailRow>
+              </div>
+            </>
+          );
+        })()}
+        {edit && !edit.view && (
           <form onSubmit={save} className="space-y-4">
             <Field label="Was ist zu tun?"><input className="input" required autoFocus value={edit.title} onChange={(e) => setEdit({ ...edit, title: e.target.value, emoji: edit.emoji || guessIcon(e.target.value) })} placeholder="z. B. Bad putzen" /></Field>
             <Field label="Symbol"><IconPicker set="chores" value={edit.emoji} onChange={(v) => setEdit({ ...edit, emoji: v })} /></Field>

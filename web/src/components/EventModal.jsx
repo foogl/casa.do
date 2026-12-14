@@ -1,8 +1,8 @@
 import { useState } from 'react';
-import { Trash2 } from 'lucide-react';
+import { CalendarDays, Clock, MapPin, StickyNote, Trash2, Users } from 'lucide-react';
 import { del, post, put } from '../lib/api.js';
 import { useMembers } from '../lib/members.js';
-import { Alert, Avatar, Field, Modal, Spinner, Toggle } from './ui.jsx';
+import { Alert, Avatar, DetailRow, EditButton, Field, Modal, Spinner, Toggle } from './ui.jsx';
 
 export const EVENT_CATEGORIES = [
   ['termin', 'Termin', '#0ea5e9'], ['arzt', 'Arzt', '#ef4444'], ['schule', 'Schule/Kita', '#f59e0b'], ['arbeit', 'Arbeit', '#6366f1'],
@@ -33,6 +33,8 @@ export default function EventModal({ event, onClose, onSaved }) {
   const [ev, setEv] = useState(event);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  // bestehender Termin: erst ansehen, Bearbeiten über den Stift
+  const [editing, setEditing] = useState(!event?.id);
   if (!ev) return null;
 
   async function save(e) {
@@ -49,6 +51,8 @@ export default function EventModal({ event, onClose, onSaved }) {
       onClose();
     } catch (err) { setError(err.message); } finally { setBusy(false); }
   }
+
+  if (!editing) return <EventView ev={ev} members={members} onClose={onClose} onEdit={() => setEditing(true)} />;
 
   return (
     <Modal open onClose={onClose} title={ev.id ? 'Termin bearbeiten' : 'Neuer Termin'}>
@@ -84,6 +88,43 @@ export default function EventModal({ event, onClose, onSaved }) {
           <button className="btn-primary flex-1" disabled={busy}>{busy && <Spinner />} Speichern</button>
         </div>
       </form>
+    </Modal>
+  );
+}
+
+const fmtDay = (d) => new Date(d).toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+const fmtTime = (d) => new Date(d).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' });
+
+/** Leseansicht eines Termins */
+function EventView({ ev, members, onClose, onEdit }) {
+  const cat = EVENT_CATEGORIES.find((c) => c[0] === ev.category) || EVENT_CATEGORIES[0];
+  const color = ev.color || cat[2];
+  const start = new Date(ev.start);
+  const end = new Date(ev.end);
+  const lastDay = ev.allDay ? new Date(+end - 86400000) : end;
+  const multi = lastDay.toDateString() !== start.toDateString();
+  const people = (ev.participants || []).map((id) => members.find((m) => m.id === id)).filter(Boolean);
+  return (
+    <Modal open onClose={onClose} title="Termin" actions={<EditButton onClick={onEdit} />}>
+      <div className="mb-3 flex items-start gap-3">
+        <span className="mt-1.5 h-3.5 w-3.5 shrink-0 rounded-full" style={{ background: color }} />
+        <div className="min-w-0">
+          <h3 className="break-words text-xl font-semibold leading-snug">{ev.title}</h3>
+          <div className="mt-1 flex flex-wrap gap-1.5 text-xs">
+            <span className="chip" style={{ background: `${cat[2]}22`, color: cat[2] }}>{cat[1]}</span>
+            {ev.sourceName && <span className="chip bg-sunken text-muted">{ev.sourceName}</span>}
+          </div>
+        </div>
+      </div>
+      <div className="rows border-t border-line">
+        <DetailRow icon={CalendarDays}>{multi ? `${fmtDay(start)} – ${fmtDay(lastDay)}` : fmtDay(start)}</DetailRow>
+        <DetailRow icon={Clock}>{ev.allDay ? 'ganztägig' : `${fmtTime(start)} – ${fmtTime(end)} Uhr`}</DetailRow>
+        <DetailRow icon={MapPin}>{ev.location}</DetailRow>
+        <DetailRow icon={Users}>{people.length > 0 && (
+          <div className="flex flex-wrap gap-2">{people.map((m) => <span key={m.id} className="flex items-center gap-1.5"><Avatar name={m.name} color={m.color} photo={m.photo} size="h-6 w-6 text-[10px]" />{m.name}</span>)}</div>
+        )}</DetailRow>
+        <DetailRow icon={StickyNote}>{ev.description && <p className="whitespace-pre-wrap text-muted">{ev.description}</p>}</DetailRow>
+      </div>
     </Modal>
   );
 }

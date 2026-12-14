@@ -3,7 +3,7 @@ import { q, one } from '../db.js';
 import { requireUser } from '../auth.js';
 import { encrypt, seal, randomToken, sha256 } from '../crypto.js';
 import { broadcast } from '../live.js';
-import { syncSource } from '../calendar-sync.js';
+import { syncSource, syncNow } from '../calendar-sync.js';
 import { fire, onEventCreated } from '../push.js';
 import { portalUrl, getSetting } from '../settings.js';
 import { scheduleTwoWaySync, detachSources } from '../integrations/google-calendar-sync.js';
@@ -130,6 +130,14 @@ export default async function calendarRoutes(app) {
 
   app.register(async (priv) => {
     priv.addHook('preHandler', requireUser);
+
+    // App/Widget im Vordergrund: Google-Kalender und Google Tasks gleich abgleichen.
+    // Wartet höchstens 8 s; neue Daten kommen sonst per Live-Aktualisierung nach.
+    priv.post('/api/sync/now', async (req) => {
+      if (process.env.NO_BACKGROUND_JOBS === '1') return { skipped: true };
+      const run = syncNow(req.log);
+      return Promise.race([run, new Promise((r) => setTimeout(() => r({ pending: true }), 8000))]);
+    });
 
     // Alles im Zeitraum: eigene Termine + Handy-Kalender + fällige Aufgaben
     priv.get('/api/calendar', async (req, reply) => {

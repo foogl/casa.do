@@ -150,7 +150,7 @@ if (process.env.NO_BACKGROUND_JOBS !== '1') {
   const calSync = () => syncAll(app.log).catch((e) => app.log.error(e));
   setTimeout(calSync, 20_000).unref();
   setInterval(calSync, 15 * 60_000).unref();
-  // Zwei-Wege-Kalender (Google) zusätzlich alle 5 Minuten
+  // Google-Kalender (Abgleich und Nur-anzeigen) zusätzlich alle 5 Minuten
   setInterval(() => syncTwoWay(app.log).catch((e) => app.log.error(e)), 5 * 60_000).unref();
   // Google Tasks alle 5 Minuten
   setTimeout(() => syncAllTodoLists(app.log).catch((e) => app.log.error(e)), 30_000).unref();

@@ -82,10 +82,16 @@ async function loadAccount(src) {
 }
 
 /** Nur anzeigen */
+const readPrints = new Map();
+/** Nur-anzeigen-Kalender neu laden; liefert, ob sich seit dem letzten Abruf etwas geändert hat */
 export async function syncGoogleRead(src) {
   const account = await loadAccount(src);
   const { from, to } = windowRange();
   const items = await listEvents(account, src.url, from, to);
+  const print = items.map((g) => `${g.id}:${g.updated || g.etag || ''}`).sort().join('|');
+  const changed = readPrints.get(src.id) !== print;
+  readPrints.set(src.id, print);
+  if (!changed) return { count: items.length, changed: false };
   await tx(async (c) => {
     await c.query('DELETE FROM calendar_cache WHERE source_id = $1', [src.id]);
     for (const g of items) {
@@ -97,7 +103,7 @@ export async function syncGoogleRead(src) {
       );
     }
   });
-  return items.length;
+  return { count: items.length, changed: true };
 }
 
 const norm = (t) => String(t || '').trim().toLowerCase();

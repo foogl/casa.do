@@ -7,7 +7,7 @@ import { PageHeader } from '../components/ui.jsx';
 import EventModal, { fromEvent, newEventFor } from '../components/EventModal.jsx';
 import CalendarConnect from '../components/CalendarConnect.jsx';
 import AssistantButton from '../components/Assistant.jsx';
-import { CalendarChips, useCalendarFilter } from '../components/CalendarFilter.jsx';
+import { CalendarChips, FilterButton, useCalendarFilter } from '../components/CalendarFilter.jsx';
 
 const WEEKDAYS = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'];
 const sameDay = (a, b) => a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
@@ -50,6 +50,7 @@ export default function Calendar() {
   const [connect, setConnect] = useState(false);
   const filter = useCalendarFilter([{ key: 'casadu', name: 'casadu', color: '#8b5cf6' }, { key: 'chores', name: 'Aufgaben', color: '#6366f1' }]);
   const shown = items.filter(filter.visible);
+  const [showFilter, setShowFilter] = useState(false);
 
   const grid = useMemo(() => {
     const first = new Date(month);
@@ -79,14 +80,15 @@ export default function Calendar() {
         title="Kalender"
         subtitle="Termine, Handy-Kalender & Aufgaben"
         action={(
-          <div className="flex gap-2">
+          <div className="flex items-center gap-2">
+            <FilterButton open={showFilter} onClick={() => setShowFilter(!showFilter)} active={filter.hidden.size > 0} />
             <button className="btn-ghost" onClick={() => setConnect(true)}><Link2 className="h-4 w-4" /> <span className="hidden sm:inline">Handy-Kalender</span></button>
             <button className="btn-add" onClick={() => setEdit(newEventFor(selected))}><Plus className="h-4 w-4" /> <span className="hidden sm:inline">Termin</span></button>
           </div>
         )}
       />
 
-      <CalendarChips filter={filter} />
+      {showFilter && <CalendarChips filter={filter} />}
 
       <div className="grid gap-4 lg:grid-cols-[1fr_340px]">
         <div className="card p-3 sm:p-4">
@@ -128,8 +130,18 @@ export default function Calendar() {
       </div>
 
       {edit && <EventModal event={edit} onClose={() => setEdit(null)} onSaved={load} />}
-      {detail && (
-        <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/50 sm:items-center" onClick={() => setDetail(null)}>
+      <ExternalEventDetail detail={detail} onClose={() => setDetail(null)} />
+      <CalendarConnect open={connect} onClose={() => setConnect(false)} onChanged={load} />
+      <AssistantButton module="kalender" onApplied={load} examples={['Zahnarzt nächsten Dienstag um 9 Uhr', 'Was steht diese Woche an?', 'Elternabend am 15. um 19:30']} placeholder="z. B. Friseur Freitag 14 Uhr" />
+    </div>
+  );
+}
+
+/** Termin aus einem verbundenen Kalender (nur ansehen) */
+export function ExternalEventDetail({ detail, onClose }) {
+  if (!detail) return null;
+  return (
+        <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/50 sm:items-center" onClick={onClose}>
           <div className="card w-full max-w-md rounded-b-none p-6 sm:rounded-3xl" onClick={(e) => e.stopPropagation()}>
             <div className="mb-1 flex items-center gap-2 text-xs text-muted"><span className="h-3 w-3 rounded-full" style={{ background: detail.color }} />{detail.sourceName}</div>
             <h2 className="text-lg font-semibold">{detail.title}</h2>
@@ -139,9 +151,5 @@ export default function Calendar() {
             <p className="mt-4 text-xs text-muted">Aus einem verbundenen Kalender – ändern im Kalender des Handys.</p>
           </div>
         </div>
-      )}
-      <CalendarConnect open={connect} onClose={() => setConnect(false)} onChanged={load} />
-      <AssistantButton module="kalender" onApplied={load} examples={['Zahnarzt nächsten Dienstag um 9 Uhr', 'Was steht diese Woche an?', 'Elternabend am 15. um 19:30']} placeholder="z. B. Friseur Freitag 14 Uhr" />
-    </div>
   );
 }

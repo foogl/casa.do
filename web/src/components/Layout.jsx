@@ -11,7 +11,7 @@ import { useAuth } from '../lib/auth.jsx';
 import { MAIN, BOTTOM_COUNT } from '../lib/nav.js';
 import { UiPrefsProvider, orderedNav, useUiPrefsState } from '../lib/uiPrefs.jsx';
 import { ItemIcon } from '../lib/icons.jsx';
-import { get } from '../lib/api.js';
+import { get, post } from '../lib/api.js';
 import { Avatar, Spinner } from './ui.jsx';
 import { Popover, MenuItem } from './QuickAdd.jsx';
 import { AssistantProvider } from './Assistant.jsx';
@@ -130,6 +130,13 @@ export default function Layout() {
   const mainRef = useRef(null);
   useNoAutofill();
   useTheme(); // Hell/Dunkel anwenden und bei „Wie Gerät“ dem System folgen (Umschalter jetzt im Profil)
+  // Beim Öffnen und wenn die App wieder in den Vordergrund kommt: Google-Kalender und -Tasks gleich abgleichen
+  useEffect(() => {
+    const now = () => { if (document.visibilityState === 'visible') post('/api/sync/now').catch(() => {}); };
+    now();
+    document.addEventListener('visibilitychange', now);
+    return () => document.removeEventListener('visibilitychange', now);
+  }, []);
   useEffect(() => { setMore(false); setMobileSearch(false); window.scrollTo(0, 0); mainRef.current?.scrollTo(0, 0); }, [loc.pathname]);
   const extra = adminNav(user);
   const ui = useUiPrefsState();

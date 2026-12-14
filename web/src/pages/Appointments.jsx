@@ -7,7 +7,8 @@ import { Avatar, Chips, Empty, PageHeader, Spinner } from '../components/ui.jsx'
 import { PillMenu, QuickAdd, ViewMenu, groupList, useViewPrefs } from '../components/QuickAdd.jsx';
 import EventModal, { EVENT_CATEGORIES, fromEvent, newEventFor } from '../components/EventModal.jsx';
 import AssistantButton from '../components/Assistant.jsx';
-import { CalendarChips, useCalendarFilter } from '../components/CalendarFilter.jsx';
+import { CalendarChips, FilterButton, useCalendarFilter } from '../components/CalendarFilter.jsx';
+import { ExternalEventDetail } from './Calendar.jsx';
 
 const pad = (n) => String(n).padStart(2, '0');
 const ymd = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
@@ -43,8 +44,15 @@ export default function Appointments() {
   const [busy, setBusy] = useState(false);
   const [quick, setQuick] = useState({ date: addDays(1), time: null, category: 'termin' });
   const [prefs, setPrefs] = useViewPrefs('appointments', { sort: 'date', group: true, groupBy: 'day' });
-  const load = useCallback(() => get('/api/events').then(setEvents), []);
-  // nur Kalender, aus denen hier Termine stammen (casadu + abgeglichene); angezeigte Kalender erscheinen im Kalender
+  // casadu-Termine und Termine aus angezeigten Kalendern (z. B. geteilter Kalender), ohne Aufgaben
+  const load = useCallback(() => {
+    const from = new Date(Date.now() - 86400000).toISOString();
+    const to = new Date(Date.now() + 365 * 86400000).toISOString();
+    return get(`/api/calendar?from=${from}&to=${to}`).then((all) => setEvents(all.filter((e) => e.source !== 'chore')));
+  }, []);
+  const [detail, setDetail] = useState(null);
+  const [showFilter, setShowFilter] = useState(false);
+  // nur Kalender, aus denen hier Termine stammen
   const filter = useCalendarFilter([{ key: 'casadu', name: 'casadu', color: '#8b5cf6' }]);
   const evCals = new Set((events || []).map((e) => e.calendar?.key));
   const termFilter = { ...filter, calendars: filter.calendars.filter((c) => evCals.has(c.key)) };
@@ -76,10 +84,10 @@ export default function Appointments() {
   }
 
   const catInfo = (k) => EVENT_CATEGORIES.find((c) => c[0] === k) || EVENT_CATEGORIES[0];
-  const list = (events || []).filter((e) => (cat === 'all' || e.category === cat) && filter.visible(e))
+  const list = (events || []).filter((e) => (cat === 'all' || (e.source !== 'external' && e.category === cat)) && filter.visible(e))
     .sort((a, b) => (prefs.sort === 'title' ? a.title.localeCompare(b.title, 'de') : new Date(a.start) - new Date(b.start)));
   const groups = !prefs.group ? [['', list]]
-    : prefs.groupBy === 'category' ? groupList(list, (e) => catInfo(e.category)[1], (k) => EVENT_CATEGORIES.findIndex((c) => c[1] === k))
+    : prefs.groupBy === 'category' ? groupList(list, (e) => (e.source === 'external' ? e.sourceName : catInfo(e.category)[1]), (k) => EVENT_CATEGORIES.findIndex((c) => c[1] === k))
       : groupList(list, (e) => relDay(e.start), () => 0);
 
   const dateLabel = QUICK_DATES().find(([, v]) => v === quick.date)?.[0] || dayLabel(quick.date);
@@ -103,17 +111,24 @@ export default function Appointments() {
   return (
     <div className="mx-auto max-w-2xl">
       <PageHeader title="Termine" subtitle="Arzt, Schule, Handwerker & Co." action={
-        <ViewMenu prefs={prefs} setPrefs={setPrefs} sorts={[['date', 'Datum'], ['title', 'Name']]} groups={[['day', 'Tag'], ['category', 'Art']]} />
+        <div className="flex items-center gap-2">
+          <FilterButton open={showFilter} onClick={() => setShowFilter(!showFilter)} active={cat !== 'all' || termFilter.calendars.some((c) => filter.hidden.has(c.key))} />
+          <ViewMenu prefs={prefs} setPrefs={setPrefs} sorts={[['date', 'Datum'], ['title', 'Name']]} groups={[['day', 'Tag'], ['category', 'Art']]} />
+        </div>
       } />
 
       <QuickAdd value={text} onChange={setText} onSubmit={quickAdd} busy={busy} options={options}
         placeholder="Neuer Termin, z. B. Zahnarzt 10:30"
         aiHint="Die KI trägt den Termin ein, z. B. „Kinderarzt U8 am 3. März 10:30“" />
 
-      <CalendarChips filter={termFilter} className="mb-2" />
-      <div className="mb-4 overflow-x-auto pb-1">
-        <Chips value={cat} onChange={setCat} options={[['all', 'Alle'], ...EVENT_CATEGORIES.map(([k, l]) => [k, l])]} />
-      </div>
+      {showFilter && (
+        <div className="mb-4">
+          <CalendarChips filter={termFilter} className="mb-2" />
+          <div className="overflow-x-auto pb-1">
+            <Chips value={cat} onChange={setCat} options={[['all', 'Alle'], ...EVENT_CATEGORIES.map(([k, l]) => [k, l])]} />
+          </div>
+        </div>
+      )}
 
       {!events ? <Spinner className="h-6 w-6 text-muted" /> : list.length === 0 ? (
         <Empty icon={CalendarX2} title="Keine anstehenden Termine" text="Oben einen Termin eintippen, die Uhrzeit wird aus dem Text erkannt." />
@@ -122,7 +137,7 @@ export default function Appointments() {
           {label && <h2 className="section-title mb-2">{label}</h2>}
           <div className="card rows overflow-hidden">
             {evs.map((e) => (
-              <button key={e.id} onClick={() => setEdit(fromEvent(e))} className="flex w-full items-center gap-4 p-3 text-left hover:bg-sunken">
+              <button key={e.id} onClick={() => (e.source === 'external' ? setDetail(e) : setEdit(fromEvent(e)))} className="flex w-full items-center gap-4 p-3 text-left hover:bg-sunken">
                 <div className="grid w-12 shrink-0 place-items-center rounded-xl py-1.5" style={{ background: `${e.color}22`, color: e.color }}>
                   <div className="text-lg font-semibold leading-none">{new Date(e.start).getDate()}</div>
                   <div className="text-[10px] font-medium uppercase">{new Date(e.start).toLocaleDateString('de-DE', { month: 'short' })}</div>
@@ -141,6 +156,7 @@ export default function Appointments() {
           </div>
         </section>
       ))}
+      <ExternalEventDetail detail={detail} onClose={() => setDetail(null)} />
       {edit && <EventModal event={edit} onClose={() => setEdit(null)} onSaved={() => { if (!edit.id) setText(''); load(); }} />}
       <AssistantButton module="termine" onApplied={load} examples={['Kinderarzt U8 am 3. März 10:30', 'Heizungswartung nächste Woche Mittwoch vormittags']} placeholder="Termin beschreiben …" />
     </div>

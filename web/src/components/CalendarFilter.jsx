@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Check } from 'lucide-react';
+import { Check, ListFilter } from 'lucide-react';
 import { get } from '../lib/api.js';
 
 const KEY = 'calendar-hidden';
@@ -42,5 +42,16 @@ export function CalendarChips({ filter, className = 'mb-4' }) {
         );
       })}
     </div>
+  );
+}
+
+/** Filter-Symbol (neben dem Sortieren); Punkt = es ist gerade etwas ausgefiltert */
+export function FilterButton({ open, onClick, active }) {
+  return (
+    <button type="button" onClick={onClick} title="Filter" aria-expanded={open}
+      className={`icon-btn relative ${open ? '!text-accent' : ''}`}>
+      <ListFilter className="h-4 w-4" />
+      {active && <span className="absolute right-1.5 top-1.5 h-2 w-2 rounded-full bg-accent" />}
+    </button>
   );
 }

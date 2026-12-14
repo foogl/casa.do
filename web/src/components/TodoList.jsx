@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useState } from 'react';
-import { AlertTriangle, CalendarDays, Check, ListChecks, ListPlus, RefreshCw, Trash2, Undo2 } from 'lucide-react';
+import { AlertTriangle, CalendarDays, Check, ListChecks, ListPlus, RefreshCw, StickyNote, Trash2, Undo2 } from 'lucide-react';
 import { del, get, post, put } from '../lib/api.js';
 import { useLive } from '../lib/live.js';
 import { todayStr } from '../lib/members.js';
-import { Alert, Empty, Field, Modal, Spinner } from './ui.jsx';
+import { Alert, DetailRow, EditButton, Empty, Field, Modal, Spinner } from './ui.jsx';
 import { PillMenu, QuickAdd } from './QuickAdd.jsx';
 
 const ymd = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
@@ -103,7 +103,7 @@ export default function TodoList({ onCount }) {
           className={`grid h-6 w-6 shrink-0 place-items-center rounded-full border-2 transition hover:border-success hover:bg-success hover:text-white ${t.done ? 'border-success bg-success text-white' : 'border-line text-transparent'}`}>
           {t.done ? <Undo2 className="h-3 w-3" /> : <Check className="h-3.5 w-3.5" strokeWidth={3} />}
         </button>
-        <button className="min-w-0 flex-1 text-left" onClick={() => { setError(''); setEdit({ ...t }); }}>
+        <button className="min-w-0 flex-1 text-left" onClick={() => { setError(''); setEdit({ ...t, view: true }); }}>
           <div className={`truncate font-medium ${t.done ? 'text-muted line-through' : ''}`}>{t.title}</div>
           <div className="flex flex-wrap items-center gap-x-2 text-xs">
             {d.label && !t.done && <span className={d.tone}>{d.label}</span>}
@@ -156,8 +156,20 @@ export default function TodoList({ onCount }) {
         </section>
       )}
 
-      <Modal open={!!edit} onClose={() => setEdit(null)} title="To-do bearbeiten">
-        {edit && (
+      <Modal open={!!edit} onClose={() => setEdit(null)} title={edit?.view ? 'To-do' : 'To-do bearbeiten'}
+        actions={edit?.view && <EditButton onClick={() => setEdit({ ...edit, view: false })} />}>
+        {edit?.view && (
+          <>
+            <h3 className={`mb-3 break-words text-xl font-semibold leading-snug ${edit.done ? 'text-muted line-through' : ''}`}>{edit.title}</h3>
+            <div className="rows border-t border-line">
+              <DetailRow icon={CalendarDays}>{edit.dueDate ? new Date(`${edit.dueDate}T12:00`).toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'long' }) : 'Ohne Fälligkeit'}</DetailRow>
+              {edit.done && <DetailRow icon={Check}>Erledigt{edit.doneAt ? ` am ${new Date(edit.doneAt).toLocaleDateString('de-DE', { day: 'numeric', month: 'long' })}` : ''}</DetailRow>}
+              <DetailRow icon={ListChecks}>{listById.get(edit.listId)?.name}{listById.get(edit.listId)?.google && <span className="ml-2 inline-flex items-center gap-1 text-xs text-muted"><GoogleDot /> Google Tasks</span>}</DetailRow>
+              <DetailRow icon={StickyNote}>{edit.notes && <p className="whitespace-pre-wrap text-muted">{edit.notes}</p>}</DetailRow>
+            </div>
+          </>
+        )}
+        {edit && !edit.view && (
           <form onSubmit={save} className="space-y-4">
             <Field label="Titel"><input className="input" required maxLength={300} value={edit.title} onChange={(e) => setEdit({ ...edit, title: e.target.value })} /></Field>
             <Field label="Fällig">

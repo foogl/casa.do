@@ -4,6 +4,8 @@ import { q, tx } from './db.js';
 import { decrypt, seal, blind } from './crypto.js';
 import { fetchText } from './net.js';
 import { syncGoogleRead, syncGoogleTwoWay } from './integrations/google-calendar-sync.js';
+import { syncAllTodoLists } from './integrations/google-tasks-sync.js';
+import { broadcast } from './live.js';
 
 const WINDOW_PAST_DAYS = 60;
 const WINDOW_FUTURE_DAYS = 400;
@@ -98,8 +100,10 @@ export async function syncSource(src) {
   const to = new Date(Date.now() + WINDOW_FUTURE_DAYS * 86400000);
   if (src.kind === 'google') {
     try {
-      const res = src.mode === 'sync' ? await syncGoogleTwoWay(src) : { count: await syncGoogleRead(src) };
+      const res = src.mode === 'sync' ? await syncGoogleTwoWay(src) : await syncGoogleRead(src);
       await q('UPDATE calendar_sources SET last_sync = now(), last_error = NULL WHERE id = $1', [src.id]);
+      // offene Seiten und das Widget sofort neu laden lassen, wenn von Google etwas Neues kam
+      if (res.changed || res.in || res.updatedIn || res.deletedIn) broadcast('calendar');
       return { ok: true, ...res };
     } catch (e) {
       const msg = String(e.message || e).slice(0, 300);
@@ -141,10 +145,26 @@ export async function syncAll(log) {
   }
 }
 
+/** Alle Google-Kalender (Abgleich und Nur-anzeigen) */
 export async function syncTwoWay(log) {
-  const r = await q(`SELECT * FROM calendar_sources WHERE kind = 'google' AND mode = 'sync'`);
+  const r = await q(`SELECT * FROM calendar_sources WHERE kind = 'google'`);
   for (const src of r.rows) {
     const res = await syncSource(src);
     if (!res.ok) log?.warn(`Kalender ${src.name}: ${res.error}`);
   }
+}
+
+// Sofort-Abgleich, wenn jemand die App öffnet oder wieder in den Vordergrund holt
+// (höchstens alle 30 Sekunden, laufende Abgleiche werden nicht doppelt gestartet)
+let lastNow = 0;
+let nowRun = null;
+export function syncNow(log) {
+  if (nowRun) return nowRun;
+  if (Date.now() - lastNow < 30_000) return Promise.resolve({ skipped: true });
+  lastNow = Date.now();
+  nowRun = Promise.all([syncTwoWay(log), syncAllTodoLists(log)])
+    .then(() => ({ ok: true }))
+    .catch((e) => { log?.error(e); return { ok: false }; })
+    .finally(() => { nowRun = null; });
+  return nowRun;
 }
