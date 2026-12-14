@@ -1,13 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
 import { useNoAutofill } from '../lib/noAutofill.js';
+import { useTheme } from '../lib/theme.js';
 import InstallBanner from './InstallBanner.jsx';
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import {
-  CalendarClock, CalendarDays, CheckSquare, ChefHat, ChevronDown, LayoutGrid, LogOut, Menu, Moon, PiggyBank, Search, Server,
-  Settings, ShoppingCart, Sparkles, Sun, Users, Wallet, X,
+  CalendarClock, CalendarDays, CheckSquare, ChefHat, ChevronDown, LayoutGrid, LogOut, Menu, PiggyBank, Search, Server,
+  Settings, ShoppingCart, Sparkles, Users, Wallet, X,
 } from 'lucide-react';
 import { useAuth } from '../lib/auth.jsx';
-import { useTheme } from '../lib/theme.js';
 import { get } from '../lib/api.js';
 import { Avatar, Spinner } from './ui.jsx';
 import { Popover, MenuItem } from './QuickAdd.jsx';
@@ -38,20 +38,6 @@ function NavItem({ to, label, icon: Icon, end, onClick }) {
     <NavLink to={to} end={end} onClick={onClick} className={({ isActive }) => `flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition ${isActive ? 'bg-accent-soft text-accent' : 'text-ink/80 hover:bg-sunken hover:text-ink'}`}>
       <Icon className="h-[18px] w-[18px]" strokeWidth={1.8} /> {label}
     </NavLink>
-  );
-}
-
-/** Sonne – Schalter – Mond, wie in der Vorlage */
-function ThemeSwitch() {
-  const { dark, toggle } = useTheme();
-  return (
-    <button onClick={toggle} className="flex items-center gap-2 rounded-xl px-1.5 py-1 text-muted hover:text-ink" title={dark ? 'Hell' : 'Dunkel'} aria-label="Hell/Dunkel umschalten">
-      <Sun className={`h-[18px] w-[18px] ${dark ? '' : 'text-ink'}`} />
-      <span className="relative h-5 w-9 rounded-full bg-sunken ring-1 ring-line">
-        <span className={`absolute top-0.5 h-4 w-4 rounded-full transition-all ${dark ? 'left-[18px] bg-ink/70' : 'left-0.5 bg-muted'}`} />
-      </span>
-      <Moon className={`h-[18px] w-[18px] ${dark ? 'text-ink' : ''}`} />
-    </button>
   );
 }
 
@@ -135,6 +121,7 @@ export default function Layout() {
   const [mobileSearch, setMobileSearch] = useState(false);
   const mainRef = useRef(null);
   useNoAutofill();
+  useTheme(); // Hell/Dunkel anwenden und bei „Wie Gerät“ dem System folgen (Umschalter jetzt im Profil)
   useEffect(() => { setMore(false); setMobileSearch(false); window.scrollTo(0, 0); mainRef.current?.scrollTo(0, 0); }, [loc.pathname]);
   const extra = adminNav(user);
   const current = [...MAIN, ...extra].find((n) => (n.end ? loc.pathname === n.to : loc.pathname.startsWith(n.to)));
@@ -154,7 +141,6 @@ export default function Layout() {
               <div className="mx-auto hidden w-full max-w-md md:block"><SearchBox /></div>
               <div className="ml-auto flex items-center gap-1.5 sm:gap-3">
                 <button className="icon-btn md:hidden" onClick={() => setMobileSearch(true)} aria-label="Suchen"><Search className="h-4 w-4" /></button>
-                <ThemeSwitch />
                 <AccountMenu />
               </div>
             </div>

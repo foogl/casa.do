@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
+import { useTheme } from '../lib/theme.js';
 import { Link, useNavigate } from 'react-router-dom';
-import { Bell, Heart, Info, Lock, Server, ChevronRight, LogOut, Mail, Monitor, Palette, ShieldCheck, Sparkles, Users, Home as HomeIcon, KeyRound, Plug, X, EyeOff, Bot, BellRing } from 'lucide-react';
+import { Bell, Heart, Info, Lock, Server, ChevronRight, LogOut, Mail, Monitor, Palette, ShieldCheck, Sparkles, Users, Home as HomeIcon, KeyRound, Plug, X, EyeOff, Bot, BellRing, Sun, Moon, UserRound, SunMoon } from 'lucide-react';
 import { useAuth } from '../lib/auth.jsx';
 import { del, get, patch, post, put } from '../lib/api.js';
 import { Alert, Avatar, Field, Modal, PageHeader, Spinner } from '../components/ui.jsx';
@@ -29,10 +30,11 @@ function About() {
 
 const COLORS = ['#6366f1', '#8b5cf6', '#ec4899', '#ef4444', '#f59e0b', '#22c55e', '#14b8a6', '#0ea5e9'];
 
-function Section({ title, icon: Icon, children, id }) {
+function Section({ title, icon: Icon, children, id, desc }) {
   return (
     <section id={id} className="card scroll-mt-4 p-5 sm:p-6">
-      <h2 className="mb-4 flex items-center gap-2 font-semibold"><Icon className="h-5 w-5 text-accent" /> {title}</h2>
+      <h2 className={`flex items-center gap-2 font-semibold ${desc ? 'mb-1' : 'mb-4'}`}><Icon className="h-5 w-5 text-accent" /> {title}</h2>
+      {desc && <p className="mb-4 text-sm text-muted">{desc}</p>}
       {children}
     </section>
   );
@@ -55,7 +57,7 @@ function Profile() {
   return (
     <Section title="Profil" icon={Palette}>
       <form className="space-y-4" onSubmit={(e) => { e.preventDefault(); f.run(async () => { const r = await patch('/api/me', f.v); setUser(r.user); }); }}>
-        <div className="flex items-center gap-4">
+        <div className="flex flex-col items-start gap-4 sm:flex-row sm:items-center">
           <PhotoPicker person={{ ...user, name: f.v.name, color: f.v.color }} size="h-16 w-16 text-lg" onChange={(photo) => setUser({ ...user, photo })} />
           <div className="flex flex-wrap gap-2">
             {COLORS.map((c) => <button type="button" key={c} onClick={() => f.setV({ ...f.v, color: c })} className={`h-8 w-8 rounded-full transition ${f.v.color === c ? 'ring-2 ring-offset-2 ring-accent ring-offset-surface' : ''}`} style={{ background: c }} aria-label={c} />)}
@@ -65,6 +67,35 @@ function Profile() {
         <Alert>{f.msg.error}</Alert><Alert tone="success">{f.msg.ok}</Alert>
         <button className="btn-primary" disabled={f.busy}>Speichern</button>
       </form>
+    </Section>
+  );
+}
+
+function Appearance() {
+  const { mode, setMode } = useTheme();
+  const opts = [['system', 'Wie Gerät', Monitor], ['light', 'Hell', Sun], ['dark', 'Dunkel', Moon]];
+  return (
+    <Section title="Darstellung" icon={SunMoon} desc="Gilt für dieses Gerät.">
+      <div className="grid grid-cols-3 gap-2">
+        {opts.map(([k, l, I]) => (
+          <button key={k} type="button" onClick={() => setMode(k)} className={`flex flex-col items-center gap-1.5 rounded-2xl border p-3 text-sm font-medium transition ${mode === k ? 'border-accent bg-accent-soft text-accent' : 'border-line text-muted hover:text-ink'}`}>
+            <I className="h-5 w-5" />{l}
+          </button>
+        ))}
+      </div>
+    </Section>
+  );
+}
+
+function Privacy() {
+  return (
+    <Section title="Datenschutz" icon={Lock}>
+      <ul className="space-y-2.5 text-sm text-muted [&>li]:flex [&>li]:gap-2.5 [&_svg]:mt-0.5 [&_svg]:h-4 [&_svg]:w-4 [&_svg]:shrink-0 [&_svg]:text-accent">
+        <li><KeyRound /><span>Alle Inhalte (Namen, E-Mails, Aufgaben, Einkauf, Termine, Rezepte, Beträge, Zugangsdaten) liegen <b>verschlüsselt</b> in der Datenbank (AES-256-GCM).</span></li>
+        <li><EyeOff /><span>IP-Adressen und E-Mails in Anmelde-Protokollen werden nur als nicht umkehrbare Prüfsumme gespeichert; einzelne Aufrufe werden nicht protokolliert.</span></li>
+        <li><Bot /><span>An die KI gehen keine echten Namen oder E-Mail-Adressen – Personen heißen dort „Person A“, „Person B“ …</span></li>
+        <li><BellRing /><span>Push-Nachrichten sind auf dem Weg zum Handy Ende-zu-Ende-verschlüsselt.</span></li>
+      </ul>
     </Section>
   );
 }
@@ -149,7 +180,7 @@ function deviceName(ua = '') {
   return `${os}${br ? ` · ${br}` : ''}`;
 }
 
-function AdminSettings() {
+function AdminSettings({ part }) {
   const { refresh } = useAuth();
   const [s, setS] = useState(null);
   const hh = useForm({ name: '' });
@@ -167,7 +198,26 @@ function AdminSettings() {
 
   if (!s) return <Spinner />;
   const prov = s.aiProviders.find((p) => p.id === ai.v.provider);
+  const aiForm = (
+        <form className="space-y-3" onSubmit={(e) => { e.preventDefault(); ai.run(() => put('/api/settings/ai', ai.v)); }}>
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+            {[{ id: 'none', name: 'Aus' }, ...s.aiProviders].map((p) => (
+              <button type="button" key={p.id} onClick={() => ai.setV({ provider: p.id, model: p.defaultModel || '', apiKey: '', baseUrl: '' })} className={`rounded-2xl border p-3 text-left text-xs font-medium transition ${ai.v.provider === p.id ? 'border-accent bg-accent-soft' : 'border-line'}`}>{p.name}</button>
+            ))}
+          </div>
+          {prov?.needsKey && <Field label="API-Schlüssel" hint={s.ai?.hasKey && s.ai.provider === prov.id ? 'Leer lassen, um den gespeicherten zu behalten' : ''}><input className="input font-mono" type="password" autoComplete="off" value={ai.v.apiKey} onChange={(e) => ai.setV({ ...ai.v, apiKey: e.target.value })} /></Field>}
+          {prov?.needsUrl && <Field label="Adresse des KI-Servers"><input className="input" placeholder={prov.defaultUrl || 'http://…'} value={ai.v.baseUrl} onChange={(e) => ai.setV({ ...ai.v, baseUrl: e.target.value })} /></Field>}
+          {prov && <Field label="Modell"><input className="input" value={ai.v.model} onChange={(e) => ai.setV({ ...ai.v, model: e.target.value })} /></Field>}
+          <Alert>{ai.msg.error}</Alert><Alert tone="success">{ai.msg.ok}</Alert>
+          <button className="btn-primary" disabled={ai.busy}>Speichern</button>
+        </form>
+  );
 
+  if (part === 'ai') return (
+      <Section title="KI" icon={Sparkles} desc="Welcher KI-Dienst für Assistent, Vorschläge und Rezept-Import genutzt wird.">
+        {aiForm}
+      </Section>
+  );
   return (
     <>
       <Section title="Haushalt" icon={HomeIcon}>
@@ -179,9 +229,8 @@ function AdminSettings() {
         <Link to="/mitglieder" className="mt-4 flex items-center gap-3 rounded-2xl bg-surface-2 p-3 text-sm font-medium hover:bg-surface-2"><Users className="h-5 w-5 text-accent" /> Mitglieder & Einladungen <ChevronRight className="ml-auto h-4 w-4" /></Link>
       </Section>
 
-      <Section title="E-Mail-Versand" icon={Mail}>
+      <Section title="E-Mail-Versand" icon={Mail} desc="Für Einladungen per Mail. Ohne Mail-Versand bekommst du einen Link zum Teilen.">
         <form className="space-y-3" onSubmit={(e) => { e.preventDefault(); smtp.run(() => put('/api/settings/smtp', { ...smtp.v, port: Number(smtp.v.port) })); }}>
-          <p className="text-sm text-muted">Für Einladungen per Mail. Ohne Mail-Versand bekommst du einen Link zum Teilen.</p>
           <div className="grid grid-cols-3 gap-3">
             <div className="col-span-2"><Field label="SMTP-Server"><input className="input" placeholder="smtp.gmail.com" value={smtp.v.host} onChange={(e) => smtp.setV({ ...smtp.v, host: e.target.value })} /></Field></div>
             <Field label="Port"><input className="input" value={smtp.v.port} onChange={(e) => smtp.setV({ ...smtp.v, port: e.target.value })} /></Field>
@@ -197,47 +246,70 @@ function AdminSettings() {
         </form>
       </Section>
 
-      <Section title="KI" icon={Sparkles}>
-        <form className="space-y-3" onSubmit={(e) => { e.preventDefault(); ai.run(() => put('/api/settings/ai', ai.v)); }}>
-          <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-            {[{ id: 'none', name: 'Aus' }, ...s.aiProviders].map((p) => (
-              <button type="button" key={p.id} onClick={() => ai.setV({ provider: p.id, model: p.defaultModel || '', apiKey: '', baseUrl: '' })} className={`rounded-2xl border p-3 text-left text-xs font-medium transition ${ai.v.provider === p.id ? 'border-accent bg-accent-soft' : 'border-line'}`}>{p.name}</button>
-            ))}
-          </div>
-          {prov?.needsKey && <Field label="API-Schlüssel" hint={s.ai?.hasKey && s.ai.provider === prov.id ? 'Leer lassen, um den gespeicherten zu behalten' : ''}><input className="input font-mono" type="password" autoComplete="off" value={ai.v.apiKey} onChange={(e) => ai.setV({ ...ai.v, apiKey: e.target.value })} /></Field>}
-          {prov?.needsUrl && <Field label="Adresse des KI-Servers"><input className="input" placeholder={prov.defaultUrl || 'http://…'} value={ai.v.baseUrl} onChange={(e) => ai.setV({ ...ai.v, baseUrl: e.target.value })} /></Field>}
-          {prov && <Field label="Modell"><input className="input" value={ai.v.model} onChange={(e) => ai.setV({ ...ai.v, model: e.target.value })} /></Field>}
-          <Alert>{ai.msg.error}</Alert><Alert tone="success">{ai.msg.ok}</Alert>
-          <button className="btn-primary" disabled={ai.busy}>Speichern</button>
-        </form>
-      </Section>
     </>
   );
 }
 
+const TABS = [
+  { id: 'profil', label: 'Profil', icon: UserRound },
+  { id: 'sicherheit', label: 'Sicherheit', icon: ShieldCheck },
+  { id: 'haushalt', label: 'Haushalt', icon: HomeIcon, admin: true },
+  { id: 'verbindungen', label: 'KI & Verbindungen', icon: Plug },
+  { id: 'system', label: 'System', icon: Server, admin: true },
+  { id: 'info', label: 'Über casadu', icon: Info },
+];
+// alte Sprungmarken (z. B. nach der Google-Anmeldung) auf den passenden Bereich lenken
+const ALIAS = { integrationen: 'verbindungen' };
+const fromHash = () => { const h = decodeURIComponent(window.location.hash.slice(1)); return ALIAS[h] || h; };
+
 export default function Settings() {
   const { user, logout } = useAuth();
   const nav = useNavigate();
+  const admin = user.role === 'admin';
+  const tabs = TABS.filter((t) => !t.admin || admin);
+  const [tab, setTabState] = useState(() => (tabs.some((t) => t.id === fromHash()) ? fromHash() : 'profil'));
+  useEffect(() => {
+    const on = () => { const h = fromHash(); if (tabs.some((t) => t.id === h)) setTabState(h); };
+    window.addEventListener('hashchange', on);
+    return () => window.removeEventListener('hashchange', on);
+  }, [admin]); // eslint-disable-line react-hooks/exhaustive-deps
+  const setTab = (t) => { setTabState(t); window.history.replaceState(null, '', `#${t}`); };
+
   return (
-    <div className="mx-auto max-w-3xl space-y-4">
-      <PageHeader title="Einstellungen" />
-      <Profile />
-      <Section title="Benachrichtigungen" icon={Bell}><NotificationSettings /></Section>
-      <Security />
-      <Section title="Integrationen" icon={Plug} id="integrationen"><IntegrationSettings /></Section>
-      <Section title="Zugangsschlüssel für KI & Apps (MCP)" icon={KeyRound}><TokenSettings /></Section>
-      <Section title="Datenschutz" icon={Lock}>
-        <ul className="space-y-2.5 text-sm text-muted [&>li]:flex [&>li]:gap-2.5 [&_svg]:mt-0.5 [&_svg]:h-4 [&_svg]:w-4 [&_svg]:shrink-0 [&_svg]:text-accent">
-          <li><KeyRound /><span>Alle Inhalte (Namen, E-Mails, Aufgaben, Einkauf, Termine, Rezepte, Beträge, Zugangsdaten) liegen <b>verschlüsselt</b> in der Datenbank (AES-256-GCM).</span></li>
-          <li><EyeOff /><span>IP-Adressen und E-Mails in Anmelde-Protokollen werden nur als nicht umkehrbare Prüfsumme gespeichert; einzelne Aufrufe werden nicht protokolliert.</span></li>
-          <li><Bot /><span>An die KI gehen keine echten Namen oder E-Mail-Adressen – Personen heißen dort „Person A“, „Person B“ …</span></li>
-          <li><BellRing /><span>Push-Nachrichten sind auf dem Weg zum Handy Ende-zu-Ende-verschlüsselt.</span></li>
-        </ul>
-      </Section>
-      {user.role === 'admin' && <AdminSettings />}
-      {user.role === 'admin' && <Section title="System, Updates & Sicherungen" icon={Server}><SystemSettings /></Section>}
-      <Section title="Über die App" icon={Info}><About /></Section>
-      <button className="btn-danger w-full" onClick={async () => { await logout(); nav('/login'); }}><LogOut className="h-4 w-4" /> Abmelden</button>
+    <div className="mx-auto max-w-5xl">
+      <PageHeader title="Einstellungen" subtitle={tabs.find((t) => t.id === tab)?.label} />
+      <div className="lg:flex lg:items-start lg:gap-6">
+        {/* Bereiche: am Handy waagerecht wischbar, am Desktop links als Liste */}
+        <nav className="no-scrollbar -mx-4 mb-4 flex gap-1.5 overflow-x-auto px-4 sm:mx-0 sm:px-0 lg:sticky lg:top-0 lg:mb-0 lg:w-56 lg:shrink-0 lg:flex-col lg:overflow-visible">
+          {tabs.map(({ id, label, icon: I }) => (
+            <button key={id} type="button" onClick={() => setTab(id)}
+              className={`flex shrink-0 items-center gap-2 whitespace-nowrap rounded-xl px-3 py-2 text-sm font-medium transition lg:py-2.5 ${tab === id ? 'bg-accent-soft text-accent' : 'text-muted hover:bg-sunken hover:text-ink'}`}>
+              <I className="h-4 w-4" />{label}
+            </button>
+          ))}
+        </nav>
+
+        <div className="min-w-0 flex-1 space-y-4">
+          {tab === 'profil' && <>
+            <Profile />
+            <Appearance />
+            <Section title="Benachrichtigungen" icon={Bell}><NotificationSettings /></Section>
+            <button className="btn-danger w-full" onClick={async () => { await logout(); nav('/login'); }}><LogOut className="h-4 w-4" /> Abmelden</button>
+          </>}
+          {tab === 'sicherheit' && <>
+            <Security />
+            <Privacy />
+          </>}
+          {tab === 'haushalt' && admin && <AdminSettings part="household" />}
+          {tab === 'verbindungen' && <>
+            {admin && <AdminSettings part="ai" />}
+            <Section title="Integrationen" icon={Plug} id="integrationen" desc="Kalender und andere Dienste mit casadu verbinden."><IntegrationSettings /></Section>
+            <Section title="Zugangsschlüssel für KI & Apps (MCP)" icon={KeyRound}><TokenSettings /></Section>
+          </>}
+          {tab === 'system' && admin && <Section title="System, Updates & Sicherungen" icon={Server}><SystemSettings /></Section>}
+          {tab === 'info' && <Section title="Über casadu" icon={Info}><About /></Section>}
+        </div>
+      </div>
     </div>
   );
 }

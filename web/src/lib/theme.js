@@ -21,6 +21,12 @@ export function useTheme() {
     m.addEventListener('change', on);
     return () => m.removeEventListener('change', on);
   }, [mode]);
-  const setMode = (m) => { localStorage.setItem('theme', m); setModeState(m); };
+  // mehrere Stellen nutzen den Hook (Layout + Profil): bei Änderung alle mitziehen
+  useEffect(() => {
+    const on = () => setModeState(localStorage.getItem('theme') || 'system');
+    window.addEventListener('casadu-theme', on);
+    return () => window.removeEventListener('casadu-theme', on);
+  }, []);
+  const setMode = (m) => { localStorage.setItem('theme', m); setModeState(m); window.dispatchEvent(new Event('casadu-theme')); };
   return { mode, setMode, dark, toggle: () => setMode(dark ? 'light' : 'dark') };
 }
