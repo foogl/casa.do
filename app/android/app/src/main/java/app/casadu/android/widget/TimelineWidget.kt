@@ -243,13 +243,14 @@ private fun ItemRow(context: Context, i: TimelineItem) {
         }
         // Rechts: Kreis zum Abhaken, nur bei Aufgaben und To-dos
         if (i.completable) {
+            // Etwas Abstand nach rechts, damit es nicht mit dem Scrollen kollidiert
             Box(
-                modifier = GlanceModifier.width(44.dp).height(40.dp)
+                modifier = GlanceModifier.width(48.dp).height(44.dp).padding(end = 10.dp)
                     .clickable(actionRunCallback<CompleteAction>(actionParametersOf(KeyType to i.type, KeyId to i.id))),
-                contentAlignment = Alignment.CenterEnd,
+                contentAlignment = Alignment.Center,
             ) {
                 Image(
-                    ImageProvider(R.drawable.ic_circle), "Erledigt",
+                    ImageProvider(R.drawable.ic_checkbox), "Erledigt",
                     modifier = GlanceModifier.size(24.dp),
                     colorFilter = ColorFilter.tint(if (i.overdue) DANGER else GlanceTheme.colors.onSurfaceVariant),
                 )

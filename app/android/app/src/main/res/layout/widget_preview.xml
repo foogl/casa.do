@@ -14,7 +14,7 @@
             <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Müll rausbringen" android:textSize="14sp" android:textColor="@color/ink" android:maxLines="1" />
             <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="⚠ seit gestern überfällig" android:textSize="12sp" android:textColor="@color/danger" android:maxLines="1" />
         </LinearLayout>
-        <ImageView android:layout_width="24dp" android:layout_height="24dp" android:layout_marginStart="12dp" android:src="@drawable/ic_circle" />
+        <ImageView android:layout_width="24dp" android:layout_height="24dp" android:layout_marginStart="12dp" android:layout_marginEnd="10dp" android:src="@drawable/ic_checkbox" />
     </LinearLayout>
     <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical" android:paddingTop="3dp" android:paddingBottom="3dp">
         <TextView android:layout_width="42dp" android:layout_height="wrap_content" android:text="ganzt." android:textSize="11sp" android:textColor="@color/muted" />
@@ -23,7 +23,7 @@
             <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Paket abholen" android:textSize="14sp" android:textColor="@color/ink" android:maxLines="1" />
             <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="To-dos" android:textSize="12sp" android:textColor="@color/muted" android:maxLines="1" />
         </LinearLayout>
-        <ImageView android:layout_width="24dp" android:layout_height="24dp" android:layout_marginStart="12dp" android:src="@drawable/ic_circle" />
+        <ImageView android:layout_width="24dp" android:layout_height="24dp" android:layout_marginStart="12dp" android:layout_marginEnd="10dp" android:src="@drawable/ic_checkbox" />
     </LinearLayout>
     <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical" android:paddingTop="3dp" android:paddingBottom="3dp">
         <TextView android:layout_width="42dp" android:layout_height="wrap_content" android:text="18:00" android:textSize="11sp" android:textColor="@color/muted" />
@@ -41,6 +41,6 @@
             <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Bad putzen" android:textSize="14sp" android:textColor="@color/ink" android:maxLines="1" />
             <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="3 P" android:textSize="12sp" android:textColor="@color/muted" android:maxLines="1" />
         </LinearLayout>
-        <ImageView android:layout_width="24dp" android:layout_height="24dp" android:layout_marginStart="12dp" android:src="@drawable/ic_circle" />
+        <ImageView android:layout_width="24dp" android:layout_height="24dp" android:layout_marginStart="12dp" android:layout_marginEnd="10dp" android:src="@drawable/ic_checkbox" />
     </LinearLayout>
 </LinearLayout>
