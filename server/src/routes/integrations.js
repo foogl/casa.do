@@ -8,6 +8,7 @@ import { broadcast } from '../live.js';
 import { syncSource } from '../calendar-sync.js';
 import { authStart, authFinish, listCalendars, listTaskLists, hasTasksScope, redirectUri, revoke } from '../integrations/google.js';
 import { syncTodoList } from '../integrations/google-tasks-sync.js';
+import { detachSources } from '../integrations/google-calendar-sync.js';
 
 const COLORS = ['#0ea5e9', '#22c55e', '#f59e0b', '#ec4899', '#a855f7', '#14b8a6', '#ef4444', '#64748b'];
 
@@ -129,7 +130,7 @@ export default async function integrationRoutes(app) {
       const d = p.data;
       const existing = (await q(`SELECT id, url FROM calendar_sources WHERE account_id = $1 AND kind = 'google'`, [a.id])).rows.find((s) => s.url === d.calendarId);
       if (d.mode === 'off') {
-        if (existing) await q('DELETE FROM calendar_sources WHERE id = $1', [existing.id]);
+        if (existing) { await detachSources([existing.id]); await q('DELETE FROM calendar_sources WHERE id = $1', [existing.id]); }
         broadcast('calendar');
         return { ok: true };
       }
@@ -144,7 +145,7 @@ export default async function integrationRoutes(app) {
           'UPDATE calendar_sources SET mode = $2, shared = $3, color = COALESCE($4, color), last_error = NULL WHERE id = $1 RETURNING *',
           [existing.id, d.mode, d.shared, d.color ?? null],
         );
-        if (d.mode === 'read') await q('DELETE FROM event_links WHERE source_id = $1', [src.id]);
+        if (d.mode === 'read') await detachSources([src.id]); // importierte Termine weg, Anzeige kommt aus dem Kalender selbst
         else await q('DELETE FROM calendar_cache WHERE source_id = $1', [src.id]);
       } else {
         const used = (await q('SELECT color FROM calendar_sources')).rows.map((r) => r.color);
@@ -198,7 +199,9 @@ export default async function integrationRoutes(app) {
       const a = await myAccount(req.params.id, req.auth.user.id);
       if (!a) return reply.code(404).send({ error: 'Nicht gefunden' });
       await revoke(a);
-      await q('DELETE FROM integration_accounts WHERE id = $1', [a.id]); // Quellen + Verknüpfungen fallen mit weg
+      // importierte Termine aus casadu entfernen, dann Konto (Quellen + Verknüpfungen fallen mit weg)
+      await detachSources((await q('SELECT id FROM calendar_sources WHERE account_id = $1', [a.id])).rows.map((x) => x.id));
+      await q('DELETE FROM integration_accounts WHERE id = $1', [a.id]);
       broadcast('calendar');
       return { ok: true };
     });

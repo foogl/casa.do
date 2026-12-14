@@ -6,7 +6,7 @@ import { broadcast } from '../live.js';
 import { syncSource } from '../calendar-sync.js';
 import { fire, onEventCreated } from '../push.js';
 import { portalUrl, getSetting } from '../settings.js';
-import { scheduleTwoWaySync } from '../integrations/google-calendar-sync.js';
+import { scheduleTwoWaySync, detachSources } from '../integrations/google-calendar-sync.js';
 
 export const CATEGORY_COLORS = { termin: '#0ea5e9', arzt: '#ef4444', schule: '#f59e0b', arbeit: '#6366f1', geburtstag: '#ec4899', handwerker: '#14b8a6', freizeit: '#22c55e' };
 
@@ -130,9 +130,12 @@ export default async function calendarRoutes(app) {
           [from, to],
         ),
       ]);
+      // Termine aus „nur anzeigen“-Kalendern, die es schon als casadu-Termin gibt (z. B. Einladung in beiden Kalendern), nur einmal zeigen
+      const own = new Set(ev.rows.map((e) => `${String(e.title).trim().toLowerCase()}|${+new Date(e.start_at)}|${+new Date(e.end_at)}`));
+      const extRows = ext.rows.filter((e) => !own.has(`${String(e.title).trim().toLowerCase()}|${+new Date(e.start_at)}|${+new Date(e.end_at)}`));
       return [
         ...ev.rows.map(eventToApi),
-        ...ext.rows.map((e) => ({
+        ...extRows.map((e) => ({
           id: `${e.source_id}:${e.uid}:${new Date(e.start_at).getTime()}`, title: e.title, location: e.location, description: e.description,
           start: e.start_at, end: e.end_at, allDay: e.all_day, color: e.color, source: 'external', sourceName: e.source_name, ownerId: e.user_id,
         })),
@@ -246,6 +249,7 @@ export default async function calendarRoutes(app) {
     });
 
     priv.delete('/api/calendar/sources/:id', async (req) => {
+      if (await one('SELECT 1 FROM calendar_sources WHERE id = $1 AND user_id = $2', [req.params.id, req.auth.user.id])) await detachSources([req.params.id]);
       await q('DELETE FROM calendar_sources WHERE id = $1 AND user_id = $2', [req.params.id, req.auth.user.id]);
       broadcast('calendar');
       return { ok: true };

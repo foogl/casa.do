@@ -100,6 +100,32 @@ export async function syncGoogleRead(src) {
   return items.length;
 }
 
+const norm = (t) => String(t || '').trim().toLowerCase();
+/** gleicher Termin: Titel, Beginn, Ende und ganztägig stimmen überein */
+export const sameEvent = (e, d) => norm(e.title) === norm(d.title) && +new Date(e.start_at) === +d.start && +new Date(e.end_at) === +d.end && !!e.all_day === !!d.allDay;
+
+/**
+ * Kalender trennen (Quelle löschen, Konto entfernen oder auf „nur anzeigen“ umstellen):
+ * aus dem Kalender importierte Termine aus casadu entfernen, in casadu angelegte bleiben.
+ * Verknüpfungen werden in derselben Transaktion entfernt, damit kein Abgleich die Termine extern löscht.
+ */
+export async function detachSources(sourceIds) {
+  const ids = (sourceIds || []).filter(Boolean);
+  if (!ids.length) return 0;
+  return tx(async (c) => {
+    // nur Termine, die an keiner anderen (verbleibenden) Quelle hängen
+    const del = await c.query(
+      `DELETE FROM events e USING event_links l
+        WHERE l.event_id = e.id AND l.source_id = ANY($1::uuid[]) AND l.origin = 'remote'
+          AND NOT EXISTS (SELECT 1 FROM event_links o WHERE o.event_id = e.id AND NOT (o.source_id = ANY($1::uuid[])))
+        RETURNING e.id`,
+      [ids],
+    );
+    await c.query('DELETE FROM event_links WHERE source_id = ANY($1::uuid[])', [ids]);
+    return del.rowCount;
+  });
+}
+
 // Ein Abgleich je Quelle gleichzeitig
 const running = new Map();
 
@@ -136,6 +162,8 @@ async function doTwoWay(src) {
   // 2) Verknüpfte Termine: Änderungen/Löschungen abgleichen
   for (const l of links) {
     const g = remoteById.get(l.remote_id);
+    // Herkunft für ältere Verknüpfungen nachtragen (von casadu angelegte Google-Termine tragen casaduId)
+    if (g && !l.origin) await q('UPDATE event_links SET origin = $2 WHERE id = $1', [l.id, g.extendedProperties?.private?.casaduId ? 'local' : 'remote']);
     const ev = await one('SELECT * FROM events WHERE id = $1', [l.event_id]);
     if (!ev) continue;
     const localChanged = !l.local_version || +new Date(ev.updated_at) !== +new Date(l.local_version);
@@ -172,6 +200,13 @@ async function doTwoWay(src) {
   }
 
   // 3) Neu in Google -> in casadu anlegen
+  // noch nicht mit dieser Quelle verknüpfte casadu-Termine im Zeitfenster (für den Abgleich auf Gleichheit)
+  const unlinked = (await q(
+    `SELECT e.id, e.title, e.start_at, e.end_at, e.all_day, e.updated_at FROM events e
+      WHERE e.end_at > $2 AND e.start_at < $3
+        AND NOT EXISTS (SELECT 1 FROM event_links l WHERE l.event_id = e.id AND l.source_id = $1)`,
+    [src.id, from, to],
+  )).rows;
   for (const g of remote) {
     if (linkedRemote.has(g.id)) continue;
     // Von casadu angelegt, aber Verknüpfung fehlt (z. B. Abbruch mitten im Abgleich) -> nur verknüpfen
@@ -180,7 +215,7 @@ async function doTwoWay(src) {
       const ev = await one('SELECT id, updated_at FROM events WHERE id = $1', [casaduId]).catch(() => null);
       if (ev) {
         await q(
-          `INSERT INTO event_links (source_id, event_id, remote_id, remote_etag, local_version) VALUES ($1,$2,$3,$4,$5)
+          `INSERT INTO event_links (source_id, event_id, remote_id, remote_etag, local_version, origin) VALUES ($1,$2,$3,$4,$5,'local')
            ON CONFLICT (source_id, remote_id) DO NOTHING`,
           [src.id, ev.id, g.id, g.etag || '', ev.updated_at],
         );
@@ -188,6 +223,17 @@ async function doTwoWay(src) {
       }
     }
     const d = fromGoogle(g);
+    // Gleicher Termin schon in casadu (z. B. nach Trennen und erneutem Verbinden)? -> verknüpfen statt doppelt anlegen
+    const twin = unlinked.find((e) => sameEvent(e, d));
+    if (twin) {
+      unlinked.splice(unlinked.indexOf(twin), 1);
+      await q(
+        `INSERT INTO event_links (source_id, event_id, remote_id, remote_etag, local_version, origin) VALUES ($1,$2,$3,$4,$5,'remote')
+         ON CONFLICT (source_id, remote_id) DO NOTHING`,
+        [src.id, twin.id, g.id, g.etag || '', twin.updated_at],
+      );
+      continue;
+    }
     await tx(async (c) => {
       const ev = (await c.query(
         `INSERT INTO events (title, description, location, category, start_at, end_at, all_day, participants, created_by)
@@ -195,7 +241,7 @@ async function doTwoWay(src) {
         [seal(d.title), seal(d.description), seal(d.location), d.start, d.end, d.allDay, src.user_id],
       )).rows[0];
       await c.query(
-        'INSERT INTO event_links (source_id, event_id, remote_id, remote_etag, local_version) VALUES ($1,$2,$3,$4,$5)',
+        "INSERT INTO event_links (source_id, event_id, remote_id, remote_etag, local_version, origin) VALUES ($1,$2,$3,$4,$5,'remote')",
         [src.id, ev.id, g.id, g.etag || '', ev.updated_at],
       );
     });
@@ -213,7 +259,7 @@ async function doTwoWay(src) {
   for (const ev of fresh) {
     const created = await insertEvent(account, cal, { ...toGoogle(ev), extendedProperties: { private: { casaduId: ev.id } } });
     await q(
-      `INSERT INTO event_links (source_id, event_id, remote_id, remote_etag, local_version) VALUES ($1,$2,$3,$4,$5)
+      `INSERT INTO event_links (source_id, event_id, remote_id, remote_etag, local_version, origin) VALUES ($1,$2,$3,$4,$5,'local')
        ON CONFLICT (source_id, remote_id) DO NOTHING`,
       [src.id, ev.id, created.id, created.etag || '', ev.updated_at],
     );
