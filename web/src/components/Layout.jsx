@@ -12,6 +12,7 @@ import { MAIN, BOTTOM_COUNT } from '../lib/nav.js';
 import { UiPrefsProvider, orderedNav, useUiPrefsState } from '../lib/uiPrefs.jsx';
 import { ItemIcon } from '../lib/icons.jsx';
 import { get, post } from '../lib/api.js';
+import { notifyLocal } from '../lib/live.js';
 import { Avatar, Spinner } from './ui.jsx';
 import { Popover, MenuItem } from './QuickAdd.jsx';
 import { AssistantProvider } from './Assistant.jsx';
@@ -132,7 +133,11 @@ export default function Layout() {
   useTheme(); // Hell/Dunkel anwenden und bei „Wie Gerät“ dem System folgen (Umschalter jetzt im Profil)
   // Beim Öffnen und wenn die App wieder in den Vordergrund kommt: Google-Kalender und -Tasks gleich abgleichen
   useEffect(() => {
-    const now = () => { if (document.visibilityState === 'visible') post('/api/sync/now').catch(() => {}); };
+    // danach selbst neu laden: die Live-Verbindung ist nach dem Aufwecken am Handy oft noch nicht wieder da
+    const now = () => {
+      if (document.visibilityState !== 'visible') return;
+      post('/api/sync/now').then((r) => { if (r?.ok || r?.pending) notifyLocal('calendar', 'todos'); }).catch(() => {});
+    };
     now();
     document.addEventListener('visibilitychange', now);
     return () => document.removeEventListener('visibilitychange', now);

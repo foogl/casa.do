@@ -5,6 +5,8 @@ let source = null;
 const listeners = new Set();
 
 function ensure() {
+  // nach dem Zurückkehren in die App (Handy) kann die Verbindung tot sein → neu aufbauen
+  if (source && source.readyState === 2) { source.close(); source = null; }
   if (source) return;
   source = new EventSource('/api/live', { withCredentials: true });
   source.onmessage = (e) => {
@@ -13,6 +15,12 @@ function ensure() {
       listeners.forEach((fn) => fn(msg));
     } catch { /* ignorieren */ }
   };
+}
+
+/** Bereiche auf diesem Gerät neu laden lassen (z. B. nach einem Abgleich), unabhängig von der Live-Verbindung */
+export function notifyLocal(...topics) {
+  ensure();
+  for (const topic of topics) listeners.forEach((fn) => fn({ topic, at: Date.now() }));
 }
 
 /** Ruft reload() auf, wenn sich topic (z. B. 'shopping') auf einem anderen Gerät ändert. */
