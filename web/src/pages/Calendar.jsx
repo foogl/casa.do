@@ -7,6 +7,7 @@ import { PageHeader } from '../components/ui.jsx';
 import EventModal, { fromEvent, newEventFor } from '../components/EventModal.jsx';
 import CalendarConnect from '../components/CalendarConnect.jsx';
 import AssistantButton from '../components/Assistant.jsx';
+import { CalendarChips, useCalendarFilter } from '../components/CalendarFilter.jsx';
 
 const WEEKDAYS = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'];
 const sameDay = (a, b) => a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
@@ -47,6 +48,8 @@ export default function Calendar() {
   const [edit, setEdit] = useState(null);
   const [detail, setDetail] = useState(null);
   const [connect, setConnect] = useState(false);
+  const filter = useCalendarFilter([{ key: 'casadu', name: 'casadu', color: '#8b5cf6' }, { key: 'chores', name: 'Aufgaben', color: '#6366f1' }]);
+  const shown = items.filter(filter.visible);
 
   const grid = useMemo(() => {
     const first = new Date(month);
@@ -67,7 +70,7 @@ export default function Calendar() {
     else if (it.source === 'chore') nav('/aufgaben');
     else setDetail(it);
   };
-  const dayItems = items.filter((it) => onDay(it, selected)).sort((a, b) => (b.allDay - a.allDay) || new Date(a.start) - new Date(b.start));
+  const dayItems = shown.filter((it) => onDay(it, selected)).sort((a, b) => (b.allDay - a.allDay) || new Date(a.start) - new Date(b.start));
   const today = new Date();
 
   return (
@@ -83,6 +86,8 @@ export default function Calendar() {
         )}
       />
 
+      <CalendarChips filter={filter} />
+
       <div className="grid gap-4 lg:grid-cols-[1fr_340px]">
         <div className="card p-3 sm:p-4">
           <div className="mb-3 flex items-center justify-between">
@@ -95,7 +100,7 @@ export default function Calendar() {
           <div className="grid grid-cols-7 text-center text-xs font-medium text-muted">{WEEKDAYS.map((w) => <div key={w} className="py-1">{w}</div>)}</div>
           <div className="grid grid-cols-7 gap-1">
             {grid.map((d) => {
-              const its = items.filter((it) => onDay(it, d));
+              const its = shown.filter((it) => onDay(it, d));
               const inMonth = d.getMonth() === month.getMonth();
               const isSel = sameDay(d, selected);
               const isToday = sameDay(d, today);

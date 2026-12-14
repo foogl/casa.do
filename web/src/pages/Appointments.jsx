@@ -7,6 +7,7 @@ import { Avatar, Chips, Empty, PageHeader, Spinner } from '../components/ui.jsx'
 import { PillMenu, QuickAdd, ViewMenu, groupList, useViewPrefs } from '../components/QuickAdd.jsx';
 import EventModal, { EVENT_CATEGORIES, fromEvent, newEventFor } from '../components/EventModal.jsx';
 import AssistantButton from '../components/Assistant.jsx';
+import { CalendarChips, useCalendarFilter } from '../components/CalendarFilter.jsx';
 
 const pad = (n) => String(n).padStart(2, '0');
 const ymd = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
@@ -43,6 +44,10 @@ export default function Appointments() {
   const [quick, setQuick] = useState({ date: addDays(1), time: null, category: 'termin' });
   const [prefs, setPrefs] = useViewPrefs('appointments', { sort: 'date', group: true, groupBy: 'day' });
   const load = useCallback(() => get('/api/events').then(setEvents), []);
+  // nur Kalender, aus denen hier Termine stammen (casadu + abgeglichene); angezeigte Kalender erscheinen im Kalender
+  const filter = useCalendarFilter([{ key: 'casadu', name: 'casadu', color: '#8b5cf6' }]);
+  const evCals = new Set((events || []).map((e) => e.calendar?.key));
+  const termFilter = { ...filter, calendars: filter.calendars.filter((c) => evCals.has(c.key)) };
   useEffect(() => { load(); }, [load]);
   useLive('calendar', load);
 
@@ -71,7 +76,7 @@ export default function Appointments() {
   }
 
   const catInfo = (k) => EVENT_CATEGORIES.find((c) => c[0] === k) || EVENT_CATEGORIES[0];
-  const list = (events || []).filter((e) => cat === 'all' || e.category === cat)
+  const list = (events || []).filter((e) => (cat === 'all' || e.category === cat) && filter.visible(e))
     .sort((a, b) => (prefs.sort === 'title' ? a.title.localeCompare(b.title, 'de') : new Date(a.start) - new Date(b.start)));
   const groups = !prefs.group ? [['', list]]
     : prefs.groupBy === 'category' ? groupList(list, (e) => catInfo(e.category)[1], (k) => EVENT_CATEGORIES.findIndex((c) => c[1] === k))
@@ -105,6 +110,7 @@ export default function Appointments() {
         placeholder="Neuer Termin, z. B. Zahnarzt 10:30"
         aiHint="Die KI trägt den Termin ein, z. B. „Kinderarzt U8 am 3. März 10:30“" />
 
+      <CalendarChips filter={termFilter} className="mb-2" />
       <div className="mb-4 overflow-x-auto pb-1">
         <Chips value={cat} onChange={setCat} options={[['all', 'Alle'], ...EVENT_CATEGORIES.map(([k, l]) => [k, l])]} />
       </div>
@@ -125,6 +131,7 @@ export default function Appointments() {
                   <div className="truncate font-medium">{e.title}</div>
                   <div className="flex flex-wrap gap-x-3 text-xs text-muted">
                     <span>{e.allDay ? 'ganztägig' : new Date(e.start).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' })}</span>
+                    <span className="flex items-center gap-1"><span className="h-2 w-2 rounded-full" style={{ background: e.color }} />{e.calendar?.key === 'casadu' ? catInfo(e.category)[1] : e.sourceName}</span>
                     {e.location && <span className="flex items-center gap-1"><MapPin className="h-3 w-3" />{e.location}</span>}
                   </div>
                 </div>

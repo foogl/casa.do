@@ -1,4 +1,6 @@
-# Casadu
+<img src="web/public/logo.svg" alt="" width="72" />
+
+# casadu
 
 Die selbst gehostete Haushalts-App für Familien, WGs und Homelabs – als installierbare PWA.
 

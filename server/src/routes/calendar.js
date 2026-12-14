@@ -10,6 +10,26 @@ import { scheduleTwoWaySync, detachSources } from '../integrations/google-calend
 
 export const CATEGORY_COLORS = { termin: '#0ea5e9', arzt: '#ef4444', schule: '#f59e0b', arbeit: '#6366f1', geburtstag: '#ec4899', handwerker: '#14b8a6', freizeit: '#22c55e' };
 
+/** Farbe für Termine, die in casadu angelegt wurden (Herkunft „casadu“) */
+export const CASADU_COLOR = '#8b5cf6';
+
+/** Herkunft verknüpfter Termine: aus welchem abgeglichenen Kalender importiert (origin = remote) */
+export async function eventOrigins(ids) {
+  if (!ids.length) return new Map();
+  const r = await q(
+    `SELECT l.event_id, s.id, s.name, s.color FROM event_links l JOIN calendar_sources s ON s.id = l.source_id
+      WHERE l.event_id = ANY($1::uuid[]) AND l.origin = 'remote'`,
+    [ids],
+  );
+  return new Map(r.rows.map((x) => [x.event_id, { key: x.id, name: x.name, color: x.color }]));
+}
+const CASADU_CAL = { key: 'casadu', name: 'casadu', color: CASADU_COLOR };
+/** Termin mit Farbe und Kalender seiner Herkunft */
+const withOrigin = (api, origin) => {
+  const cal = origin || CASADU_CAL;
+  return { ...api, color: cal.color, sourceName: origin ? origin.name : '', calendar: cal };
+};
+
 export const eventSchema = z.object({
   title: z.string().min(1).max(200),
   description: z.string().max(4000).optional().default(''),
@@ -136,26 +156,30 @@ export default async function calendarRoutes(app) {
       const extByKey = new Map(ext.rows.map((e) => [key(e), e]));
       const own = new Set(ev.rows.map(key));
       const extRows = ext.rows.filter((e) => !own.has(key(e)));
+      const origins = await eventOrigins(ev.rows.map((e) => e.id));
       return [
         ...ev.rows.map((e) => {
           const x = extByKey.get(key(e));
-          const api = eventToApi(e);
-          return x ? { ...api, color: x.color, sourceName: x.source_name, alsoIn: x.source_name } : api;
+          const api = withOrigin(eventToApi(e), origins.get(e.id));
+          // auch in einem angezeigten Kalender (z. B. gemeinsamer Termin): dessen Farbe, in beiden Filtern sichtbar
+          return x ? { ...api, color: x.color, sourceName: x.source_name, alsoIn: x.source_name, calendar: { key: x.source_id, name: x.source_name, color: x.color }, calendars: [api.calendar.key, x.source_id] } : api;
         }),
         ...extRows.map((e) => ({
           id: `${e.source_id}:${e.uid}:${new Date(e.start_at).getTime()}`, title: e.title, location: e.location, description: e.description,
           start: e.start_at, end: e.end_at, allDay: e.all_day, color: e.color, source: 'external', sourceName: e.source_name, ownerId: e.user_id,
+          calendar: { key: e.source_id, name: e.source_name, color: e.color },
         })),
         ...chores.rows.map((c) => {
           const d = new Date(c.due_date);
-          return { id: `chore:${c.id}`, choreId: c.id, title: c.title, icon: c.emoji, start: d, end: new Date(+d + 86400000), allDay: true, color: c.color || '#6366f1', source: 'chore', assignee: c.assignee };
+          return { id: `chore:${c.id}`, choreId: c.id, title: c.title, icon: c.emoji, start: d, end: new Date(+d + 86400000), allDay: true, color: c.color || '#6366f1', source: 'chore', assignee: c.assignee, calendar: { key: 'chores', name: 'Aufgaben', color: '#6366f1' } };
         }),
       ];
     });
 
     priv.get('/api/events', async () => {
       const r = await q(`SELECT * FROM events WHERE end_at > now() - interval '1 day' ORDER BY start_at LIMIT 300`);
-      return r.rows.map(eventToApi);
+      const origins = await eventOrigins(r.rows.map((e) => e.id));
+      return r.rows.map((e) => withOrigin(eventToApi(e), origins.get(e.id)));
     });
 
     priv.post('/api/events', async (req, reply) => {
