@@ -88,7 +88,8 @@ export default function TodoList({ onCount }) {
 
   const visible = (data.items || []).filter((t) => listFilter === 'all' || t.listId === listFilter);
   const openVisible = visible.filter((t) => !t.done);
-  const doneVisible = visible.filter((t) => t.done);
+  // Zuletzt erledigte oben
+  const doneVisible = visible.filter((t) => t.done).sort((a, b) => String(b.doneAt || '').localeCompare(String(a.doneAt || '')));
   const groups = GROUPS.map((g) => [g, openVisible.filter((t) => due(t.dueDate).group === g).sort((a, b) => (a.dueDate || '').localeCompare(b.dueDate || ''))]).filter(([, l]) => l.length);
   const errors = lists.filter((l) => l.lastError);
   const quickLabel = QUICK().find(([, v]) => v === quick.dueDate)?.[0] || shortDate(quick.dueDate);
