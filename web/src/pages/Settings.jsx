@@ -1,7 +1,10 @@
 import { useEffect, useState } from 'react';
 import { useTheme } from '../lib/theme.js';
+import { MAIN, BOTTOM_COUNT } from '../lib/nav.js';
+import { hasTile, orderedNav, toggleTile, useUiPrefs } from '../lib/uiPrefs.jsx';
+import { ItemIcon } from '../lib/icons.jsx';
 import { Link, useNavigate } from 'react-router-dom';
-import { Bell, Heart, Info, Lock, Server, ChevronRight, LogOut, Mail, Monitor, Palette, ShieldCheck, Sparkles, Users, Home as HomeIcon, KeyRound, Plug, X, EyeOff, Bot, BellRing, Sun, Moon, UserRound, SunMoon } from 'lucide-react';
+import { Bell, Heart, Info, Lock, Server, ChevronRight, LogOut, Mail, Monitor, Palette, ShieldCheck, Sparkles, Users, Home as HomeIcon, KeyRound, Plug, X, EyeOff, Bot, BellRing, Sun, Moon, UserRound, SunMoon, Check, ArrowUp, ArrowDown, Eye, EyeOff as EyeClosed, Navigation, Plus, LayoutGrid } from 'lucide-react';
 import { useAuth } from '../lib/auth.jsx';
 import { del, get, patch, post, put } from '../lib/api.js';
 import { Alert, Avatar, Field, Modal, PageHeader, Spinner } from '../components/ui.jsx';
@@ -83,6 +86,68 @@ function Appearance() {
           </button>
         ))}
       </div>
+    </Section>
+  );
+}
+
+/** Navigation (Reihenfolge, ein-/ausblenden, Listen verknüpfen) und Listen-Kacheln fürs Dashboard */
+function NavSettings() {
+  const ui = useUiPrefs();
+  const items = orderedNav(MAIN, ui.lists, ui.prefs);
+  const store = (next) => ui.save({ nav: next.map(({ key, hidden }) => ({ key, hidden: !!hidden })) });
+  const move = (i, d) => { const n = [...items]; const j = i + d; if (j < 0 || j >= n.length) return; [n[i], n[j]] = [n[j], n[i]]; store(n); };
+  const linked = new Set(items.filter((x) => x.list).map((x) => x.list.id));
+  let shown = 0;
+  return (
+    <Section title="Navigation & Dashboard" icon={Navigation} desc={`Reihenfolge und Sichtbarkeit nur für dich. Die ersten ${BOTTOM_COUNT} sichtbaren Einträge stehen am Handy unten in der Leiste, der Rest unter „Mehr“.`}>
+      <div className="rows rounded-2xl border border-line">
+        {items.map((n, i) => {
+          const Icon = n.list ? (p) => <ItemIcon value={n.list.emoji} fallback="cart" {...p} /> : n.icon;
+          const bottom = !n.hidden && shown++ < BOTTOM_COUNT;
+          return (
+            <div key={n.key} className={`flex items-center gap-2 px-3 py-2 ${n.hidden ? 'opacity-50' : ''}`}>
+              <Icon className="h-[18px] w-[18px] shrink-0 text-muted" />
+              <span className="min-w-0 flex-1 truncate text-sm font-medium">{n.list ? n.list.name : n.label}
+                {n.list && <span className="ml-1.5 text-xs font-normal text-muted">Liste</span>}
+                {bottom && <span className="chip ml-1.5 bg-sunken text-[10px] text-muted">Handy-Leiste</span>}
+              </span>
+              <button type="button" className="rounded-lg p-1.5 text-muted hover:bg-sunken hover:text-ink disabled:opacity-30" disabled={i === 0} onClick={() => move(i, -1)} aria-label="Nach oben"><ArrowUp className="h-4 w-4" /></button>
+              <button type="button" className="rounded-lg p-1.5 text-muted hover:bg-sunken hover:text-ink disabled:opacity-30" disabled={i === items.length - 1} onClick={() => move(i, 1)} aria-label="Nach unten"><ArrowDown className="h-4 w-4" /></button>
+              {n.list
+                ? <button type="button" className="rounded-lg p-1.5 text-muted hover:bg-sunken hover:text-danger" onClick={() => store(items.filter((x) => x.key !== n.key))} title="Verknüpfung entfernen"><X className="h-4 w-4" /></button>
+                : <button type="button" className="rounded-lg p-1.5 text-muted hover:bg-sunken hover:text-ink" onClick={() => store(items.map((x) => (x.key === n.key ? { ...x, hidden: !x.hidden } : x)))} title={n.hidden ? 'Einblenden' : 'Ausblenden'}>{n.hidden ? <EyeClosed className="h-4 w-4" /> : <Eye className="h-4 w-4" />}</button>}
+            </div>
+          );
+        })}
+      </div>
+      {ui.lists.some((l) => !linked.has(l.id)) && (
+        <div className="mt-3">
+          <p className="mb-1.5 text-xs text-muted">Einkaufsliste in der Navigation verknüpfen</p>
+          <div className="flex flex-wrap gap-1.5">
+            {ui.lists.filter((l) => !linked.has(l.id)).map((l) => (
+              <button key={l.id} type="button" className="pill" onClick={() => { const n = [...items]; const at = n.findIndex((x) => x.key === '/einkauf'); n.splice(at < 0 ? n.length : at + 1, 0, { key: `list:${l.id}`, hidden: false }); store(n); }}>
+                <Plus className="h-3 w-3" /><ItemIcon value={l.emoji} fallback="cart" className="h-3.5 w-3.5" />{l.name}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+      {ui.lists.length > 0 && (
+        <div className="mt-4">
+          <p className="mb-1.5 flex items-center gap-1.5 text-xs text-muted"><LayoutGrid className="h-3.5 w-3.5" /> Listen als Kachel auf dem Dashboard</p>
+          <div className="flex flex-wrap gap-1.5">
+            {ui.lists.map((l) => {
+              const on = hasTile(ui.prefs, l.id);
+              return (
+                <button key={l.id} type="button" className={`pill ${on ? 'pill-on' : ''}`} onClick={() => ui.save({ tiles: toggleTile(ui.prefs, l.id, !on) })}>
+                  {on ? <Check className="h-3 w-3" /> : <Plus className="h-3 w-3" />}<ItemIcon value={l.emoji} fallback="cart" className="h-3.5 w-3.5" />{l.name}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      )}
+      {(ui.prefs.nav || []).length > 0 && <button type="button" className="mt-4 text-xs text-muted underline hover:text-ink" onClick={() => ui.save({ nav: [] })}>Navigation zurücksetzen</button>}
     </Section>
   );
 }
@@ -293,6 +358,7 @@ export default function Settings() {
           {tab === 'profil' && <>
             <Profile />
             <Appearance />
+            <NavSettings />
             <Section title="Benachrichtigungen" icon={Bell}><NotificationSettings /></Section>
             <button className="btn-danger w-full" onClick={async () => { await logout(); nav('/login'); }}><LogOut className="h-4 w-4" /> Abmelden</button>
           </>}

@@ -104,6 +104,20 @@ export default async function authRoutes(app) {
     return { user: publicUser(u) };
   });
 
+  // Persönliche Oberfläche: Navigation (Reihenfolge, ausgeblendet, verknüpfte Listen) + Dashboard-Kacheln
+  const uiKey = z.string().max(80).regex(/^(\/[a-z-]*|list:[0-9a-f-]{36})$/i);
+  const uiSchema = z.object({
+    nav: z.array(z.object({ key: uiKey, hidden: z.boolean().optional().default(false) })).max(40).optional(),
+    tiles: z.array(uiKey).max(20).optional(),
+  });
+  app.get('/api/me/ui', { preHandler: requireUser }, async (req) => (await one('SELECT ui_prefs FROM users WHERE id = $1', [req.auth.user.id]))?.ui_prefs || {});
+  app.put('/api/me/ui', { preHandler: requireBrowser }, async (req, reply) => {
+    const p = uiSchema.safeParse(req.body);
+    if (!p.success) return reply.code(400).send({ error: 'Ungültige Angaben' });
+    const r = await one(`UPDATE users SET ui_prefs = ui_prefs || $2::jsonb WHERE id = $1 RETURNING ui_prefs`, [req.auth.user.id, JSON.stringify(p.data)]);
+    return r.ui_prefs;
+  });
+
   app.post('/api/me/password', { preHandler: requireBrowser }, async (req, reply) => {
     const u = await one('SELECT * FROM users WHERE id = $1', [req.auth.user.id]);
     if (!(await verifyPassword(u.password_hash, String(req.body?.current || '')))) {

@@ -71,12 +71,40 @@ export async function addItems(listId, items, userId, { merge = false } = {}) {
     open.push(row);
     added.push(row);
   }
-  if (userId) fire(onItemsAdded(userId, added));
+  if (userId) fire(listMembers(listId).then((m) => onItemsAdded(userId, added, m)));
   return added.map(itemToApi);
 }
 
-export async function defaultListId() {
-  const l = await one('SELECT id FROM shopping_lists ORDER BY sort, created_at LIMIT 1');
+/** SQL-Bedingung: Liste ist für die Person sichtbar (members NULL = alle) */
+export const visibleSql = (alias, n) => `(${alias}.members IS NULL OR $${n}::uuid = ANY(${alias}.members))`;
+
+export async function listAllowed(listId, userId) {
+  if (!/^[0-9a-f-]{36}$/i.test(String(listId || ''))) return false;
+  return !!(await one(`SELECT 1 FROM shopping_lists l WHERE l.id = $1 AND ${visibleSql('l', 2)}`, [listId, userId]));
+}
+
+async function itemAllowed(itemId, userId) {
+  if (!/^[0-9a-f-]{36}$/i.test(String(itemId || ''))) return false;
+  return !!(await one(`SELECT 1 FROM shopping_items i JOIN shopping_lists l ON l.id = i.list_id WHERE i.id = $1 AND ${visibleSql('l', 2)}`, [itemId, userId]));
+}
+
+/** Wer eine Liste sieht (für Push) – null = alle */
+async function listMembers(listId) {
+  return (await one('SELECT members FROM shopping_lists WHERE id = $1', [listId]))?.members || null;
+}
+
+const membersSchema = z.array(z.string().uuid()).max(50).nullable().optional();
+async function cleanMembers(members, userId) {
+  if (!members || !members.length) return null;
+  const ids = [...new Set([...members, userId])];
+  const valid = (await q('SELECT id FROM users WHERE id = ANY($1::uuid[])', [ids])).rows.map((x) => x.id);
+  return valid.length ? valid : null;
+}
+
+export async function defaultListId(userId) {
+  const l = userId
+    ? await one(`SELECT l.id FROM shopping_lists l WHERE ${visibleSql('l', 1)} ORDER BY l.sort, l.created_at LIMIT 1`, [userId])
+    : await one('SELECT id FROM shopping_lists WHERE members IS NULL ORDER BY sort, created_at LIMIT 1');
   if (l) return l.id;
   return (await one('INSERT INTO shopping_lists (name, emoji) VALUES ($1, $2) RETURNING id', [seal('Einkauf'), seal('cart')])).id;
 }
@@ -84,27 +112,35 @@ export async function defaultListId() {
 export default async function shoppingRoutes(app) {
   app.addHook('preHandler', requireUser);
 
-  app.get('/api/shopping', async () => {
+  app.get('/api/shopping', async (req) => {
     const lists = await q(
       `SELECT l.*, count(i.*) FILTER (WHERE NOT i.checked)::int AS open FROM shopping_lists l
-         LEFT JOIN shopping_items i ON i.list_id = l.id GROUP BY l.id ORDER BY l.sort, l.created_at`,
+         LEFT JOIN shopping_items i ON i.list_id = l.id WHERE ${visibleSql('l', 1)} GROUP BY l.id ORDER BY l.sort, l.created_at`,
+      [req.auth.user.id],
     );
-    return { lists: lists.rows.map((l) => ({ id: l.id, name: l.name, emoji: l.emoji, open: l.open })), categories: CATEGORY_ORDER };
+    return { lists: lists.rows.map((l) => ({ id: l.id, name: l.name, emoji: l.emoji, open: l.open, members: l.members || null })), categories: CATEGORY_ORDER };
   });
 
   app.post('/api/shopping/lists', async (req, reply) => {
-    const p = z.object({ name: z.string().min(1).max(60), emoji: z.string().max(16).optional().default('cart') }).safeParse(req.body);
+    const p = z.object({ name: z.string().min(1).max(60), emoji: z.string().max(16).optional().default('cart'), members: membersSchema }).safeParse(req.body);
     if (!p.success) return reply.code(400).send({ error: 'Name fehlt' });
     const max = await one('SELECT COALESCE(max(sort), 0) + 1 AS s FROM shopping_lists');
-    const l = await one('INSERT INTO shopping_lists (name, emoji, sort) VALUES ($1,$2,$3) RETURNING *', [seal(p.data.name), seal(p.data.emoji), max.s]);
+    const members = await cleanMembers(p.data.members, req.auth.user.id);
+    const l = await one('INSERT INTO shopping_lists (name, emoji, sort, members) VALUES ($1,$2,$3,$4) RETURNING *', [seal(p.data.name), seal(p.data.emoji), max.s, members]);
     broadcast('shopping');
-    return l;
+    return { id: l.id, name: l.name, emoji: l.emoji, members: l.members || null };
   });
 
   app.put('/api/shopping/lists/:id', async (req, reply) => {
-    const p = z.object({ name: z.string().min(1).max(60), emoji: z.string().max(16).optional().default('cart') }).safeParse(req.body);
+    const p = z.object({ name: z.string().min(1).max(60), emoji: z.string().max(16).optional().default('cart'), members: membersSchema }).safeParse(req.body);
     if (!p.success) return reply.code(400).send({ error: 'Name fehlt' });
-    await q('UPDATE shopping_lists SET name = $2, emoji = $3 WHERE id = $1', [req.params.id, seal(p.data.name), seal(p.data.emoji)]);
+    if (!(await listAllowed(req.params.id, req.auth.user.id))) return reply.code(404).send({ error: 'Nicht gefunden' });
+    if (p.data.members === undefined) {
+      await q('UPDATE shopping_lists SET name = $2, emoji = $3 WHERE id = $1', [req.params.id, seal(p.data.name), seal(p.data.emoji)]);
+    } else {
+      const members = await cleanMembers(p.data.members, req.auth.user.id);
+      await q('UPDATE shopping_lists SET name = $2, emoji = $3, members = $4 WHERE id = $1', [req.params.id, seal(p.data.name), seal(p.data.emoji), members]);
+    }
     broadcast('shopping');
     return { ok: true };
   });
@@ -112,12 +148,14 @@ export default async function shoppingRoutes(app) {
   app.delete('/api/shopping/lists/:id', async (req, reply) => {
     const n = await one('SELECT count(*)::int AS n FROM shopping_lists');
     if (n.n <= 1) return reply.code(400).send({ error: 'Die letzte Liste kann nicht gelöscht werden' });
+    if (!(await listAllowed(req.params.id, req.auth.user.id))) return reply.code(404).send({ error: 'Nicht gefunden' });
     await q('DELETE FROM shopping_lists WHERE id = $1', [req.params.id]);
     broadcast('shopping');
     return { ok: true };
   });
 
-  app.get('/api/shopping/lists/:id/items', async (req) => {
+  app.get('/api/shopping/lists/:id/items', async (req, reply) => {
+    if (!(await listAllowed(req.params.id, req.auth.user.id))) return reply.code(404).send({ error: 'Nicht gefunden' });
     const r = await q(
       `SELECT * FROM shopping_items WHERE list_id = $1 AND (NOT checked OR checked_at > now() - interval '3 days')
         ORDER BY checked, created_at`,
@@ -133,8 +171,9 @@ export default async function shoppingRoutes(app) {
   });
 
   // Häufig gekaufte Artikel als Vorschläge
-  app.get('/api/shopping/suggestions', async () => {
-    const r = await q(`SELECT name FROM shopping_items WHERE created_at > now() - interval '120 days'`);
+  app.get('/api/shopping/suggestions', async (req) => {
+    const r = await q(`SELECT i.name FROM shopping_items i JOIN shopping_lists l ON l.id = i.list_id
+      WHERE i.created_at > now() - interval '120 days' AND ${visibleSql('l', 1)}`, [req.auth.user.id]);
     const count = new Map();
     for (const { name } of r.rows) {
       const k = String(name).toLowerCase();
@@ -148,6 +187,7 @@ export default async function shoppingRoutes(app) {
   app.post('/api/shopping/lists/:id/items', async (req, reply) => {
     const p = z.object({ items: z.array(z.object({ name: z.string().max(120), quantity: z.string().max(40).optional(), category: z.string().max(40).optional() })).min(1).max(100) }).safeParse(req.body);
     if (!p.success) return reply.code(400).send({ error: 'Ungültige Angaben' });
+    if (!(await listAllowed(req.params.id, req.auth.user.id))) return reply.code(404).send({ error: 'Nicht gefunden' });
     const added = await addItems(req.params.id, p.data.items, req.auth.user.id);
     broadcast('shopping', req.auth.user.id);
     return added;
@@ -161,6 +201,7 @@ export default async function shoppingRoutes(app) {
       category: z.string().max(40).optional(),
     }).safeParse(req.body);
     if (!p.success) return reply.code(400).send({ error: 'Ungültige Angaben' });
+    if (!(await itemAllowed(req.params.id, req.auth.user.id))) return reply.code(404).send({ error: 'Nicht gefunden' });
     const d = p.data;
     const row = await one(
       `UPDATE shopping_items SET
@@ -175,13 +216,15 @@ export default async function shoppingRoutes(app) {
     return itemToApi(row);
   });
 
-  app.delete('/api/shopping/items/:id', async (req) => {
+  app.delete('/api/shopping/items/:id', async (req, reply) => {
+    if (!(await itemAllowed(req.params.id, req.auth.user.id))) return reply.code(404).send({ error: 'Nicht gefunden' });
     await q('DELETE FROM shopping_items WHERE id = $1', [req.params.id]);
     broadcast('shopping', req.auth.user.id);
     return { ok: true };
   });
 
-  app.post('/api/shopping/lists/:id/clear-checked', async (req) => {
+  app.post('/api/shopping/lists/:id/clear-checked', async (req, reply) => {
+    if (!(await listAllowed(req.params.id, req.auth.user.id))) return reply.code(404).send({ error: 'Nicht gefunden' });
     await q('DELETE FROM shopping_items WHERE list_id = $1 AND checked', [req.params.id]);
     broadcast('shopping', req.auth.user.id);
     return { ok: true };

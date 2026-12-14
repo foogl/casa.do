@@ -5,7 +5,7 @@ import { broadcast } from '../live.js';
 import { seal } from '../crypto.js';
 import { fetchText } from '../net.js';
 import { aiJson, AiError } from '../ai.js';
-import { addItems, defaultListId } from './shopping.js';
+import { addItems, defaultListId, listAllowed } from './shopping.js';
 
 const ingredientSchema = z.object({ amount: z.union([z.string(), z.number()]).nullable().optional(), unit: z.string().max(30).nullable().optional(), name: z.string().min(1).max(120) });
 export const recipeSchema = z.object({
@@ -189,7 +189,8 @@ export default async function recipeRoutes(app) {
         const amount = Number.isFinite(n) && factor !== 1 ? String(Math.round(n * factor * 10) / 10).replace('.', ',') : i.amount;
         return { name: i.name, quantity: [amount, i.unit].filter(Boolean).join(' ') };
       });
-    const listId = req.body?.listId || (await defaultListId());
+    const listId = req.body?.listId || (await defaultListId(req.auth.user.id));
+    if (!(await listAllowed(listId, req.auth.user.id))) return reply.code(404).send({ error: 'Liste nicht gefunden' });
     const added = await addItems(listId, items, req.auth.user.id, { merge: true });
     broadcast('shopping', req.auth.user.id);
     return { added: added.length };

@@ -5,7 +5,7 @@ import { aiJson, aiConfig, AiError } from '../ai.js';
 import { broadcast } from '../live.js';
 import { getSetting } from '../settings.js';
 import { createChore, completeChore } from './chores.js';
-import { addItems, defaultListId, CATEGORY_ORDER } from './shopping.js';
+import { addItems, defaultListId, CATEGORY_ORDER, visibleSql } from './shopping.js';
 import { createEvent } from './calendar.js';
 import { createTransaction } from './budget.js';
 import { createRecipe, recipeSchema } from './recipes.js';
@@ -103,7 +103,7 @@ async function buildContext(module, user) {
     if (st.rows.length) parts.push(`Punkte diesen Monat: ${st.rows.map((x) => `${nameOf(x.user_id)} ${x.p}`).join(', ')}`);
   }
   if (all || ['einkauf', 'rezepte'].includes(module)) {
-    const r = await q(`SELECT name, quantity FROM shopping_items WHERE NOT checked ORDER BY created_at LIMIT 100`);
+    const r = await q(`SELECT i.name, i.quantity FROM shopping_items i JOIN shopping_lists l ON l.id = i.list_id WHERE NOT i.checked AND ${visibleSql('l', 1)} ORDER BY i.created_at LIMIT 100`, [user.id]);
     parts.push(`Auf der Einkaufsliste: ${r.rows.map((i) => `${i.name}${i.quantity ? ` (${i.quantity})` : ''}`).join(', ') || 'nichts'}`);
   }
   if (all || ['kalender', 'termine'].includes(module)) {
@@ -217,7 +217,7 @@ export default async function assistantRoutes(app) {
     if (mine.length) out.push({ icon: '✅', text: mine.length === 1 ? `Ich habe „${mine[0].title}“ erledigt` : 'Was ist heute bei mir fällig?' });
     const tomorrow = (await q(`SELECT count(*)::int AS n FROM events WHERE start_at >= ($1::date + 1) AND start_at < ($1::date + 2)`, [today])).rows[0].n;
     if (tomorrow) out.push({ icon: '📅', text: 'Was steht morgen an?' });
-    const shop = (await q('SELECT count(*)::int AS n FROM shopping_items WHERE NOT checked')).rows[0].n;
+    const shop = (await q(`SELECT count(*)::int AS n FROM shopping_items i JOIN shopping_lists l ON l.id = i.list_id WHERE NOT i.checked AND ${visibleSql('l', 1)}`, [uid])).rows[0].n;
     const recipes = (await q('SELECT count(*)::int AS n FROM recipes')).rows[0].n;
     const h = Number(new Date().toLocaleString('de-DE', { hour: 'numeric', hour12: false, timeZone: 'Europe/Berlin' }));
     if (h >= 10 && h < 19) out.push({ icon: '🍳', text: recipes ? 'Was kochen wir heute? Schlag was aus unseren Rezepten vor' : 'Was könnten wir heute kochen?' });
@@ -296,7 +296,7 @@ export default async function assistantRoutes(app) {
       if (done.completed) broadcast('chores', uid);
     }
     if (a.check_items.length) {
-      const items = (await q('SELECT id, name FROM shopping_items WHERE NOT checked')).rows;
+      const items = (await q(`SELECT i.id, i.name FROM shopping_items i JOIN shopping_lists l ON l.id = i.list_id WHERE NOT i.checked AND ${visibleSql('l', 1)}`, [uid])).rows;
       for (const t of a.check_items) {
         const it = items.find((o) => norm(o.name) === norm(t)) || items.find((o) => norm(o.name).includes(norm(t)));
         if (it) { await q('UPDATE shopping_items SET checked = true, checked_at = now() WHERE id = $1', [it.id]); done.checked++; items.splice(items.indexOf(it), 1); }
@@ -304,7 +304,7 @@ export default async function assistantRoutes(app) {
       if (done.checked) broadcast('shopping', uid);
     }
     if (a.shopping_items.length) {
-      done.shopping = (await addItems(await defaultListId(), a.shopping_items, uid)).length;
+      done.shopping = (await addItems(await defaultListId(uid), a.shopping_items, uid)).length;
       broadcast('shopping', uid);
     }
     for (const t of a.tasks) {

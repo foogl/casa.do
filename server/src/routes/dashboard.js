@@ -1,5 +1,6 @@
 // Dashboard-Kennzahlen und globale Suche.
 // Inhalte sind verschlüsselt – deshalb wird in JS gefiltert/summiert (Haushaltsdaten sind klein).
+import { visibleSql } from './shopping.js';
 import { q } from '../db.js';
 import { requireUser } from '../auth.js';
 
@@ -35,8 +36,8 @@ export default async function dashboardRoutes(app) {
     const lastWeek = comp.filter((c) => new Date(c.done_at) > twoWeeksAgo && new Date(c.done_at) <= weekAgo).length;
 
     // Einkauf
-    const lists = (await q(`SELECT l.id, l.name, l.emoji, (SELECT count(*)::int FROM shopping_items i WHERE i.list_id = l.id AND NOT i.checked) AS open FROM shopping_lists l ORDER BY l.sort`)).rows;
-    const bought = (await q(`SELECT count(*)::int AS n FROM shopping_items WHERE checked AND checked_at >= now() - interval '7 days'`)).rows[0].n;
+    const lists = (await q(`SELECT l.id, l.name, l.emoji, (SELECT count(*)::int FROM shopping_items i WHERE i.list_id = l.id AND NOT i.checked) AS open FROM shopping_lists l WHERE ${visibleSql('l', 1)} ORDER BY l.sort`, [uid])).rows;
+    const bought = (await q(`SELECT count(*)::int AS n FROM shopping_items i JOIN shopping_lists l ON l.id = i.list_id WHERE i.checked AND i.checked_at >= now() - interval '7 days' AND ${visibleSql('l', 1)}`, [uid])).rows[0].n;
 
     // Budget: dieser Monat vs. gleicher Zeitraum im Vormonat
     const first = new Date(now.getFullYear(), now.getMonth(), 1);
@@ -81,7 +82,7 @@ export default async function dashboardRoutes(app) {
     for (const c of (await q('SELECT id, title, notes, due_date FROM chores WHERE NOT done')).rows) {
       if (hit(c.title, c.notes)) out.push({ type: 'task', id: c.id, title: c.title, sub: c.due_date ? `fällig ${new Date(`${dateOf(c.due_date)}T12:00`).toLocaleDateString('de-DE')}` : '', url: '/aufgaben' });
     }
-    for (const i of (await q('SELECT i.id, i.name, i.quantity, l.name AS list FROM shopping_items i JOIN shopping_lists l ON l.id = i.list_id WHERE NOT i.checked')).rows) {
+    for (const i of (await q(`SELECT i.id, i.name, i.quantity, l.name AS list FROM shopping_items i JOIN shopping_lists l ON l.id = i.list_id WHERE NOT i.checked AND ${visibleSql('l', 1)}`, [req.auth.user.id])).rows) {
       if (hit(i.name)) out.push({ type: 'shopping', id: i.id, title: `${i.quantity ? `${i.quantity} ` : ''}${i.name}`, sub: i.list, url: '/einkauf' });
     }
     for (const r of (await q('SELECT id, title, description, tags FROM recipes')).rows) {

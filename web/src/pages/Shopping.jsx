@@ -1,10 +1,14 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Check, ChevronDown, History, Pencil, Plus, ShoppingCart, Tag, Trash2, X } from 'lucide-react';
+import { Check, ChevronDown, History, LayoutGrid, Lock, Pencil, PanelLeft, Plus, ShoppingCart, Tag, Trash2, Users, X } from 'lucide-react';
+import { useSearchParams } from 'react-router-dom';
+import { useAuth } from '../lib/auth.jsx';
+import { MAIN } from '../lib/nav.js';
+import { hasNavList, hasTile, toggleNavList, toggleTile, useUiPrefs } from '../lib/uiPrefs.jsx';
 import { del, get, patch, post, put } from '../lib/api.js';
 import { useLive } from '../lib/live.js';
 import { useMembers } from '../lib/members.js';
 import { CATEGORY_ICONS, IconPicker, ItemIcon, guessIcon } from '../lib/icons.jsx';
-import { Alert, Empty, Field, Modal, PageHeader, Spinner } from '../components/ui.jsx';
+import { Alert, Avatar, Empty, Field, Modal, PageHeader, Spinner, Switch } from '../components/ui.jsx';
 import { PillMenu, QuickAdd, ViewMenu, groupList, useViewPrefs } from '../components/QuickAdd.jsx';
 import AssistantButton from '../components/Assistant.jsx';
 
@@ -41,7 +45,13 @@ const CatIcon = ({ cat, className }) => <ItemIcon value={CATEGORY_ICONS[cat]} fa
 export default function Shopping() {
   const members = useMembers();
   const [data, setData] = useState(null);
-  const [listId, setListId] = useState(localStorage.getItem('shoppingList') || '');
+  const [params, setParams] = useSearchParams();
+  const [listId, setListIdState] = useState(params.get('liste') || localStorage.getItem('shoppingList') || '');
+  // gewählte Liste steht in der Adresse (?liste=…), damit Links aus Navigation und Dashboard direkt passen
+  const setListId = (id) => { setListIdState(id); if (id) setParams({ liste: id }, { replace: true }); };
+  useEffect(() => { const p = params.get('liste'); if (p && p !== listId) setListIdState(p); }, [params]); // eslint-disable-line react-hooks/exhaustive-deps
+  const { user } = useAuth();
+  const ui = useUiPrefs();
   const [items, setItems] = useState([]);
   const [text, setText] = useState('');
   const [cat, setCat] = useState(null); // feste Kategorie für neue Artikel, sonst automatisch
@@ -61,7 +71,7 @@ export default function Shopping() {
   const loadLists = useCallback(async () => {
     const d = await get('/api/shopping');
     setData(d);
-    setListId((cur) => (d.lists.some((l) => l.id === cur) ? cur : d.lists[0]?.id || ''));
+    setListIdState((cur) => (d.lists.some((l) => l.id === cur) ? cur : d.lists[0]?.id || ''));
   }, []);
   const loadItems = useCallback(async () => {
     if (!listId) return;
@@ -158,14 +168,19 @@ export default function Shopping() {
         <ViewMenu prefs={prefs} setPrefs={setPrefs} sorts={[['store', 'Ladenweg (Kategorie)'], ['name', 'Name'], ['new', 'Zuletzt hinzugefügt']]} groups={[['category', 'Kategorie'], ['person', 'Person']]} />
       } />
 
-      <div className="mb-4 flex items-center gap-2 overflow-x-auto pb-1">
-        {data.lists.map((l) => (
-          <button key={l.id} onClick={() => setListId(l.id)} onDoubleClick={() => setListEdit({ ...l })} className={`flex shrink-0 items-center gap-2 rounded-xl border px-3.5 py-2 text-sm font-medium transition ${l.id === listId ? 'border-accent bg-accent-soft text-accent' : 'border-line bg-surface text-muted hover:text-ink'}`}>
-            <ItemIcon value={l.emoji} fallback="cart" className="h-4 w-4" />{l.name}{l.open > 0 && <span className={`chip !px-1.5 ${l.id === listId ? 'bg-accent text-white' : 'bg-sunken'}`}>{l.open}</span>}
-          </button>
-        ))}
-        <button onClick={() => setListEdit({ name: '', emoji: 'cart' })} className="icon-add" title="Neue Liste"><Plus className="h-4 w-4" /></button>
-        {current && <button onClick={() => setListEdit({ ...current })} className="icon-btn" title="Liste bearbeiten"><Pencil className="h-4 w-4" /></button>}
+      {/* Listen in einer Zeile (seitlich wischbar), Plus und Bearbeiten bleiben fest rechts */}
+      <div className="mb-4 flex items-center gap-2">
+        <div className="no-scrollbar flex min-w-0 flex-1 items-center gap-2 overflow-x-auto pr-6 [mask-image:linear-gradient(to_right,black_calc(100%-28px),transparent)]">
+          {data.lists.map((l) => (
+            <button key={l.id} onClick={() => setListId(l.id)} onDoubleClick={() => setListEdit({ ...l, nav: hasNavList(ui.prefs, l.id), tile: hasTile(ui.prefs, l.id) })} className={`flex shrink-0 items-center gap-2 whitespace-nowrap rounded-xl border px-3.5 py-2 text-sm font-medium transition ${l.id === listId ? 'border-accent bg-accent-soft text-accent' : 'border-line bg-surface text-muted hover:text-ink'}`}>
+              <ItemIcon value={l.emoji} fallback="cart" className="h-4 w-4" />{l.name}
+              {l.members && <Lock className="h-3 w-3 opacity-60" />}
+              {l.open > 0 && <span className={`chip !px-1.5 ${l.id === listId ? 'bg-accent text-white' : 'bg-sunken'}`}>{l.open}</span>}
+            </button>
+          ))}
+        </div>
+        <button onClick={() => setListEdit({ name: '', emoji: 'cart', members: null, nav: false, tile: false })} className="icon-add shrink-0" title="Neue Liste"><Plus className="h-4 w-4" /></button>
+        {current && <button onClick={() => setListEdit({ ...current, nav: hasNavList(ui.prefs, current.id), tile: hasTile(ui.prefs, current.id) })} className="icon-btn shrink-0" title="Liste bearbeiten"><Pencil className="h-4 w-4" /></button>}
       </div>
 
       <QuickAdd value={text} onChange={(v) => { setText(v); setHi(0); setDismissed(false); }} onSubmit={submit} busy={busy} inputRef={inputRef}
@@ -254,13 +269,55 @@ export default function Shopping() {
           <form className="space-y-4" onSubmit={async (e) => {
             e.preventDefault(); setError('');
             try {
-              if (listEdit.id) await put(`/api/shopping/lists/${listEdit.id}`, { name: listEdit.name, emoji: listEdit.emoji });
-              else { const l = await post('/api/shopping/lists', { name: listEdit.name, emoji: listEdit.emoji }); setListId(l.id); }
+              const body = { name: listEdit.name, emoji: listEdit.emoji, members: listEdit.members?.length ? listEdit.members : null };
+              let id = listEdit.id;
+              if (id) await put(`/api/shopping/lists/${id}`, body);
+              else { const l = await post('/api/shopping/lists', body); id = l.id; setListId(l.id); }
+              // persönlich: in der Navigation verknüpfen / als Kachel aufs Dashboard
+              const lists = [...ui.lists.filter((x) => x.id !== id), { id, name: listEdit.name, emoji: listEdit.emoji }];
+              const patchUi = {};
+              if (listEdit.nav !== hasNavList(ui.prefs, id)) patchUi.nav = toggleNavList(ui.prefs, MAIN, lists, id, listEdit.nav);
+              if (listEdit.tile !== hasTile(ui.prefs, id)) patchUi.tiles = toggleTile(ui.prefs, id, listEdit.tile);
+              await ui.reloadLists();
+              if (Object.keys(patchUi).length) await ui.save(patchUi);
               setListEdit(null); loadLists();
             } catch (err) { setError(err.message); }
           }}>
             <Field label="Name"><input className="input" required autoFocus value={listEdit.name} onChange={(e) => setListEdit({ ...listEdit, name: e.target.value, emoji: listEdit.id ? listEdit.emoji : guessIcon(e.target.value, 'lists', 'cart') })} placeholder="z. B. Drogerie, Baumarkt" /></Field>
             <Field label="Symbol"><IconPicker set="lists" value={listEdit.emoji} onChange={(v) => setListEdit({ ...listEdit, emoji: v })} /></Field>
+            <Field label="Wer darf die Liste sehen?">
+              <div className="grid grid-cols-2 gap-2">
+                {[[false, 'Alle im Haushalt', Users], [true, 'Nur ausgewählte', Lock]].map(([restricted, l, I]) => (
+                  <button key={l} type="button" onClick={() => setListEdit({ ...listEdit, members: restricted ? [user.id] : null })}
+                    className={`flex items-center justify-center gap-2 rounded-xl border px-3 py-2.5 text-sm font-medium transition ${!!listEdit.members === restricted ? 'border-accent bg-accent-soft text-accent' : 'border-line text-muted hover:text-ink'}`}>
+                    <I className="h-4 w-4" />{l}
+                  </button>
+                ))}
+              </div>
+              {listEdit.members && (
+                <div className="mt-2 flex flex-wrap gap-1.5">
+                  {members.map((m) => {
+                    const on = listEdit.members.includes(m.id);
+                    const me = m.id === user.id;
+                    return (
+                      <button key={m.id} type="button" disabled={me} title={me ? 'Du bleibst immer dabei' : undefined}
+                        onClick={() => setListEdit({ ...listEdit, members: on ? listEdit.members.filter((x) => x !== m.id) : [...listEdit.members, m.id] })}
+                        className={`flex items-center gap-2 rounded-full border py-1 pl-1 pr-3 text-sm transition ${on ? 'border-accent bg-accent-soft text-accent' : 'border-line text-muted hover:text-ink'} ${me ? 'opacity-80' : ''}`}>
+                        <Avatar name={m.name} color={m.color} photo={m.photo} size="h-6 w-6 text-[10px]" />{m.name}{me ? ' (du)' : ''}
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+            </Field>
+            <div className="rounded-2xl bg-surface-2 p-1">
+              <p className="px-3 pb-1 pt-2 text-xs text-muted">Nur für dich</p>
+              {[['nav', 'In der Navigation anzeigen', PanelLeft], ['tile', 'Als Kachel auf dem Dashboard', LayoutGrid]].map(([k, l, I]) => (
+                <button key={k} type="button" onClick={() => setListEdit({ ...listEdit, [k]: !listEdit[k] })} className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm hover:bg-sunken">
+                  <I className="h-4 w-4 text-muted" /><span className="flex-1">{l}</span><Switch checked={!!listEdit[k]} />
+                </button>
+              ))}
+            </div>
             <div className="flex gap-2">
               {listEdit.id && <button type="button" className="btn-danger" onClick={async () => { if (!confirm(`Liste „${listEdit.name}“ mit allen Artikeln löschen?`)) return; try { await del(`/api/shopping/lists/${listEdit.id}`); setListEdit(null); loadLists(); } catch (err) { setError(err.message); } }}><Trash2 className="h-4 w-4" /></button>}
               <button className="btn-primary flex-1">Speichern</button>

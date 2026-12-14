@@ -2,28 +2,25 @@ import { useEffect, useRef, useState } from 'react';
 import { useNoAutofill } from '../lib/noAutofill.js';
 import { useTheme } from '../lib/theme.js';
 import InstallBanner from './InstallBanner.jsx';
-import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
+import { Link, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import {
-  CalendarClock, CalendarDays, CheckSquare, ChefHat, ChevronDown, LayoutGrid, LogOut, Menu, PiggyBank, Search, Server,
-  Settings, ShoppingCart, Sparkles, Users, Wallet, X,
+  CalendarClock, CheckSquare, ChefHat, ChevronDown, LogOut, Menu, Search, Server,
+  Settings, ShoppingCart, Users, Wallet, X,
 } from 'lucide-react';
 import { useAuth } from '../lib/auth.jsx';
+import { MAIN, BOTTOM_COUNT } from '../lib/nav.js';
+import { UiPrefsProvider, orderedNav, useUiPrefsState } from '../lib/uiPrefs.jsx';
+import { ItemIcon } from '../lib/icons.jsx';
 import { get } from '../lib/api.js';
 import { Avatar, Spinner } from './ui.jsx';
 import { Popover, MenuItem } from './QuickAdd.jsx';
 import { AssistantProvider } from './Assistant.jsx';
 
-const MAIN = [
-  { to: '/', label: 'Dashboard', icon: LayoutGrid, end: true },
-  { to: '/aufgaben', label: 'Aufgaben', icon: CheckSquare },
-  { to: '/einkauf', label: 'Einkauf', icon: ShoppingCart },
-  { to: '/kalender', label: 'Kalender', icon: CalendarDays },
-  { to: '/termine', label: 'Termine', icon: CalendarClock },
-  { to: '/rezepte', label: 'Rezepte', icon: ChefHat },
-  { to: '/budget', label: 'Budget', icon: PiggyBank },
-  { to: '/assistent', label: 'KI-Assistent', icon: Sparkles },
-];
-const BOTTOM = ['/', '/aufgaben', '/einkauf', '/kalender'];
+/** Eintrag der Navigation: Bereich oder verknüpfte Einkaufsliste */
+function entryProps(n) {
+  if (n.list) return { to: `/einkauf?liste=${n.list.id}`, label: n.list.name, short: n.list.name, listId: n.list.id, icon: (p) => <ItemIcon value={n.list.emoji} fallback="cart" {...p} /> };
+  return n;
+}
 
 function adminNav(user) {
   return [
@@ -33,11 +30,22 @@ function adminNav(user) {
   ];
 }
 
-function NavItem({ to, label, icon: Icon, end, onClick }) {
+/** aktiv: Liste nur bei passendem ?liste=, „Einkauf“ nicht, wenn gerade eine verknüpfte Liste offen ist */
+function useIsActive(linkedIds) {
+  const loc = useLocation();
+  const liste = new URLSearchParams(loc.search).get('liste');
+  return ({ to, end, listId }) => {
+    if (listId) return loc.pathname === '/einkauf' && liste === listId;
+    if (to === '/einkauf' && liste && linkedIds.includes(liste)) return false;
+    return end ? loc.pathname === to : loc.pathname.startsWith(to);
+  };
+}
+
+function NavItem({ to, label, icon: Icon, onClick, active }) {
   return (
-    <NavLink to={to} end={end} onClick={onClick} className={({ isActive }) => `flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition ${isActive ? 'bg-accent-soft text-accent' : 'text-ink/80 hover:bg-sunken hover:text-ink'}`}>
-      <Icon className="h-[18px] w-[18px]" strokeWidth={1.8} /> {label}
-    </NavLink>
+    <Link to={to} onClick={onClick} className={`flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition ${active ? 'bg-accent-soft text-accent' : 'text-ink/80 hover:bg-sunken hover:text-ink'}`}>
+      <Icon className="h-[18px] w-[18px]" strokeWidth={1.8} /> <span className="truncate">{label}</span>
+    </Link>
   );
 }
 
@@ -124,9 +132,16 @@ export default function Layout() {
   useTheme(); // Hell/Dunkel anwenden und bei „Wie Gerät“ dem System folgen (Umschalter jetzt im Profil)
   useEffect(() => { setMore(false); setMobileSearch(false); window.scrollTo(0, 0); mainRef.current?.scrollTo(0, 0); }, [loc.pathname]);
   const extra = adminNav(user);
-  const current = [...MAIN, ...extra].find((n) => (n.end ? loc.pathname === n.to : loc.pathname.startsWith(n.to)));
+  const ui = useUiPrefsState();
+  const items = orderedNav(MAIN, ui.lists, ui.prefs).filter((n) => !n.hidden).map(entryProps);
+  const linkedIds = items.filter((n) => n.listId).map((n) => n.listId);
+  const isActive = useIsActive(linkedIds);
+  const bottom = items.slice(0, BOTTOM_COUNT);
+  const rest = items.slice(BOTTOM_COUNT);
+  const current = [...items, ...extra].find((n) => isActive(n)) || [...MAIN, ...extra].find((n) => (n.end ? loc.pathname === n.to : loc.pathname.startsWith(n.to)));
 
   return (
+    <UiPrefsProvider value={ui}>
     <AssistantProvider>
       <div className="min-h-dvh lg:h-dvh lg:overflow-hidden lg:p-4">
         <div className="mx-auto flex min-h-dvh max-w-[1440px] flex-col lg:h-full lg:min-h-0 lg:overflow-hidden lg:rounded-2xl lg:border lg:border-line lg:bg-canvas">
@@ -136,7 +151,7 @@ export default function Layout() {
               <Link to="/" className="flex min-w-0 items-center gap-2.5 lg:w-[236px]">
                 <img src="/icon.svg" alt="" className="h-8 w-8 shrink-0 rounded-lg" />
                 <span className="hidden font-semibold lg:inline">casadu</span>
-                <span className="truncate font-semibold lg:hidden">{current?.label === 'Dashboard' ? 'casadu' : current?.label || 'casadu'}</span>
+                <span className="truncate font-semibold lg:hidden">{current?.to === '/' ? 'casadu' : current?.label || 'casadu'}</span>
               </Link>
               <div className="mx-auto hidden w-full max-w-md md:block"><SearchBox /></div>
               <div className="ml-auto flex items-center gap-1.5 sm:gap-3">
@@ -156,9 +171,9 @@ export default function Layout() {
             {/* Seitenleiste */}
             <aside className="hidden w-[260px] shrink-0 flex-col gap-0.5 overflow-y-auto border-r border-line bg-surface p-3 lg:flex">
               <div className="px-3 pb-2 pt-3 text-sm text-muted">{household?.name || 'Haushalt'}</div>
-              {MAIN.map((n) => <NavItem key={n.to} {...n} />)}
+              {items.map((n) => <NavItem key={n.to} {...n} active={isActive(n)} />)}
               <div className="px-3 pb-2 pt-5 text-sm text-muted">Verwaltung</div>
-              {extra.map((n) => <NavItem key={n.to} {...n} />)}
+              {extra.map((n) => <NavItem key={n.to} {...n} active={isActive(n)} />)}
             </aside>
 
             <main ref={mainRef} className="min-w-0 flex-1 px-4 lg:overflow-y-auto pb-28 pt-5 sm:px-6 lg:px-8 lg:pb-10 lg:pt-7">
@@ -171,11 +186,11 @@ export default function Layout() {
         {/* Navigation unten (Handy/Tablet) */}
         <nav className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-surface/95 backdrop-blur-xl safe-bottom lg:hidden">
           <div className="mx-auto flex max-w-lg justify-around pt-1.5">
-            {MAIN.filter((n) => BOTTOM.includes(n.to)).map(({ to, label, icon: Icon, end }) => (
-              <NavLink key={to} to={to} end={end} className={({ isActive }) => `flex w-16 flex-col items-center gap-0.5 rounded-xl py-1 text-[11px] font-medium ${isActive ? 'text-accent' : 'text-muted'}`}>
-                <Icon className="h-[22px] w-[22px]" strokeWidth={1.8} /> {label === 'Dashboard' ? 'Start' : label}
-              </NavLink>
-            ))}
+            {bottom.map((n) => { const Icon = n.icon; const on = isActive(n); return (
+              <Link key={n.to} to={n.to} className={`flex w-16 min-w-0 flex-col items-center gap-0.5 rounded-xl py-1 text-[11px] font-medium ${on ? 'text-accent' : 'text-muted'}`}>
+                <Icon className="h-[22px] w-[22px]" strokeWidth={1.8} /> <span className="w-full truncate text-center">{n.short || n.label}</span>
+              </Link>
+            ); })}
             <button onClick={() => setMore(true)} className={`flex w-16 flex-col items-center gap-0.5 rounded-xl py-1 text-[11px] font-medium ${more ? 'text-accent' : 'text-muted'}`}>
               <Menu className="h-[22px] w-[22px]" strokeWidth={1.8} /> Mehr
             </button>
@@ -187,12 +202,13 @@ export default function Layout() {
             <div className="safe-bottom w-full rounded-t-2xl border-t border-line bg-surface p-3" onClick={(e) => e.stopPropagation()}>
               <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-line" />
               <div className="grid grid-cols-1 gap-0.5">
-                {[...MAIN.filter((n) => !BOTTOM.includes(n.to)), ...extra].map((n) => <NavItem key={n.to} {...n} onClick={() => setMore(false)} />)}
+                {[...rest, ...extra].map((n) => <NavItem key={n.to} {...n} active={isActive(n)} onClick={() => setMore(false)} />)}
               </div>
             </div>
           </div>
         )}
       </div>
     </AssistantProvider>
+    </UiPrefsProvider>
   );
 }

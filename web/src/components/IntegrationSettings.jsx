@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { AlertTriangle, CalendarDays, ChevronDown, CloudDownload, ExternalLink, Link2, RefreshCw, Settings2, Trash2 } from 'lucide-react';
+import { AlertTriangle, CalendarDays, ChevronDown, CloudDownload, ExternalLink, Link2, ListChecks, RefreshCw, Settings2, Trash2 } from 'lucide-react';
 import { del, get, post, put } from '../lib/api.js';
 import { Alert, CopyButton, Field, Spinner } from './ui.jsx';
 import CalendarConnect from './CalendarConnect.jsx';
@@ -60,6 +60,7 @@ function GoogleSetup({ onSaved }) {
             </>
           ) : <Alert>Erst unter „System“ die Domain festlegen, dann gibt es hier die Weiterleitungs-Adresse.</Alert>}
           <a className="inline-flex items-center gap-1 text-sm text-accent hover:underline" href="https://console.cloud.google.com/auth/clients" target="_blank" rel="noreferrer">Google Cloud Console öffnen <ExternalLink className="h-3.5 w-3.5" /></a>
+          <p className="text-sm text-muted">Unter „APIs & Dienste → Bibliothek“ die <b>Google Calendar API</b> und die <b>Google Tasks API</b> aktivieren.</p>
           <Field label="Client-ID"><input className="input font-mono text-sm" value={form.clientId} onChange={(e) => setForm({ ...form, clientId: e.target.value })} placeholder="….apps.googleusercontent.com" /></Field>
           <Field label="Clientschlüssel (Client Secret)" hint={cfg.configured ? 'Leer lassen, um den gespeicherten zu behalten' : 'Wird verschlüsselt gespeichert'}><input className="input font-mono text-sm" type="password" autoComplete="off" value={form.clientSecret} onChange={(e) => setForm({ ...form, clientSecret: e.target.value })} /></Field>
           <Alert>{msg.error}</Alert><Alert tone="success">{msg.ok}</Alert>
@@ -120,6 +121,61 @@ function AccountCalendars({ account, onChanged }) {
   );
 }
 
+/** Google Tasks: Listen ein-/ausschalten (Zwei-Wege-Abgleich mit „Meine To-dos“) */
+function AccountTaskLists({ account, onChanged, onReconnect }) {
+  const [res, setRes] = useState(null);
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState(null);
+  useEffect(() => { get(`/api/integrations/${account.id}/tasklists`).then(setRes).catch((e) => setError(e.message)); }, [account.id, account.tasksScope]);
+  const active = new Map(account.taskLists.map((l) => [l.remoteId, l]));
+
+  async function toggle(l, enabled) {
+    setBusy(l.id); setError('');
+    try {
+      const r = await put(`/api/integrations/${account.id}/tasklists`, { remoteId: l.id, name: l.name.slice(0, 60), enabled });
+      if (r && r.ok === false) setError(r.error);
+      onChanged();
+    } catch (e) { setError(e.message); } finally { setBusy(null); }
+  }
+
+  if (error && !res) return <Alert>{error}</Alert>;
+  if (!res) return <div className="p-3"><Spinner /></div>;
+  if (res.needsReconnect) {
+    return (
+      <div className="flex flex-wrap items-center gap-2 rounded-2xl bg-surface-2 p-3 text-sm">
+        <span className="min-w-0 flex-1 basis-48 text-muted">Für Google Tasks braucht casadu eine zusätzliche Berechtigung. Einmal neu verbinden, die Kalender-Einstellungen bleiben erhalten.</span>
+        <button className="btn-ghost" onClick={onReconnect}><Link2 className="h-4 w-4" /> Neu verbinden</button>
+      </div>
+    );
+  }
+  return (
+    <div className="space-y-2">
+      {res.lists.map((l) => {
+        const a = active.get(l.id);
+        return (
+          <div key={l.id} className="rounded-2xl bg-surface-2 p-3">
+            <div className="flex items-center gap-3">
+              <ListChecks className="h-4 w-4 shrink-0 text-muted" />
+              <div className="min-w-0 flex-1">
+                <div className="truncate text-sm font-medium">{l.name}</div>
+                {a && <div className="text-xs text-muted">Abgleich mit „To-dos“{a.lastSync ? ` · ${new Date(a.lastSync).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' })}` : ''}</div>}
+              </div>
+              <div className="ml-auto flex rounded-xl bg-sunken p-0.5 text-xs">
+                {[[false, 'Aus'], [true, 'Abgleichen']].map(([on, label]) => (
+                  <button key={label} disabled={busy === l.id} onClick={() => !!a !== on && toggle(l, on)} className={`rounded-lg px-2.5 py-1.5 font-medium transition ${!!a === on ? 'bg-surface shadow' : 'opacity-60 hover:opacity-100'}`}>{busy === l.id && !!a !== on ? '…' : label}</button>
+                ))}
+              </div>
+            </div>
+            {a?.lastError && <div className="mt-1.5 flex items-center gap-1 text-xs text-danger"><AlertTriangle className="h-3 w-3" /> {a.lastError}</div>}
+          </div>
+        );
+      })}
+      {!res.lists.length && <p className="text-sm text-muted">Keine Listen in Google Tasks gefunden.</p>}
+      <Alert>{error}</Alert>
+    </div>
+  );
+}
+
 export default function IntegrationSettings() {
   const [data, setData] = useState(null);
   const [notice, setNotice] = useState({ error: '', ok: '' });
@@ -132,7 +188,7 @@ export default function IntegrationSettings() {
     load();
     const p = new URLSearchParams(window.location.search);
     if (p.get('integration') === 'google') {
-      setNotice(p.get('ok') ? { ok: 'Google-Konto verbunden ✓ Wähle jetzt, welche Kalender casadu anzeigen oder abgleichen soll.', error: '' } : { error: p.get('error') || 'Verbindung fehlgeschlagen', ok: '' });
+      setNotice(p.get('ok') ? { ok: 'Google-Konto verbunden ✓ Wähle jetzt, welche Kalender und Aufgabenlisten casadu anzeigen oder abgleichen soll.', error: '' } : { error: p.get('error') || 'Verbindung fehlgeschlagen', ok: '' });
       window.history.replaceState(null, '', '/einstellungen#integrationen');
       setTimeout(() => document.getElementById('integrationen')?.scrollIntoView({ behavior: 'smooth' }), 300);
     }
@@ -161,10 +217,10 @@ export default function IntegrationSettings() {
       <div className="space-y-3">
         <div className="flex items-center gap-2">
           <span className="grid h-8 w-8 place-items-center rounded-xl bg-sunken"><GoogleMark /></span>
-          <h3 className="flex-1 text-sm font-semibold">Google Kalender</h3>
+          <h3 className="flex-1 text-sm font-semibold">Google Kalender & Tasks</h3>
           {hasCalendars && <button className="rounded-xl p-2 hover:bg-sunken" title="Jetzt abgleichen" onClick={syncNow}><RefreshCw className={`h-4 w-4 ${syncing ? 'animate-spin' : ''}`} /></button>}
         </div>
-        <p className="text-sm text-muted">„Anzeigen“ zeigt die Termine im casadu-Kalender. „Abgleichen“ hält einen Google-Kalender und die casadu-Termine in beide Richtungen gleich, etwa euren Familienkalender.</p>
+        <p className="text-sm text-muted">„Anzeigen“ zeigt die Termine im casadu-Kalender. „Abgleichen“ hält einen Google-Kalender und die casadu-Termine in beide Richtungen gleich, etwa euren Familienkalender. Google-Tasks-Listen erscheinen unter Aufgaben → To-dos (nur für dich) und werden in beide Richtungen abgeglichen.</p>
         <Alert>{notice.error}</Alert><Alert tone="success">{notice.ok}</Alert>
 
         {data.accounts.filter((a) => a.provider === 'google').map((a) => (
@@ -174,7 +230,10 @@ export default function IntegrationSettings() {
               <button className="rounded-xl p-2 text-danger hover:bg-danger/10" title="Trennen" onClick={async () => { if (confirm(`${a.account} trennen? Bereits abgeglichene Termine bleiben in casadu und in Google erhalten.`)) { await del(`/api/integrations/${a.id}`); load(); } }}><Trash2 className="h-4 w-4" /></button>
             </div>
             {a.error && <Alert>{a.error}</Alert>}
+            <div className="text-xs font-semibold uppercase tracking-wide text-muted">Kalender</div>
             <AccountCalendars account={a} onChanged={load} />
+            <div className="pt-1 text-xs font-semibold uppercase tracking-wide text-muted">Google Tasks</div>
+            <AccountTaskLists account={a} onChanged={load} onReconnect={connect} />
           </div>
         ))}
 

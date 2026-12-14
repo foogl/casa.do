@@ -10,7 +10,11 @@ const AUTH_URL = 'https://accounts.google.com/o/oauth2/v2/auth';
 const TOKEN_URL = process.env.GOOGLE_TOKEN_URL || 'https://oauth2.googleapis.com/token'; // überschreibbar nur für Tests
 const REVOKE_URL = 'https://oauth2.googleapis.com/revoke';
 const API = process.env.GOOGLE_API_BASE || 'https://www.googleapis.com/calendar/v3';
-export const SCOPES = ['openid', 'email', 'https://www.googleapis.com/auth/calendar'];
+const TASKS_API = process.env.GOOGLE_TASKS_API_BASE || 'https://tasks.googleapis.com/tasks/v1';
+export const TASKS_SCOPE = 'https://www.googleapis.com/auth/tasks';
+export const SCOPES = ['openid', 'email', 'https://www.googleapis.com/auth/calendar', TASKS_SCOPE];
+/** Ältere Verbindungen (vor Google Tasks) haben die Berechtigung noch nicht */
+export const hasTasksScope = (account) => String(account.scopes || '').split(/\s+/).includes(TASKS_SCOPE);
 
 export async function redirectUri() {
   return `${await portalUrl()}/api/integrations/google/callback`;
@@ -115,10 +119,10 @@ export async function revoke(account) {
   } catch { /* egal: Konto wird trotzdem getrennt */ }
 }
 
-/** Aufruf der Calendar API mit automatischem Token-Refresh */
-export async function gapi(account, method, path, { query, body } = {}) {
+/** Aufruf der Calendar- bzw. Tasks-API mit automatischem Token-Refresh */
+export async function gapi(account, method, path, { query, body, base = API } = {}) {
   const token = await accessToken(account);
-  const url = `${API}${path}${query ? `?${new URLSearchParams(query)}` : ''}`;
+  const url = `${base}${path}${query ? `?${new URLSearchParams(query)}` : ''}`;
   const res = await fetch(url, {
     method,
     headers: { Authorization: `Bearer ${token}`, ...(body ? { 'Content-Type': 'application/json' } : {}) },
@@ -128,7 +132,7 @@ export async function gapi(account, method, path, { query, body } = {}) {
   if (res.status === 204) return null;
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
-    const err = new Error(data.error?.message || `Google-Kalender: Fehler ${res.status}`);
+    const err = new Error(data.error?.message || `Google: Fehler ${res.status}`);
     err.status = res.status;
     throw err;
   }
@@ -167,5 +171,44 @@ export async function deleteEvent(account, calendarId, id) {
     await gapi(account, 'DELETE', `/calendars/${encodeURIComponent(calendarId)}/events/${encodeURIComponent(id)}`);
   } catch (e) {
     if (e.status !== 404 && e.status !== 410) throw e; // schon weg
+  }
+}
+
+// ---- Google Tasks ----
+const tapi = (account, method, path, opts = {}) => gapi(account, method, path, { ...opts, base: TASKS_API });
+
+export async function listTaskLists(account) {
+  const out = [];
+  let pageToken;
+  do {
+    const d = await tapi(account, 'GET', '/users/@me/lists', { query: { maxResults: '100', ...(pageToken ? { pageToken } : {}) } });
+    out.push(...(d.items || []));
+    pageToken = d.nextPageToken;
+  } while (pageToken);
+  return out.map((l) => ({ id: l.id, name: l.title }));
+}
+
+/** Alle Aufgaben einer Liste: offene vollständig, erledigte der letzten 30 Tage */
+export async function listTasks(account, listId) {
+  const out = [];
+  let pageToken;
+  const completedMin = new Date(Date.now() - 30 * 86400000).toISOString();
+  do {
+    const d = await tapi(account, 'GET', `/lists/${encodeURIComponent(listId)}/tasks`, {
+      query: { maxResults: '100', showCompleted: 'true', showHidden: 'true', showDeleted: 'false', ...(pageToken ? { pageToken } : {}) },
+    });
+    out.push(...(d.items || []));
+    pageToken = d.nextPageToken;
+  } while (pageToken && out.length < 5000);
+  return out.filter((t) => !t.deleted && (t.status !== 'completed' || !t.completed || t.completed >= completedMin));
+}
+
+export const insertTask = (account, listId, body) => tapi(account, 'POST', `/lists/${encodeURIComponent(listId)}/tasks`, { body });
+export const patchTask = (account, listId, id, body) => tapi(account, 'PATCH', `/lists/${encodeURIComponent(listId)}/tasks/${encodeURIComponent(id)}`, { body });
+export async function deleteTask(account, listId, id) {
+  try {
+    await tapi(account, 'DELETE', `/lists/${encodeURIComponent(listId)}/tasks/${encodeURIComponent(id)}`);
+  } catch (e) {
+    if (e.status !== 404 && e.status !== 410) throw e;
   }
 }

@@ -75,12 +75,15 @@ async function nameOf(userId) {
 export const fire = (p) => { Promise.resolve(p).catch(() => {}); };
 
 // ---------- Ereignisse aus den Modulen ----------
-export async function onItemsAdded(byUserId, items) {
+export async function onItemsAdded(byUserId, items, members = null) {
   if (!items.length) return;
   const who = await nameOf(byUserId);
   const names = items.map((i) => i.name);
   const body = names.length > 4 ? `${names.slice(0, 4).join(', ')} +${names.length - 4}` : names.join(', ');
-  await notifyOthers(byUserId, 'shopping', { title: `${who} hat auf die Einkaufsliste gesetzt`, body, url: '/einkauf', tag: 'shopping' });
+  const payload = { title: `${who} hat auf die Einkaufsliste gesetzt`, body, url: '/einkauf', tag: 'shopping' };
+  // private Listen: nur die Mitglieder der Liste benachrichtigen
+  if (members) await sendToUsers(members.filter((id) => id !== byUserId), 'shopping', payload);
+  else await notifyOthers(byUserId, 'shopping', payload);
 }
 
 export async function onChoreAssigned(byUserId, chore, { turn = false } = {}) {

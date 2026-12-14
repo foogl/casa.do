@@ -7,6 +7,7 @@ import { get, iconUrl, post } from '../lib/api.js';
 import { useLive } from '../lib/live.js';
 import { Spinner } from '../components/ui.jsx';
 import { ItemIcon } from '../lib/icons.jsx';
+import { useUiPrefs } from '../lib/uiPrefs.jsx';
 import { useAiStatus, useAssistant } from '../components/Assistant.jsx';
 import { enablePush, isIos, isStandalone, pushSupported } from '../lib/push.js';
 
@@ -87,6 +88,21 @@ function ModuleTile({ m, badge }) {
   );
 }
 
+/** Einkaufsliste als eigene Kachel (im Profil bzw. beim Bearbeiten der Liste einschaltbar) */
+function ListTile({ l }) {
+  const color = '#10b981';
+  return (
+    <Link to={`/einkauf?liste=${l.id}`} className="card group relative flex flex-col p-4 transition hover:-translate-y-0.5 hover:border-[var(--tile)] sm:p-5" style={{ '--tile': `${color}66` }}>
+      <span className="mb-4 grid h-11 w-11 place-items-center rounded-xl transition group-hover:scale-105" style={{ background: `${color}1f`, color }}>
+        <ItemIcon value={l.emoji} fallback="cart" className="h-[22px] w-[22px]" />
+      </span>
+      <span className="truncate font-semibold">{l.name}</span>
+      <span className="text-xs text-muted">{l.open ? `${l.open} offen` : 'Alles besorgt'}</span>
+      {l.open > 0 && <span className="absolute right-3 top-3 grid h-6 min-w-6 place-items-center rounded-full px-1.5 text-xs font-semibold" style={{ background: `${color}1f`, color }}>{l.open}</span>}
+    </Link>
+  );
+}
+
 export function SystemTile({ s, status }) {
   const st = status?.[s.id];
   return (
@@ -162,6 +178,7 @@ function WeekPanel({ d, onDone }) {
 
 export default function Home() {
   const { user, household } = useAuth();
+  const ui = useUiPrefs();
   const [d, setD] = useState(null);
   const [systems, setSystems] = useState([]);
   const [status, setStatus] = useState(null);
@@ -195,6 +212,7 @@ export default function Home() {
         <h2 className="section-title mb-3">Haushalt</h2>
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-4">
           {MODULES.filter((m) => m.ready).map((m) => <ModuleTile key={m.id} m={m} badge={badges[m.id]} />)}
+          {(ui.prefs.tiles || []).map((k) => ui.lists.find((l) => `list:${l.id}` === k)).filter(Boolean).map((l) => <ListTile key={l.id} l={l} />)}
         </div>
       </section>
 

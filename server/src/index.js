@@ -23,6 +23,9 @@ import pushRoutes from './routes/push.js';
 import sysRoutes from './routes/system.js';
 import dashboardRoutes from './routes/dashboard.js';
 import mcpRoutes from './routes/mcp.js';
+import todoRoutes from './routes/todos.js';
+import appRoutes from './routes/app.js';
+import { syncAllTodoLists } from './integrations/google-tasks-sync.js';
 import { VERSION } from './version.js';
 import { reminderTick, cleanupPushLog, vapidKeys } from './push.js';
 import { syncAll, syncTwoWay } from './calendar-sync.js';
@@ -106,6 +109,8 @@ await app.register(pushRoutes);
 await app.register(sysRoutes);
 await app.register(dashboardRoutes);
 await app.register(mcpRoutes);
+await app.register(todoRoutes);
+await app.register(appRoutes);
 
 app.all('/api/*', async (req, reply) => reply.code(404).send({ error: 'Nicht gefunden' }));
 
@@ -147,6 +152,9 @@ if (process.env.NO_BACKGROUND_JOBS !== '1') {
   setInterval(calSync, 15 * 60_000).unref();
   // Zwei-Wege-Kalender (Google) zusätzlich alle 5 Minuten
   setInterval(() => syncTwoWay(app.log).catch((e) => app.log.error(e)), 5 * 60_000).unref();
+  // Google Tasks alle 5 Minuten
+  setTimeout(() => syncAllTodoLists(app.log).catch((e) => app.log.error(e)), 30_000).unref();
+  setInterval(() => syncAllTodoLists(app.log).catch((e) => app.log.error(e)), 5 * 60_000).unref();
   // Erinnerungen & Tagesüberblick per Push
   setInterval(() => reminderTick().catch((e) => app.log.error(e)), 60_000).unref();
   setInterval(() => cleanupPushLog().catch(() => {}), 24 * 3600_000).unref();

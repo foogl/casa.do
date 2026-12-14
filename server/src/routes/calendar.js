@@ -8,7 +8,7 @@ import { fire, onEventCreated } from '../push.js';
 import { portalUrl, getSetting } from '../settings.js';
 import { scheduleTwoWaySync } from '../integrations/google-calendar-sync.js';
 
-const CATEGORY_COLORS = { termin: '#0ea5e9', arzt: '#ef4444', schule: '#f59e0b', arbeit: '#6366f1', geburtstag: '#ec4899', handwerker: '#14b8a6', freizeit: '#22c55e' };
+export const CATEGORY_COLORS = { termin: '#0ea5e9', arzt: '#ef4444', schule: '#f59e0b', arbeit: '#6366f1', geburtstag: '#ec4899', handwerker: '#14b8a6', freizeit: '#22c55e' };
 
 export const eventSchema = z.object({
   title: z.string().min(1).max(200),

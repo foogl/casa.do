@@ -8,6 +8,7 @@ import { IconPicker, IconTile, ItemIcon, guessIcon } from '../lib/icons.jsx';
 import { Alert, Avatar, Chips, Empty, Field, Modal, PageHeader, Spinner, Tabs } from '../components/ui.jsx';
 import { PillMenu, QuickAdd, ViewMenu, groupList, useViewPrefs } from '../components/QuickAdd.jsx';
 import AssistantButton from '../components/Assistant.jsx';
+import TodoList from '../components/TodoList.jsx';
 
 const REPEAT = [
   { label: 'Einmalig', every: null, unit: null },
@@ -75,7 +76,9 @@ export default function Tasks() {
   const [stats, setStats] = useState(null);
   const [rewards, setRewards] = useState([]);
   const [period, setPeriod] = useState('month');
-  const [tab, setTab] = useState('open');
+  const [tab, setTabState] = useState(() => (window.location.hash === '#todos' ? 'todos' : 'open'));
+  const [todoOverdue, setTodoOverdue] = useState(0);
+  const setTab = (t) => { setTabState(t); window.history.replaceState(null, '', t === 'todos' ? '#todos' : window.location.pathname); };
   const [filter, setFilter] = useState('all');
   const [edit, setEdit] = useState(null);
   const [rewardEdit, setRewardEdit] = useState(null);
@@ -93,6 +96,7 @@ export default function Tasks() {
     get('/api/chores').then(setChores);
     get(`/api/chores/stats?period=${period}`).then(setStats);
     get('/api/rewards').then(setRewards);
+    get('/api/todos').then((d) => setTodoOverdue(d.items.filter((t) => !t.done && t.dueDate && t.dueDate < todayStr()).length)).catch(() => {});
   }, [period]);
   useEffect(() => { load(); }, [load]);
   useLive('chores', load);
@@ -178,7 +182,7 @@ export default function Tasks() {
         <ViewMenu prefs={prefs} setPrefs={setPrefs} sorts={[['due', 'Fälligkeit'], ['title', 'Name'], ['points', 'Punkte']]} groups={[['due', 'Fälligkeit'], ['person', 'Person']]} />
       )} />
 
-      <Tabs value={tab} onChange={setTab} className="mb-4" tabs={[['open', 'Anstehend', overdue || null], ['board', 'Punkte'], ['rewards', 'Belohnungen']]} />
+      <Tabs value={tab} onChange={setTab} className="mb-4" tabs={[['open', 'Haushalt', overdue || null], ['todos', 'To-dos', todoOverdue || null], ['board', 'Punkte'], ['rewards', 'Belohnungen']]} />
 
       {tab === 'open' && (
         <>
@@ -219,6 +223,8 @@ export default function Tasks() {
           ))}
         </>
       )}
+
+      {tab === 'todos' && <TodoList onCount={setTodoOverdue} />}
 
       {tab === 'board' && stats && (
         <div className="space-y-5">
