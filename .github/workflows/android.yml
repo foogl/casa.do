@@ -65,6 +65,11 @@ jobs:
           cp "$f" "$RUNNER_TEMP/$out"
           echo "APK=$RUNNER_TEMP/$out" >> "$GITHUB_ENV"
 
+      - name: APK prüfen (Widget-Knöpfe)
+        run: |
+          set -o pipefail
+          bash scripts/check-apk.sh "$APK" 2>&1 | tee -a "$RUNNER_TEMP/build.log"
+
       - name: Als Release veröffentlichen
         env:
           GH_TOKEN: ${{ github.token }}
