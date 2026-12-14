@@ -1,0 +1,83 @@
+name: Android-App
+
+on:
+  push:
+    branches: [main]
+    paths: ['app/**', '.github/workflows/android.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: android-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Version
+        id: v
+        run: echo "version=$(tr -d ' \n' < VERSION)" >> "$GITHUB_OUTPUT"
+
+      - name: Capacitor
+        run: |
+          npm install --no-audit --no-fund
+          npx cap sync android
+
+      - name: Signaturschlüssel (optional, aus Repository-Secrets)
+        env:
+          KEYSTORE_B64: ${{ secrets.CASADU_KEYSTORE_B64 }}
+        if: env.KEYSTORE_B64 != ''
+        run: |
+          echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/release.jks"
+          echo "CASADU_KEYSTORE=$RUNNER_TEMP/release.jks" >> "$GITHUB_ENV"
+
+      - name: APK bauen
+        working-directory: app/android
+        env:
+          CASADU_KEYSTORE_PASSWORD: ${{ secrets.CASADU_KEYSTORE_PASSWORD }}
+        run: |
+          chmod +x gradlew
+          set -o pipefail
+          ./gradlew assembleRelease --no-daemon --stacktrace 2>&1 | tee "$RUNNER_TEMP/build.log"
+          ls -la app/build/outputs/apk/release/
+          f=$(ls app/build/outputs/apk/release/*.apk | head -1)
+          if [[ "$f" == *unsigned* ]]; then out=casadu-${{ steps.v.outputs.version }}-unsigned.apk; else out=casadu-${{ steps.v.outputs.version }}.apk; fi
+          cp "$f" "$RUNNER_TEMP/$out"
+          echo "APK=$RUNNER_TEMP/$out" >> "$GITHUB_ENV"
+
+      - name: Als Release veröffentlichen
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag=app-v${{ steps.v.outputs.version }}
+          gh release view "$tag" >/dev/null 2>&1 || gh release create "$tag" --title "casadu-App ${{ steps.v.outputs.version }}" \
+            --notes "Android-App mit Timeline-Widget. APK herunterladen und installieren (Installation aus unbekannten Quellen erlauben)." --latest=false
+          gh release upload "$tag" "$APK" --clobber
+
+      - name: Build-Protokoll bei Fehler veröffentlichen
+        if: failure()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view build-log >/dev/null 2>&1 || gh release create build-log --prerelease --title "Build-Protokoll (Android)" --notes "Letztes fehlgeschlagenes Build-Protokoll"
+          [ -f "$RUNNER_TEMP/build.log" ] && gh release upload build-log "$RUNNER_TEMP/build.log" --clobber || true

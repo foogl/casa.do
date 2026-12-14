@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut android:shortcutId="todos" android:enabled="true" android:icon="@drawable/ic_check" android:shortcutShortLabel="@string/shortcut_todos">
+        <intent android:action="android.intent.action.VIEW" android:targetPackage="app.casadu" android:targetClass="app.casadu.android.MainActivity">
+            <extra android:name="path" android:value="/aufgaben#todos" />
+        </intent>
+    </shortcut>
+    <shortcut android:shortcutId="calendar" android:enabled="true" android:icon="@drawable/ic_calendar" android:shortcutShortLabel="@string/shortcut_calendar">
+        <intent android:action="android.intent.action.VIEW" android:targetPackage="app.casadu" android:targetClass="app.casadu.android.MainActivity">
+            <extra android:name="path" android:value="/kalender" />
+        </intent>
+    </shortcut>
+    <shortcut android:shortcutId="settings" android:enabled="true" android:icon="@drawable/ic_settings" android:shortcutShortLabel="@string/shortcut_settings">
+        <intent android:action="android.intent.action.VIEW" android:targetPackage="app.casadu" android:targetClass="app.casadu.android.SettingsActivity" />
+    </shortcut>
+</shortcuts>

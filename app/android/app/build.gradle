@@ -1,0 +1,74 @@
+apply plugin: 'com.android.application'
+// Kotlin ist ab AGP 9 eingebaut; für die Widget-Oberfläche (Jetpack Glance) braucht es den Compose-Compiler
+apply plugin: 'org.jetbrains.kotlin.plugin.compose'
+
+def androidxAppCompatVersion = rootProject.ext.androidxAppCompatVersion
+def androidxCoordinatorLayoutVersion = rootProject.ext.androidxCoordinatorLayoutVersion
+def coreSplashScreenVersion = rootProject.ext.coreSplashScreenVersion
+
+// Version: app/VERSION (z. B. 1.0.0) → versionCode 10000
+def appVersion = file('../../VERSION').text.trim()
+def (ma, mi, pa) = appVersion.tokenize('.').collect { it.toInteger() }
+
+// Signatur: Umgebungsvariablen (GitHub Actions) oder android/keystore.properties (nicht im Repo)
+def signing = new Properties()
+def signingFile = rootProject.file('keystore.properties')
+if (signingFile.exists()) signingFile.withInputStream { signing.load(it) }
+def sig = { String key, String env -> signing.getProperty(key) ?: System.getenv(env) }
+
+android {
+    namespace = "app.casadu.android"
+    compileSdk = rootProject.ext.compileSdkVersion
+    defaultConfig {
+        applicationId "app.casadu"
+        minSdkVersion rootProject.ext.minSdkVersion
+        targetSdkVersion rootProject.ext.targetSdkVersion
+        versionCode ma * 10000 + mi * 100 + pa
+        versionName appVersion
+        aaptOptions {
+            ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
+        }
+    }
+    signingConfigs {
+        if (sig('storeFile', 'CASADU_KEYSTORE')) {
+            release {
+                storeFile file(sig('storeFile', 'CASADU_KEYSTORE'))
+                storePassword sig('storePassword', 'CASADU_KEYSTORE_PASSWORD')
+                keyAlias sig('keyAlias', 'CASADU_KEY_ALIAS') ?: 'casadu'
+                keyPassword sig('keyPassword', 'CASADU_KEY_PASSWORD') ?: sig('storePassword', 'CASADU_KEYSTORE_PASSWORD')
+            }
+        }
+    }
+    buildTypes {
+        release {
+            minifyEnabled true
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+            if (signingConfigs.findByName('release')) signingConfig signingConfigs.release
+        }
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_21
+        targetCompatibility JavaVersion.VERSION_21
+    }
+    buildFeatures {
+        compose true
+        buildConfig true
+    }
+}
+
+dependencies {
+    implementation fileTree(include: ['*.jar'], dir: 'libs')
+    implementation "androidx.appcompat:appcompat:$androidxAppCompatVersion"
+    implementation "androidx.coordinatorlayout:coordinatorlayout:$androidxCoordinatorLayoutVersion"
+    implementation "androidx.core:core-splashscreen:$coreSplashScreenVersion"
+    implementation "androidx.core:core-ktx:$rootProject.ext.androidxCoreVersion"
+    implementation "androidx.activity:activity-ktx:$rootProject.ext.androidxActivityVersion"
+    implementation "androidx.lifecycle:lifecycle-runtime-ktx:2.9.4"
+    implementation "androidx.work:work-runtime-ktx:2.11.0"
+    implementation "androidx.glance:glance-appwidget:1.1.1"
+    implementation "androidx.glance:glance-material3:1.1.1"
+    implementation "org.jetbrains.kotlinx:kotlinx-coroutines-android:1.10.2"
+    implementation project(':capacitor-android')
+}
+
+apply from: 'capacitor.build.gradle'
