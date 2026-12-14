@@ -1,7 +1,7 @@
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
-    android:width="108dp" android:height="108dp" android:viewportWidth="512" android:viewportHeight="512">
-    <group android:scaleX="0.72" android:scaleY="0.72" android:pivotX="256" android:pivotY="264">
-        <path android:fillColor="#F2FFFFFF" android:pathData="M256,120 L400,236 V384 a24,24 0 0,1 -24,24 H312 V304 H200 V408 H136 a24,24 0 0,1 -24,-24 V236 Z" />
-        <path android:fillColor="#FFA45AD0" android:pathData="M256,236m-28,0a28,28 0 1,0 56,0a28,28 0 1,0 -56,0" />
+    android:width="108dp" android:height="108dp" android:viewportWidth="1024" android:viewportHeight="1024">
+    <!-- casadu-Zeichen (Haus mit c), innerhalb der Safe-Zone von 66dp -->
+    <group android:scaleX="0.95" android:scaleY="0.95" android:pivotX="512" android:pivotY="512" android:translateX="-2.5" android:translateY="8.5">
+        <path android:fillColor="#FFFFFFFF" android:pathData="M514,200L743,381V540H665V415L514,297L364,417V497C395,458 445,432 497,432H609L563,511H497C440,511 398,555 398,611C398,670 450,716 520,716C588,716 634,681 657,626H737C712,735 625,807 514,807C388,807 286,708 286,588V383Z" />
     </group>
 </vector>

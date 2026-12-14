@@ -135,12 +135,12 @@ private fun TimelineView(context: Context, t: Timeline, s: WidgetState) {
     Row(modifier = GlanceModifier.fillMaxWidth().padding(bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
         Column(modifier = GlanceModifier.defaultWeight().clickable(openApp(context, "/kalender"))) {
             Text(dayTitle(t.today), maxLines = 1, style = TextStyle(color = GlanceTheme.colors.onSurface, fontSize = 15.sp, fontWeight = FontWeight.Bold))
-            val (sub, danger) = when {
-                s.error != null -> s.error to true
-                t.overdue > 0 -> "${t.overdue} überfällig" to true
-                else -> "casadu" to false
+            val sub = when {
+                s.error != null -> s.error
+                t.overdue > 0 -> "${t.overdue} überfällig"
+                else -> null
             }
-            Text(sub, maxLines = 1, style = TextStyle(color = if (danger) DANGER else GlanceTheme.colors.onSurfaceVariant, fontSize = 12.sp))
+            if (sub != null) Text(sub, maxLines = 1, style = TextStyle(color = DANGER, fontSize = 12.sp))
         }
         Box(modifier = GlanceModifier.size(36.dp).clickable(actionRunCallback<RefreshAction>()), contentAlignment = Alignment.Center) {
             Image(ImageProvider(R.drawable.ic_refresh), "Aktualisieren", modifier = GlanceModifier.size(20.dp), colorFilter = ColorFilter.tint(GlanceTheme.colors.onSurfaceVariant))
@@ -188,21 +188,9 @@ private fun ItemRow(context: Context, i: TimelineItem) {
         modifier = GlanceModifier.fillMaxWidth().padding(vertical = 3.dp).clickable(openApp(context, i.open)),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        // Links: Abhaken (Aufgaben/To-dos) oder Uhrzeit (Termine)
-        if (i.completable) {
-            Box(
-                modifier = GlanceModifier.width(40.dp).height(36.dp)
-                    .clickable(actionRunCallback<CompleteAction>(actionParametersOf(KeyType to i.type, KeyId to i.id))),
-                contentAlignment = Alignment.CenterStart,
-            ) {
-                Image(
-                    ImageProvider(R.drawable.ic_circle), "Erledigt",
-                    modifier = GlanceModifier.size(24.dp),
-                    colorFilter = ColorFilter.tint(if (i.overdue) DANGER else GlanceTheme.colors.onSurfaceVariant),
-                )
-            }
-        } else {
-            Column(modifier = GlanceModifier.width(40.dp)) {
+        // Termine: Uhrzeit links; Aufgaben/To-dos beginnen direkt links
+        if (!i.completable) {
+            Column(modifier = GlanceModifier.width(42.dp)) {
                 if (i.time != null) {
                     Text(i.time, style = TextStyle(color = GlanceTheme.colors.onSurface, fontSize = 12.sp, fontWeight = FontWeight.Medium))
                     if (i.endTime != null) Text(i.endTime, style = TextStyle(color = GlanceTheme.colors.onSurfaceVariant, fontSize = 11.sp))
@@ -219,6 +207,20 @@ private fun ItemRow(context: Context, i: TimelineItem) {
                 Text(
                     (if (i.overdue) "⚠ " else "") + i.subtitle, maxLines = 1,
                     style = TextStyle(color = if (i.overdue) DANGER else GlanceTheme.colors.onSurfaceVariant, fontSize = 12.sp),
+                )
+            }
+        }
+        // Rechts: Kreis zum Abhaken, nur bei Aufgaben und To-dos
+        if (i.completable) {
+            Box(
+                modifier = GlanceModifier.width(44.dp).height(40.dp)
+                    .clickable(actionRunCallback<CompleteAction>(actionParametersOf(KeyType to i.type, KeyId to i.id))),
+                contentAlignment = Alignment.CenterEnd,
+            ) {
+                Image(
+                    ImageProvider(R.drawable.ic_circle), "Erledigt",
+                    modifier = GlanceModifier.size(24.dp),
+                    colorFilter = ColorFilter.tint(if (i.overdue) DANGER else GlanceTheme.colors.onSurfaceVariant),
                 )
             }
         }
