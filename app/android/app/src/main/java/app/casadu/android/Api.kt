@@ -90,6 +90,14 @@ object Api {
         }
     }
 
+    /** Sofort-Abgleich mit Google anstoßen (serverseitig gedrosselt, wartet höchstens ~8 s) */
+    suspend fun syncNow(context: Context) {
+        val prefs = Prefs(context)
+        val base = prefs.baseUrl ?: return
+        val token = prefs.token ?: return
+        try { request(base, "/api/sync/now", "POST", token, JSONObject(), readMs = 12000) } catch (_: Exception) { }
+    }
+
     /** Aufgabe oder To-do erledigen */
     suspend fun complete(context: Context, type: String, id: String) {
         val prefs = Prefs(context)

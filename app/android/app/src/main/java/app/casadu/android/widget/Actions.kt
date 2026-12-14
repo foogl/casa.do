@@ -35,6 +35,6 @@ class CompleteAction : ActionCallback {
 
 class RefreshAction : ActionCallback {
     override suspend fun onAction(context: Context, glanceId: GlanceId, parameters: ActionParameters) {
-        RefreshWorker.refreshDirect(context)
+        RefreshWorker.refreshDirect(context, syncFirst = true)
     }
 }

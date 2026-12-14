@@ -33,9 +33,10 @@ class RefreshWorker(context: Context, params: WorkerParameters) : CoroutineWorke
         private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
         /** Daten holen und Widgets neu zeichnen (ohne Warteschlange) */
-        suspend fun refreshDirect(context: Context) {
+        suspend fun refreshDirect(context: Context, syncFirst: Boolean = false) {
             val prefs = Prefs(context)
             if (prefs.baseUrl != null && prefs.token != null) {
+                if (syncFirst) Api.syncNow(context) // erst Google abgleichen, dann laden
                 try { Api.refreshTimeline(context) } catch (_: Exception) { /* Fehler steht in prefs.lastError */ }
             }
             TimelineWidget.refreshAll(context)
@@ -44,7 +45,7 @@ class RefreshWorker(context: Context, params: WorkerParameters) : CoroutineWorke
         /** Sofort im Hintergrund aktualisieren, z. B. beim Verlassen der App */
         fun refreshSoon(context: Context) {
             val app = context.applicationContext
-            scope.launch { refreshDirect(app) }
+            scope.launch { refreshDirect(app, syncFirst = true) }
             refreshNow(app) // Sicherheitsnetz, falls der Prozess vorher beendet wird
         }
 
