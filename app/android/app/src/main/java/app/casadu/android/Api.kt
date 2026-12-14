@@ -24,11 +24,13 @@ object Api {
         token: String? = null,
         body: JSONObject? = null,
         cookies: String? = null,
+        connectMs: Int = 8000,
+        readMs: Int = 20000,
     ): JSONObject = withContext(Dispatchers.IO) {
         val conn = (URL(base + path).openConnection() as HttpURLConnection).apply {
             requestMethod = method
-            connectTimeout = 15000
-            readTimeout = 20000
+            connectTimeout = connectMs
+            readTimeout = readMs
             setRequestProperty("Accept", "application/json")
             setRequestProperty("User-Agent", "casadu-android/${BuildConfig.VERSION_NAME}")
             if (token != null) setRequestProperty("Authorization", "Bearer $token")
@@ -56,7 +58,7 @@ object Api {
     /** Prüft, ob unter der Adresse casadu läuft; liefert die bereinigte Adresse */
     suspend fun check(url: String): String {
         val base = normalize(url)
-        val h = try { request(base, "/api/health") } catch (e: ApiException) { throw e } catch (e: Exception) {
+        val h = try { request(base, "/api/health", connectMs = 4000, readMs = 6000) } catch (e: ApiException) { throw e } catch (e: Exception) {
             throw ApiException("Keine Verbindung: ${e.message ?: e.javaClass.simpleName}")
         }
         if (h.optString("app") != "casadu") throw ApiException("Unter dieser Adresse läuft kein casadu")
