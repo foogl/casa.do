@@ -30,7 +30,7 @@ jobs:
 
       - uses: actions/setup-node@v4
         with:
-          node-version: '22'
+          node-version: '24'
 
       - uses: gradle/actions/setup-gradle@v4
 
@@ -40,8 +40,8 @@ jobs:
 
       - name: Capacitor
         run: |
-          npm install --no-audit --no-fund
-          npx cap sync android
+          set -o pipefail
+          { npm install --no-audit --no-fund && npx cap sync android; } 2>&1 | tee -a "$RUNNER_TEMP/build.log"
 
       - name: Signaturschlüssel (optional, aus Repository-Secrets)
         env:
@@ -58,7 +58,7 @@ jobs:
         run: |
           chmod +x gradlew
           set -o pipefail
-          ./gradlew assembleRelease --no-daemon --stacktrace 2>&1 | tee "$RUNNER_TEMP/build.log"
+          ./gradlew assembleRelease --no-daemon --stacktrace 2>&1 | tee -a "$RUNNER_TEMP/build.log"
           ls -la app/build/outputs/apk/release/
           f=$(ls app/build/outputs/apk/release/*.apk | head -1)
           if [[ "$f" == *unsigned* ]]; then out=casadu-${{ steps.v.outputs.version }}-unsigned.apk; else out=casadu-${{ steps.v.outputs.version }}.apk; fi
