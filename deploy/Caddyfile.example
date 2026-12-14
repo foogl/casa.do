@@ -1,0 +1,54 @@
+# Beispiel: Caddy vor Casadu.
+# - portal.example.de   -> die App selbst (Login, Haushalt, Kacheln)
+# - *.example.de        -> alle in der App angelegten Systeme; die App entscheidet über Login UND Ziel
+# Ersetze example.de und die App-Adresse (hier 127.0.0.1:3000).
+
+(security_headers) {
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		X-Content-Type-Options nosniff
+		Referrer-Policy strict-origin-when-cross-origin
+		-Server
+	}
+}
+
+portal.example.de {
+	import security_headers
+	reverse_proxy 127.0.0.1:3000 {
+		header_up X-Real-IP {client_ip}
+	}
+}
+
+*.example.de {
+	import security_headers
+	route {
+		# Vom Client mitgeschickte Steuer-Header niemals durchlassen
+		request_header -X-Upstream-Host
+		request_header -X-Upstream-Scheme
+		request_header -Remote-User
+		request_header -Remote-Name
+		request_header -Remote-Groups
+		forward_auth 127.0.0.1:3000 {
+			uri /api/auth/verify
+			header_up X-Real-IP {client_ip}
+			copy_headers X-Upstream-Host X-Upstream-Scheme Remote-User Remote-Name Remote-Groups
+		}
+		@http header X-Upstream-Scheme http
+		@https header X-Upstream-Scheme https
+		@insecure header X-Upstream-Scheme https-insecure
+		reverse_proxy @http {http.request.header.X-Upstream-Host}
+		reverse_proxy @https {http.request.header.X-Upstream-Host} {
+			header_up Host {http.request.host}
+			transport http {
+				tls
+			}
+		}
+		reverse_proxy @insecure {http.request.header.X-Upstream-Host} {
+			header_up Host {http.request.host}
+			transport http {
+				tls_insecure_skip_verify
+			}
+		}
+		respond "Kein Ziel" 502
+	}
+}

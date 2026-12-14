@@ -1,0 +1,12 @@
+# Variante ohne Docker-Netzwerke: alle Container im Netz des Hosts (z. B. in einem LXC-Container).
+# Die App lauscht dann direkt auf APP_PORT – den Zugriff per Firewall auf das Heimnetz/den Proxy beschränken.
+#   docker compose -f docker-compose.yml -f docker-compose.host.yml up -d
+services:
+  db:
+    network_mode: host
+    command: ["postgres", "-c", "listen_addresses=127.0.0.1", "-c", "port=5432"]
+  supervisor:
+    network_mode: host
+    environment:
+      APP_NETWORK: host
+      DB_HOST: 127.0.0.1

@@ -1,0 +1,89 @@
+import { useState } from 'react';
+import { Trash2 } from 'lucide-react';
+import { del, post, put } from '../lib/api.js';
+import { useMembers } from '../lib/members.js';
+import { Alert, Avatar, Field, Modal, Spinner, Toggle } from './ui.jsx';
+
+export const EVENT_CATEGORIES = [
+  ['termin', 'Termin', '#0ea5e9'], ['arzt', 'Arzt', '#ef4444'], ['schule', 'Schule/Kita', '#f59e0b'], ['arbeit', 'Arbeit', '#6366f1'],
+  ['geburtstag', 'Geburtstag', '#ec4899'], ['handwerker', 'Handwerker', '#14b8a6'], ['freizeit', 'Freizeit', '#22c55e'],
+];
+
+const pad = (n) => String(n).padStart(2, '0');
+const localDate = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+const localTime = (d) => `${pad(d.getHours())}:${pad(d.getMinutes())}`;
+const toIso = (date, time) => new Date(`${date}T${time || '00:00'}:00`).toISOString();
+
+export function newEventFor(day) {
+  const d = day ? new Date(day) : new Date();
+  const now = new Date();
+  const start = new Date(d.getFullYear(), d.getMonth(), d.getDate(), day ? 10 : now.getHours() + 1, 0);
+  return fromEvent({ title: '', start, end: new Date(+start + 3600000), allDay: false, category: 'termin', location: '', description: '', participants: [] });
+}
+
+export function fromEvent(e) {
+  const s = new Date(e.start);
+  let en = new Date(e.end);
+  if (e.allDay && en - s >= 86400000) en = new Date(+en - 86400000); // Ende exklusiv -> inklusiv anzeigen
+  return { ...e, date: localDate(s), time: localTime(s), endDate: localDate(en), endTime: localTime(en) };
+}
+
+export default function EventModal({ event, onClose, onSaved }) {
+  const members = useMembers();
+  const [ev, setEv] = useState(event);
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
+  if (!ev) return null;
+
+  async function save(e) {
+    e.preventDefault();
+    setBusy(true); setError('');
+    try {
+      const start = ev.allDay ? toIso(ev.date, '00:00') : toIso(ev.date, ev.time);
+      let end = ev.allDay ? new Date(`${ev.endDate || ev.date}T00:00:00`) : new Date(`${ev.endDate || ev.date}T${ev.endTime}:00`);
+      if (ev.allDay) end = new Date(+end + 86400000);
+      if (end <= new Date(start)) end = new Date(+new Date(start) + (ev.allDay ? 86400000 : 3600000));
+      const body = { title: ev.title, description: ev.description || '', location: ev.location || '', category: ev.category, start, end: end.toISOString(), allDay: ev.allDay, participants: ev.participants || [] };
+      if (ev.id) await put(`/api/events/${ev.id}`, body); else await post('/api/events', body);
+      onSaved?.();
+      onClose();
+    } catch (err) { setError(err.message); } finally { setBusy(false); }
+  }
+
+  return (
+    <Modal open onClose={onClose} title={ev.id ? 'Termin bearbeiten' : 'Neuer Termin'}>
+      <form onSubmit={save} className="space-y-4">
+        <Field label="Titel"><input className="input" required autoFocus value={ev.title} onChange={(e) => setEv({ ...ev, title: e.target.value })} placeholder="z. B. Zahnarzt Lena" /></Field>
+        <div className="flex flex-wrap gap-1.5">
+          {EVENT_CATEGORIES.map(([k, l, c]) => <button type="button" key={k} onClick={() => setEv({ ...ev, category: k })} className={`chip !px-3 !py-1.5 border ${ev.category === k ? 'text-white' : 'border-line'}`} style={ev.category === k ? { background: c, borderColor: c } : {}}>{l}</button>)}
+        </div>
+        <Toggle checked={ev.allDay} onChange={(v) => setEv({ ...ev, allDay: v })} label="Ganztägig" />
+        <div className="grid grid-cols-2 gap-3">
+          <Field label="Beginn"><input className="input" type="date" required value={ev.date} onChange={(e) => setEv({ ...ev, date: e.target.value, endDate: ev.endDate < e.target.value ? e.target.value : ev.endDate })} /></Field>
+          {!ev.allDay && <Field label="Uhrzeit"><input className="input" type="time" required value={ev.time} onChange={(e) => {
+            const [h, m] = e.target.value.split(':').map(Number);
+            const endT = `${pad(Math.min(h + 1, 23))}:${pad(m)}`;
+            setEv({ ...ev, time: e.target.value, endTime: ev.endDate === ev.date && ev.endTime <= e.target.value ? endT : ev.endTime });
+          }} /></Field>}
+          <Field label="Ende"><input className="input" type="date" value={ev.endDate} min={ev.date} onChange={(e) => setEv({ ...ev, endDate: e.target.value })} /></Field>
+          {!ev.allDay && <Field label="Uhrzeit"><input className="input" type="time" value={ev.endTime} onChange={(e) => setEv({ ...ev, endTime: e.target.value })} /></Field>}
+        </div>
+        <Field label="Ort"><input className="input" value={ev.location || ''} onChange={(e) => setEv({ ...ev, location: e.target.value })} /></Field>
+        <Field label="Wer ist dabei?">
+          <div className="flex flex-wrap gap-2">
+            {members.map((m) => {
+              const on = (ev.participants || []).includes(m.id);
+              return <button type="button" key={m.id} onClick={() => setEv({ ...ev, participants: on ? ev.participants.filter((x) => x !== m.id) : [...(ev.participants || []), m.id] })} className={`flex items-center gap-2 rounded-full border py-1 pl-1 pr-3 text-sm ${on ? 'border-accent bg-accent-soft' : 'border-line opacity-60'}`}><Avatar name={m.name} color={m.color} photo={m.photo} size="h-7 w-7 text-[10px]" />{m.name}</button>;
+            })}
+          </div>
+        </Field>
+        <Field label="Notiz"><textarea className="input" rows={2} value={ev.description || ''} onChange={(e) => setEv({ ...ev, description: e.target.value })} /></Field>
+        <Alert>{error}</Alert>
+        <div className="flex gap-2">
+          {ev.id && <button type="button" className="btn-danger" onClick={async () => { if (confirm('Termin löschen?')) { await del(`/api/events/${ev.id}`); onSaved?.(); onClose(); } }}><Trash2 className="h-4 w-4" /></button>}
+          <button className="btn-primary flex-1" disabled={busy}>{busy && <Spinner />} Speichern</button>
+        </div>
+      </form>
+    </Modal>
+  );
+}

@@ -1,0 +1,65 @@
+# Casadu – Installation mit Supervisor (wie bei Home Assistant)
+#
+#   cp .env.example .env          # Werte anpassen
+#   docker compose build          # Images bauen (oder UPDATE_REPO setzen -> fertige Images laden)
+#   docker compose up -d
+#
+# docker compose startet nur Datenbank und Supervisor. Der Supervisor legt den App-Container
+# selbst an, macht täglich Backups und spielt Updates ein (Admin: Einstellungen → System).
+name: casadu
+
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: casadu-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-casadu}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD fehlt in .env}
+      POSTGRES_DB: ${POSTGRES_DB:-casadu}
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-casadu}"]
+      interval: 5s
+      retries: 20
+
+  supervisor:
+    build: ./supervisor
+    image: casadu-supervisor:${SUPERVISOR_VERSION:-1.1.1}
+    container_name: casadu-supervisor
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      APP_IMAGE: ${APP_IMAGE:-casadu}
+      APP_CONTAINER: casadu-app
+      APP_NETWORK: casadu_default
+      APP_DATA_VOLUME: casadu_app-data
+      APP_PORT: ${APP_PORT:-3000}
+      APP_BIND: ${APP_BIND:-127.0.0.1}
+      DB_HOST: db
+      UPDATE_REPO: ${UPDATE_REPO:-}
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      - supervisor-state:/state
+      - ${BACKUP_PATH:-./backups}:/backups
+    depends_on:
+      db:
+        condition: service_healthy
+
+  # Nur zum Bauen des App-Images:  docker compose build
+  app-image:
+    build:
+      context: .
+      args:
+        VERSION: ${VERSION:-1.2.0}
+    image: ${APP_IMAGE:-casadu}:${VERSION:-1.2.0}
+    profiles: ["build"]
+
+volumes:
+  db-data:
+    name: casadu_db-data
+  supervisor-state:
+    name: casadu_supervisor-state
+  app-data:
+    name: casadu_app-data

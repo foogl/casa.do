@@ -1,0 +1,243 @@
+import { useEffect, useState } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
+import { Bell, Heart, Info, Lock, Server, ChevronRight, LogOut, Mail, Monitor, Palette, ShieldCheck, Sparkles, Users, Home as HomeIcon, KeyRound, Plug, X, EyeOff, Bot, BellRing } from 'lucide-react';
+import { useAuth } from '../lib/auth.jsx';
+import { del, get, patch, post, put } from '../lib/api.js';
+import { Alert, Avatar, Field, Modal, PageHeader, Spinner } from '../components/ui.jsx';
+import TotpEnroll from '../components/TotpEnroll.jsx';
+import TokenSettings from '../components/TokenSettings.jsx';
+import NotificationSettings from '../components/NotificationSettings.jsx';
+import PhotoPicker from '../components/PhotoPicker.jsx';
+import SystemSettings from '../components/SystemSettings.jsx';
+import IntegrationSettings from '../components/IntegrationSettings.jsx';
+import { DONATE_URL, LICENSE_URL, SOURCE_URL } from '../lib/about.js';
+
+function About() {
+  const [version, setVersion] = useState('');
+  useEffect(() => { get('/api/health').then((d) => setVersion(d.version)).catch(() => {}); }, []);
+  return (
+    <div className="space-y-3 text-sm text-muted">
+      <p><b>casadu</b>{version && ` · Version ${version}`}</p>
+      <p>Freie Software unter der <a className="text-accent hover:underline" href={LICENSE_URL} target="_blank" rel="noreferrer">GNU Affero General Public License v3</a>. Du darfst sie nutzen, verändern und weitergeben, Veränderungen müssen ebenfalls offen bleiben.</p>
+      <div className="flex flex-wrap gap-2">
+        {SOURCE_URL && <a className="btn-ghost !py-2" href={SOURCE_URL} target="_blank" rel="noreferrer">Quellcode</a>}
+        {DONATE_URL && <a className="btn-primary !py-2" href={DONATE_URL} target="_blank" rel="noreferrer"><Heart className="h-4 w-4" /> Projekt unterstützen</a>}
+      </div>
+    </div>
+  );
+}
+
+const COLORS = ['#6366f1', '#8b5cf6', '#ec4899', '#ef4444', '#f59e0b', '#22c55e', '#14b8a6', '#0ea5e9'];
+
+function Section({ title, icon: Icon, children, id }) {
+  return (
+    <section id={id} className="card scroll-mt-4 p-5 sm:p-6">
+      <h2 className="mb-4 flex items-center gap-2 font-semibold"><Icon className="h-5 w-5 text-accent" /> {title}</h2>
+      {children}
+    </section>
+  );
+}
+
+function useForm(initial) {
+  const [v, setV] = useState(initial);
+  const [msg, setMsg] = useState({ error: '', ok: '' });
+  const [busy, setBusy] = useState(false);
+  const run = async (fn, okText = 'Gespeichert ✓') => {
+    setBusy(true); setMsg({ error: '', ok: '' });
+    try { const r = await fn(); setMsg({ error: '', ok: typeof r === 'string' ? r : okText }); } catch (e) { setMsg({ error: e.message, ok: '' }); } finally { setBusy(false); }
+  };
+  return { v, setV, msg, busy, run };
+}
+
+function Profile() {
+  const { user, setUser } = useAuth();
+  const f = useForm({ name: user.name, color: user.color });
+  return (
+    <Section title="Profil" icon={Palette}>
+      <form className="space-y-4" onSubmit={(e) => { e.preventDefault(); f.run(async () => { const r = await patch('/api/me', f.v); setUser(r.user); }); }}>
+        <div className="flex items-center gap-4">
+          <PhotoPicker person={{ ...user, name: f.v.name, color: f.v.color }} size="h-16 w-16 text-lg" onChange={(photo) => setUser({ ...user, photo })} />
+          <div className="flex flex-wrap gap-2">
+            {COLORS.map((c) => <button type="button" key={c} onClick={() => f.setV({ ...f.v, color: c })} className={`h-8 w-8 rounded-full transition ${f.v.color === c ? 'ring-2 ring-offset-2 ring-accent ring-offset-surface' : ''}`} style={{ background: c }} aria-label={c} />)}
+          </div>
+        </div>
+        <Field label="Name"><input className="input" value={f.v.name} onChange={(e) => f.setV({ ...f.v, name: e.target.value })} /></Field>
+        <Alert>{f.msg.error}</Alert><Alert tone="success">{f.msg.ok}</Alert>
+        <button className="btn-primary" disabled={f.busy}>Speichern</button>
+      </form>
+    </Section>
+  );
+}
+
+function Security() {
+  const pw = useForm({ current: '', next: '', next2: '' });
+  const [totp, setTotp] = useState(null);
+  const [code, setCode] = useState('');
+  const t = useForm(null);
+  const [on, setOn] = useState(null);
+  const [off, setOff] = useState(null);
+  const loadTotp = () => get('/api/me/totp').then((r) => setOn(r.enabled)).catch(() => {});
+  useEffect(() => { loadTotp(); }, []);
+  const [sessions, setSessions] = useState([]);
+  const loadSessions = () => get('/api/me/sessions').then(setSessions).catch(() => {});
+  useEffect(() => { loadSessions(); }, []);
+
+  return (
+    <Section title="Sicherheit" icon={ShieldCheck}>
+      <form className="space-y-3" onSubmit={(e) => { e.preventDefault(); pw.run(async () => { if (pw.v.next !== pw.v.next2) throw new Error('Die neuen Passwörter stimmen nicht überein'); await post('/api/me/password', { current: pw.v.current, next: pw.v.next }); pw.setV({ current: '', next: '', next2: '' }); loadSessions(); return 'Passwort geändert ✓ Andere Geräte wurden abgemeldet.'; }); }}>
+        <h3 className="text-sm font-semibold">Passwort ändern</h3>
+        <input className="input" type="password" placeholder="Aktuelles Passwort" autoComplete="current-password" value={pw.v.current} onChange={(e) => pw.setV({ ...pw.v, current: e.target.value })} />
+        <div className="grid gap-3 sm:grid-cols-2">
+          <input className="input" type="password" placeholder="Neues Passwort (min. 10 Zeichen)" autoComplete="new-password" value={pw.v.next} onChange={(e) => pw.setV({ ...pw.v, next: e.target.value })} />
+          <input className="input" type="password" placeholder="Neues Passwort wiederholen" autoComplete="new-password" value={pw.v.next2} onChange={(e) => pw.setV({ ...pw.v, next2: e.target.value })} />
+        </div>
+        <Alert>{pw.msg.error}</Alert><Alert tone="success">{pw.msg.ok}</Alert>
+        <button className="btn-ghost" disabled={pw.busy || !pw.v.current || !pw.v.next}><KeyRound className="h-4 w-4" /> Passwort ändern</button>
+      </form>
+
+      <div className="my-6 h-px bg-sunken" />
+      <h3 className="mb-2 flex items-center gap-2 text-sm font-semibold">Zwei-Faktor-Anmeldung (2FA)
+        {on !== null && <span className={`chip ${on ? 'bg-success/15 text-success' : 'bg-sunken text-muted'}`}>{on ? 'aktiv' : 'aus'}</span>}
+      </h3>
+      <p className="mb-3 text-sm text-muted">{on
+        ? 'Bei der Anmeldung brauchst du zusätzlich den Code aus deiner Authenticator-App. Neues Handy? Einfach neu einrichten, der alte Code gilt erst nach der Bestätigung nicht mehr.'
+        : 'Freiwillig, aber empfohlen: Mit einer Authenticator-App (z. B. Google Authenticator, Microsoft Authenticator, 2FAS) brauchst du bei der Anmeldung zusätzlich einen Code.'}</p>
+      <div className="flex flex-wrap gap-2">
+        <button className={on ? 'btn-ghost' : 'btn-primary'} onClick={() => t.run(async () => { setCode(''); setTotp(await post('/api/me/totp/begin')); }, '')}><ShieldCheck className="h-4 w-4" /> {on ? 'Neu einrichten' : '2FA einrichten'}</button>
+        {on && <button className="btn-ghost text-danger" onClick={() => setOff('')}>Ausschalten</button>}
+      </div>
+      <Alert tone="success">{!totp && off === null && t.msg.ok}</Alert>
+      <Modal open={off !== null} onClose={() => setOff(null)} title="2FA ausschalten">
+        <form className="space-y-4" onSubmit={(e) => { e.preventDefault(); t.run(async () => { await post('/api/me/totp/disable', { password: off }); setOff(null); loadTotp(); return '2FA ausgeschaltet'; }); }}>
+          <p className="text-sm text-muted">Danach reicht zum Anmelden wieder das Passwort. Zur Bestätigung dein aktuelles Passwort:</p>
+          <input className="input" type="password" autoComplete="current-password" autoFocus value={off || ''} onChange={(e) => setOff(e.target.value)} />
+          <Alert>{t.msg.error}</Alert>
+          <button className="btn-danger w-full" disabled={t.busy || !off}>Ausschalten</button>
+        </form>
+      </Modal>
+      <Modal open={!!totp} onClose={() => setTotp(null)} title={on ? 'Authenticator neu einrichten' : '2FA einrichten'}>
+        {totp && (
+          <form className="space-y-4" onSubmit={(e) => { e.preventDefault(); t.run(async () => { await post('/api/me/totp/confirm', { code }); setTotp(null); loadTotp(); return on ? '2FA neu eingerichtet ✓' : '2FA ist jetzt aktiv ✓'; }); }}>
+            <TotpEnroll totp={totp} code={code} setCode={setCode} />
+            <Alert>{t.msg.error}</Alert>
+            <button className="btn-primary w-full" disabled={t.busy || code.length !== 6}>Bestätigen</button>
+          </form>
+        )}
+      </Modal>
+
+      <div className="my-6 h-px bg-sunken" />
+      <h3 className="mb-3 text-sm font-semibold">Angemeldete Geräte</h3>
+      <div className="space-y-2">
+        {sessions.map((s) => (
+          <div key={s.id} className="flex items-center gap-3 rounded-2xl bg-surface-2 p-3">
+            <Monitor className="h-5 w-5 shrink-0 text-muted" />
+            <div className="min-w-0 flex-1">
+              <div className="truncate text-sm">{deviceName(s.userAgent)} {s.current && <span className="chip ml-1 bg-success/15 text-success">dieses Gerät</span>}</div>
+              <div className="text-xs text-muted">{s.ip} · zuletzt {new Date(s.lastSeen).toLocaleString('de-DE', { dateStyle: 'short', timeStyle: 'short' })}</div>
+            </div>
+            {!s.current && <button className="rounded-xl p-2 hover:bg-sunken" title="Abmelden" onClick={async () => { await del(`/api/me/sessions/${s.id}`); loadSessions(); }}><X className="h-4 w-4" /></button>}
+          </div>
+        ))}
+      </div>
+    </Section>
+  );
+}
+
+function deviceName(ua = '') {
+  const os = /iPhone/.test(ua) ? 'iPhone' : /iPad/.test(ua) ? 'iPad' : /Android/.test(ua) ? 'Android' : /Mac OS/.test(ua) ? 'Mac' : /Windows/.test(ua) ? 'Windows' : /Linux/.test(ua) ? 'Linux' : 'Gerät';
+  const br = /Edg\//.test(ua) ? 'Edge' : /Firefox/.test(ua) ? 'Firefox' : /Chrome/.test(ua) ? 'Chrome' : /Safari/.test(ua) ? 'Safari' : '';
+  return `${os}${br ? ` · ${br}` : ''}`;
+}
+
+function AdminSettings() {
+  const { refresh } = useAuth();
+  const [s, setS] = useState(null);
+  const hh = useForm({ name: '' });
+  const smtp = useForm({ host: '', port: 587, user: '', pass: '', from: '' });
+  const ai = useForm({ provider: 'none', model: '', apiKey: '', baseUrl: '' });
+
+  useEffect(() => {
+    get('/api/settings').then((d) => {
+      setS(d);
+      hh.setV({ name: d.household?.name || '' });
+      if (d.smtp) smtp.setV({ ...d.smtp, pass: '' });
+      if (d.ai) ai.setV({ provider: d.ai.provider, model: d.ai.model || '', apiKey: '', baseUrl: d.ai.baseUrl || '' });
+    });
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
+  if (!s) return <Spinner />;
+  const prov = s.aiProviders.find((p) => p.id === ai.v.provider);
+
+  return (
+    <>
+      <Section title="Haushalt" icon={HomeIcon}>
+        <form className="flex gap-2" onSubmit={(e) => { e.preventDefault(); hh.run(async () => { await put('/api/settings/household', hh.v); await refresh(); }); }}>
+          <input className="input" value={hh.v.name} onChange={(e) => hh.setV({ name: e.target.value })} />
+          <button className="btn-primary" disabled={hh.busy}>Speichern</button>
+        </form>
+        <div className="mt-3"><Alert>{hh.msg.error}</Alert><Alert tone="success">{hh.msg.ok}</Alert></div>
+        <Link to="/mitglieder" className="mt-4 flex items-center gap-3 rounded-2xl bg-surface-2 p-3 text-sm font-medium hover:bg-surface-2"><Users className="h-5 w-5 text-accent" /> Mitglieder & Einladungen <ChevronRight className="ml-auto h-4 w-4" /></Link>
+      </Section>
+
+      <Section title="E-Mail-Versand" icon={Mail}>
+        <form className="space-y-3" onSubmit={(e) => { e.preventDefault(); smtp.run(() => put('/api/settings/smtp', { ...smtp.v, port: Number(smtp.v.port) })); }}>
+          <p className="text-sm text-muted">Für Einladungen per Mail. Ohne Mail-Versand bekommst du einen Link zum Teilen.</p>
+          <div className="grid grid-cols-3 gap-3">
+            <div className="col-span-2"><Field label="SMTP-Server"><input className="input" placeholder="smtp.gmail.com" value={smtp.v.host} onChange={(e) => smtp.setV({ ...smtp.v, host: e.target.value })} /></Field></div>
+            <Field label="Port"><input className="input" value={smtp.v.port} onChange={(e) => smtp.setV({ ...smtp.v, port: e.target.value })} /></Field>
+          </div>
+          <Field label="Benutzer"><input className="input" value={smtp.v.user} onChange={(e) => smtp.setV({ ...smtp.v, user: e.target.value })} /></Field>
+          <Field label="Passwort" hint={s.smtp?.hasPass ? 'Leer lassen, um das gespeicherte zu behalten' : 'Bei Gmail: App-Passwort'}><input className="input" type="password" autoComplete="off" value={smtp.v.pass} onChange={(e) => smtp.setV({ ...smtp.v, pass: e.target.value })} /></Field>
+          <Field label="Absender"><input className="input" placeholder="casadu <name@gmail.com>" value={smtp.v.from} onChange={(e) => smtp.setV({ ...smtp.v, from: e.target.value })} /></Field>
+          <Alert>{smtp.msg.error}</Alert><Alert tone="success">{smtp.msg.ok}</Alert>
+          <div className="flex flex-wrap gap-2">
+            <button className="btn-primary" disabled={smtp.busy || !smtp.v.host}>Speichern</button>
+            <button type="button" className="btn-ghost" disabled={smtp.busy} onClick={() => smtp.run(async () => { const r = await post('/api/settings/smtp/test'); return `Testmail an ${r.to} verschickt ✓`; })}>Testmail senden</button>
+          </div>
+        </form>
+      </Section>
+
+      <Section title="KI" icon={Sparkles}>
+        <form className="space-y-3" onSubmit={(e) => { e.preventDefault(); ai.run(() => put('/api/settings/ai', ai.v)); }}>
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+            {[{ id: 'none', name: 'Aus' }, ...s.aiProviders].map((p) => (
+              <button type="button" key={p.id} onClick={() => ai.setV({ provider: p.id, model: p.defaultModel || '', apiKey: '', baseUrl: '' })} className={`rounded-2xl border p-3 text-left text-xs font-medium transition ${ai.v.provider === p.id ? 'border-accent bg-accent-soft' : 'border-line'}`}>{p.name}</button>
+            ))}
+          </div>
+          {prov?.needsKey && <Field label="API-Schlüssel" hint={s.ai?.hasKey && s.ai.provider === prov.id ? 'Leer lassen, um den gespeicherten zu behalten' : ''}><input className="input font-mono" type="password" autoComplete="off" value={ai.v.apiKey} onChange={(e) => ai.setV({ ...ai.v, apiKey: e.target.value })} /></Field>}
+          {prov?.needsUrl && <Field label="Adresse des KI-Servers"><input className="input" placeholder={prov.defaultUrl || 'http://…'} value={ai.v.baseUrl} onChange={(e) => ai.setV({ ...ai.v, baseUrl: e.target.value })} /></Field>}
+          {prov && <Field label="Modell"><input className="input" value={ai.v.model} onChange={(e) => ai.setV({ ...ai.v, model: e.target.value })} /></Field>}
+          <Alert>{ai.msg.error}</Alert><Alert tone="success">{ai.msg.ok}</Alert>
+          <button className="btn-primary" disabled={ai.busy}>Speichern</button>
+        </form>
+      </Section>
+    </>
+  );
+}
+
+export default function Settings() {
+  const { user, logout } = useAuth();
+  const nav = useNavigate();
+  return (
+    <div className="mx-auto max-w-3xl space-y-4">
+      <PageHeader title="Einstellungen" />
+      <Profile />
+      <Section title="Benachrichtigungen" icon={Bell}><NotificationSettings /></Section>
+      <Security />
+      <Section title="Integrationen" icon={Plug} id="integrationen"><IntegrationSettings /></Section>
+      <Section title="Zugangsschlüssel für KI & Apps (MCP)" icon={KeyRound}><TokenSettings /></Section>
+      <Section title="Datenschutz" icon={Lock}>
+        <ul className="space-y-2.5 text-sm text-muted [&>li]:flex [&>li]:gap-2.5 [&_svg]:mt-0.5 [&_svg]:h-4 [&_svg]:w-4 [&_svg]:shrink-0 [&_svg]:text-accent">
+          <li><KeyRound /><span>Alle Inhalte (Namen, E-Mails, Aufgaben, Einkauf, Termine, Rezepte, Beträge, Zugangsdaten) liegen <b>verschlüsselt</b> in der Datenbank (AES-256-GCM).</span></li>
+          <li><EyeOff /><span>IP-Adressen und E-Mails in Anmelde-Protokollen werden nur als nicht umkehrbare Prüfsumme gespeichert; einzelne Aufrufe werden nicht protokolliert.</span></li>
+          <li><Bot /><span>An die KI gehen keine echten Namen oder E-Mail-Adressen – Personen heißen dort „Person A“, „Person B“ …</span></li>
+          <li><BellRing /><span>Push-Nachrichten sind auf dem Weg zum Handy Ende-zu-Ende-verschlüsselt.</span></li>
+        </ul>
+      </Section>
+      {user.role === 'admin' && <AdminSettings />}
+      {user.role === 'admin' && <Section title="System, Updates & Sicherungen" icon={Server}><SystemSettings /></Section>}
+      <Section title="Über die App" icon={Info}><About /></Section>
+      <button className="btn-danger w-full" onClick={async () => { await logout(); nav('/login'); }}><LogOut className="h-4 w-4" /> Abmelden</button>
+    </div>
+  );
+}
