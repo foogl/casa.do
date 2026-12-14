@@ -10,6 +10,8 @@ if (typeof window !== 'undefined') {
 }
 
 const ua = () => navigator.userAgent;
+/** In der casadu-App (Android, Capacitor) läuft casadu schon als App */
+export const isNativeApp = () => typeof navigator !== 'undefined' && /casadu-android|casadu-ios/i.test(navigator.userAgent);
 export const isIosDevice = () => /iphone|ipad|ipod/i.test(ua()) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 const isAndroid = () => /android/i.test(ua());
 const isMobile = () => isIosDevice() || isAndroid() || window.matchMedia?.('(pointer: coarse)').matches;
@@ -20,7 +22,7 @@ const isInApp = () => /FBAN|FBAV|Instagram|Line\/|WhatsApp|Snapchat|TikTok|; wv\
 export function useInstallHint() {
   const [, force] = useState(0);
   useEffect(() => { const f = () => force((n) => n + 1); listeners.add(f); return () => listeners.delete(f); }, []);
-  if (typeof window === 'undefined' || isStandalone() || localStorage.getItem('pwa-installed')) return { kind: null };
+  if (typeof window === 'undefined' || isNativeApp() || isStandalone() || localStorage.getItem('pwa-installed')) return { kind: null };
   if (!isMobile()) return { kind: null };
   const until = Number(localStorage.getItem('pwa-hint-later') || 0);
   if (until > Date.now()) return { kind: null };

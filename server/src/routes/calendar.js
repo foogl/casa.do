@@ -130,11 +130,18 @@ export default async function calendarRoutes(app) {
           [from, to],
         ),
       ]);
-      // Termine aus „nur anzeigen“-Kalendern, die es schon als casadu-Termin gibt (z. B. Einladung in beiden Kalendern), nur einmal zeigen
-      const own = new Set(ev.rows.map((e) => `${String(e.title).trim().toLowerCase()}|${+new Date(e.start_at)}|${+new Date(e.end_at)}`));
-      const extRows = ext.rows.filter((e) => !own.has(`${String(e.title).trim().toLowerCase()}|${+new Date(e.start_at)}|${+new Date(e.end_at)}`));
+      // Termin steht in einem „nur anzeigen“-Kalender UND als casadu-Termin (z. B. gemeinsamer Termin in beiden Kalendern):
+      // nur einmal zeigen – als casadu-Termin (bearbeitbar), aber in Farbe und mit Namen des anderen Kalenders
+      const key = (e) => `${String(e.title).trim().toLowerCase()}|${+new Date(e.start_at)}|${+new Date(e.end_at)}`;
+      const extByKey = new Map(ext.rows.map((e) => [key(e), e]));
+      const own = new Set(ev.rows.map(key));
+      const extRows = ext.rows.filter((e) => !own.has(key(e)));
       return [
-        ...ev.rows.map(eventToApi),
+        ...ev.rows.map((e) => {
+          const x = extByKey.get(key(e));
+          const api = eventToApi(e);
+          return x ? { ...api, color: x.color, sourceName: x.source_name, alsoIn: x.source_name } : api;
+        }),
         ...extRows.map((e) => ({
           id: `${e.source_id}:${e.uid}:${new Date(e.start_at).getTime()}`, title: e.title, location: e.location, description: e.description,
           start: e.start_at, end: e.end_at, allDay: e.all_day, color: e.color, source: 'external', sourceName: e.source_name, ownerId: e.user_id,

@@ -72,9 +72,13 @@ export async function buildTimeline(user, { days = 14, chores: choreScope = 'min
   };
 
   // ---- Termine ----
+  // Wie im Kalender: Termine, die es als casadu-Termin und in einem angezeigten Kalender gibt, nur einmal
+  const key = (e) => `${String(e.title).trim().toLowerCase()}|${+new Date(e.start_at)}|${+new Date(e.end_at)}`;
+  const extByKey = new Map(ext.rows.map((e) => [key(e), e]));
+  const own = new Set(ev.rows.map(key));
   const events = [
-    ...ev.rows.map((e) => ({ id: e.id, title: e.title, location: e.location, start: e.start_at, end: e.end_at, allDay: e.all_day, color: CATEGORY_COLORS[e.category] || '#0ea5e9', source: 'casadu' })),
-    ...ext.rows.map((e) => ({ id: `${e.source_id}:${e.uid}:${new Date(e.start_at).getTime()}`, title: e.title, location: e.location, start: e.start_at, end: e.end_at, allDay: e.all_day, color: e.color, source: e.source_name })),
+    ...ev.rows.map((e) => ({ id: e.id, title: e.title, location: e.location, start: e.start_at, end: e.end_at, allDay: e.all_day, color: extByKey.get(key(e))?.color || CATEGORY_COLORS[e.category] || '#0ea5e9', source: 'casadu' })),
+    ...ext.rows.filter((e) => !own.has(key(e))).map((e) => ({ id: `${e.source_id}:${e.uid}:${new Date(e.start_at).getTime()}`, title: e.title, location: e.location, start: e.start_at, end: e.end_at, allDay: e.all_day, color: e.color, source: e.source_name })),
   ];
   for (const e of events) {
     const sd = localDay(e.start);

@@ -17,11 +17,11 @@ export default function AndroidApp() {
       <p className="text-muted">
         casadu als App mit Homescreen-Widget: Termine, Aufgaben und To-dos untereinander, Überfälliges immer bei „Heute“, abhaken direkt im Widget.
         {inApp && !update && ' Du nutzt bereits die aktuelle Version.'}
-        {update && ` Installiert ist ${appVersion}, neu ist ${info.version}.`}
+        {update && ` Installiert ist ${appVersion}, neu ist ${info.version}. Das Update bitte im Browser des Handys hier unter Einstellungen herunterladen.`}
       </p>
-      <a className="btn-primary inline-flex" href={info.url} download>
+      {!inApp && <a className="btn-primary inline-flex" href={info.url} download>
         <Download className="h-4 w-4" /> {update ? 'Update herunterladen' : 'App herunterladen'} <span className="font-normal opacity-80">· {info.version} · {(info.size / 1048576).toFixed(1)} MB</span>
-      </a>
+      </a>}
       {!inApp && (
         <ol className="list-decimal space-y-1 pl-5 text-muted">
           <li>Auf dem Android-Handy herunterladen und öffnen, die Installation aus dieser Quelle erlauben.</li>
