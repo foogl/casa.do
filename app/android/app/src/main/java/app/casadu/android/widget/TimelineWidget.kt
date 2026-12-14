@@ -188,15 +188,13 @@ private fun ItemRow(context: Context, i: TimelineItem) {
         modifier = GlanceModifier.fillMaxWidth().padding(vertical = 3.dp).clickable(openApp(context, i.open)),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        // Termine: Uhrzeit links; Aufgaben/To-dos beginnen direkt links
-        if (!i.completable) {
-            Column(modifier = GlanceModifier.width(42.dp)) {
-                if (i.time != null) {
-                    Text(i.time, style = TextStyle(color = GlanceTheme.colors.onSurface, fontSize = 12.sp, fontWeight = FontWeight.Medium))
-                    if (i.endTime != null) Text(i.endTime, style = TextStyle(color = GlanceTheme.colors.onSurfaceVariant, fontSize = 11.sp))
-                } else {
-                    Text(if (i.endTime != null) "" else "ganzt.", style = TextStyle(color = GlanceTheme.colors.onSurfaceVariant, fontSize = 10.sp))
-                }
+        // Links bei allen Einträgen: Uhrzeit, sonst „ganzt.“
+        Column(modifier = GlanceModifier.width(42.dp)) {
+            if (i.time != null) {
+                Text(i.time, style = TextStyle(color = GlanceTheme.colors.onSurface, fontSize = 12.sp, fontWeight = FontWeight.Medium))
+                if (i.endTime != null) Text(i.endTime, style = TextStyle(color = GlanceTheme.colors.onSurfaceVariant, fontSize = 11.sp))
+            } else {
+                Text(if (i.endTime != null) "" else "ganzt.", style = TextStyle(color = GlanceTheme.colors.onSurfaceVariant, fontSize = 10.sp))
             }
         }
         Box(modifier = GlanceModifier.width(4.dp).height(30.dp).cornerRadius(2.dp).background(if (i.overdue) DANGER else parseColor(i.color))) {}
