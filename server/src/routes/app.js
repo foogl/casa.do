@@ -1,5 +1,7 @@
 // Schnittstelle für die Android-App: Gerät koppeln und Timeline für das Homescreen-Widget.
 // Erledigen geht über die normalen Endpunkte (/api/chores/:id/complete, /api/todos/:id/done).
+import fs from 'node:fs';
+import path from 'node:path';
 import { z } from 'zod';
 import { q, one } from '../db.js';
 import { requireUser, requireBrowser, API_TOKEN_PREFIX } from '../auth.js';
@@ -138,7 +140,31 @@ export async function buildTimeline(user, { days = 14, chores: choreScope = 'min
   return { version: VERSION, today, generatedAt: new Date().toISOString(), overdue: overdueCount, days: out };
 }
 
+// Signierte Android-App liegt im Datenordner (vom Server-Skript deploy/android-sign.sh abgelegt)
+const APK_DIR = process.env.APP_APK_DIR || '/data/android';
+function apkInfo() {
+  try {
+    const meta = JSON.parse(fs.readFileSync(path.join(APK_DIR, 'casadu.json'), 'utf8'));
+    const size = fs.statSync(path.join(APK_DIR, 'casadu.apk')).size;
+    return { available: true, version: meta.version, versionCode: meta.versionCode, size, signedAt: meta.signedAt, url: '/api/app/android.apk' };
+  } catch {
+    return { available: false };
+  }
+}
+
 export default async function appRoutes(app) {
+  // ---- Android-App zum Herunterladen ----
+  app.get('/api/app/android', { preHandler: requireUser }, async () => apkInfo());
+
+  app.get('/api/app/android.apk', { preHandler: requireUser }, async (req, reply) => {
+    const info = apkInfo();
+    if (!info.available) return reply.code(404).send({ error: 'Die Android-App ist noch nicht bereitgestellt' });
+    reply.header('Content-Type', 'application/vnd.android.package-archive');
+    reply.header('Content-Disposition', `attachment; filename="casadu-${info.version}.apk"`);
+    reply.header('Content-Length', info.size);
+    return reply.send(fs.createReadStream(path.join(APK_DIR, 'casadu.apk')));
+  });
+
   // Gerät koppeln: Die App ist in ihrer eingebetteten Ansicht angemeldet und holt sich damit einen
   // eigenen Zugangsschlüssel fürs Widget. Der Schlüssel erscheint unter Einstellungen → Zugangsschlüssel.
   app.post('/api/app/device', { preHandler: requireBrowser }, async (req, reply) => {

@@ -4,7 +4,7 @@ import { MAIN, BOTTOM_COUNT } from '../lib/nav.js';
 import { hasTile, orderedNav, toggleTile, useUiPrefs } from '../lib/uiPrefs.jsx';
 import { ItemIcon } from '../lib/icons.jsx';
 import { Link, useNavigate } from 'react-router-dom';
-import { Bell, Heart, Info, Lock, Server, ChevronRight, LogOut, Mail, Monitor, Palette, ShieldCheck, Sparkles, Users, Home as HomeIcon, KeyRound, Plug, X, EyeOff, Bot, BellRing, Sun, Moon, UserRound, SunMoon, Check, ArrowUp, ArrowDown, Eye, EyeOff as EyeClosed, Navigation, Plus, LayoutGrid } from 'lucide-react';
+import { Bell, Heart, Info, Lock, Server, ChevronRight, LogOut, Mail, Monitor, Palette, ShieldCheck, Sparkles, Users, Home as HomeIcon, KeyRound, Plug, X, EyeOff, Bot, BellRing, Sun, Moon, UserRound, SunMoon, Check, ArrowUp, ArrowDown, Eye, EyeOff as EyeClosed, Navigation, Plus, LayoutGrid, Smartphone } from 'lucide-react';
 import { useAuth } from '../lib/auth.jsx';
 import { del, get, patch, post, put } from '../lib/api.js';
 import { Alert, Avatar, Field, Modal, PageHeader, Spinner } from '../components/ui.jsx';
@@ -14,6 +14,7 @@ import NotificationSettings from '../components/NotificationSettings.jsx';
 import PhotoPicker from '../components/PhotoPicker.jsx';
 import SystemSettings from '../components/SystemSettings.jsx';
 import IntegrationSettings from '../components/IntegrationSettings.jsx';
+import AndroidApp from '../components/AndroidApp.jsx';
 import { DONATE_URL, LICENSE_URL, SOURCE_URL } from '../lib/about.js';
 
 function About() {
@@ -360,6 +361,7 @@ export default function Settings() {
             <Appearance />
             <NavSettings />
             <Section title="Benachrichtigungen" icon={Bell}><NotificationSettings /></Section>
+            <Section title="Android-App" icon={Smartphone}><AndroidApp /></Section>
             <button className="btn-danger w-full" onClick={async () => { await logout(); nav('/login'); }}><LogOut className="h-4 w-4" /> Abmelden</button>
           </>}
           {tab === 'sicherheit' && <>
