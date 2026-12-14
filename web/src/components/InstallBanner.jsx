@@ -20,7 +20,7 @@ export default function InstallBanner({ className = 'mb-4' }) {
   }[h.kind];
   return (
     <div className={`card flex items-start gap-3 border-accent/30 bg-accent-soft p-3.5 ${className}`}>
-      <img src="/favicon.svg" alt="" className="h-10 w-10 shrink-0 rounded-xl" />
+      <img src="/app-logo.svg" alt="" className="h-10 w-10 shrink-0" />
       <div className="min-w-0 flex-1">
         <div className="text-sm font-semibold">casadu als App nutzen</div>
         <div className="mt-0.5 text-sm leading-relaxed text-muted">{text}</div>
