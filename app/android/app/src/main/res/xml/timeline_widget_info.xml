@@ -12,4 +12,6 @@
     android:updatePeriodMillis="0"
     android:widgetCategory="home_screen"
     android:configure="app.casadu.android.SettingsActivity"
+    android:previewLayout="@layout/widget_preview"
+    android:previewImage="@mipmap/ic_launcher"
     android:widgetFeatures="reconfigurable|configuration_optional" />
