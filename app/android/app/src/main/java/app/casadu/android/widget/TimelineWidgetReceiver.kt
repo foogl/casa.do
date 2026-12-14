@@ -11,5 +11,6 @@ class TimelineWidgetReceiver : GlanceAppWidgetReceiver() {
         super.onEnabled(context)
         RefreshWorker.schedule(context)
         RefreshWorker.refreshNow(context)
+        RefreshWorker.scheduleMidnight(context)
     }
 }

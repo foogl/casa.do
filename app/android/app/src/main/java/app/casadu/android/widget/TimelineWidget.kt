@@ -15,7 +15,13 @@ import androidx.glance.ImageProvider
 import androidx.glance.action.actionParametersOf
 import androidx.glance.appwidget.action.actionStartActivity
 import androidx.glance.action.clickable
+import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.glance.appwidget.GlanceAppWidget
+import androidx.glance.appwidget.GlanceAppWidgetManager
+import androidx.glance.appwidget.state.updateAppWidgetState
+import androidx.glance.currentState
+import androidx.glance.state.GlanceStateDefinition
+import androidx.glance.state.PreferencesGlanceStateDefinition
 import androidx.glance.appwidget.SizeMode
 import androidx.glance.appwidget.action.actionRunCallback
 import androidx.glance.appwidget.appWidgetBackground
@@ -70,12 +76,39 @@ private data class WidgetState(
 class TimelineWidget : GlanceAppWidget() {
     override val sizeMode: SizeMode = SizeMode.Exact
 
+    // Der Widget-Status enthält nur einen Zeitstempel. Ändert er sich, zeichnet Glance neu und liest dabei
+    // die aktuellen Daten (vorher wurden sie nur beim Start der Sitzung gelesen und blieben veraltet).
+    override val stateDefinition: GlanceStateDefinition<*> = PreferencesGlanceStateDefinition
+
     override suspend fun provideGlance(context: Context, id: GlanceId) {
-        val prefs = Prefs(context)
-        val timeline = prefs.timelineJson?.let { try { Timeline.parse(JSONObject(it)) } catch (_: Exception) { null } }
-        val state = WidgetState(prefs.baseUrl != null, prefs.token != null, timeline, prefs.lastError, prefs.lastSync)
-        provideContent { GlanceTheme { Content(context, state) } }
+        provideContent {
+            val stamp = currentState(STAMP) ?: 0L
+            val state = loadState(context, stamp)
+            GlanceTheme { Content(context, state) }
+        }
     }
+
+    companion object {
+        val STAMP = longPreferencesKey("stamp")
+
+        /** Alle Widgets mit den gespeicherten Daten neu zeichnen */
+        suspend fun refreshAll(context: Context) {
+            val ids = GlanceAppWidgetManager(context).getGlanceIds(TimelineWidget::class.java)
+            for (id in ids) {
+                updateAppWidgetState(context, PreferencesGlanceStateDefinition, id) { p ->
+                    p.toMutablePreferences().apply { this[STAMP] = System.nanoTime() }
+                }
+                TimelineWidget().update(context, id)
+            }
+        }
+    }
+}
+
+@Suppress("UNUSED_PARAMETER")
+private fun loadState(context: Context, stamp: Long): WidgetState {
+    val prefs = Prefs(context)
+    val timeline = prefs.timelineJson?.let { try { Timeline.parse(JSONObject(it)) } catch (_: Exception) { null } }
+    return WidgetState(prefs.baseUrl != null, prefs.token != null, timeline, prefs.lastError, prefs.lastSync)
 }
 
 private fun openApp(context: Context, path: String = "/") =

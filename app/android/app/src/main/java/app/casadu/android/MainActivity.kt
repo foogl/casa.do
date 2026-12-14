@@ -85,7 +85,7 @@ class MainActivity : BridgeActivity() {
         super.onStop()
         CookieManager.getInstance().flush()
         // Änderungen aus der App gleich im Widget zeigen
-        if (::prefs.isInitialized && prefs.token != null) RefreshWorker.refreshNow(this)
+        if (::prefs.isInitialized && prefs.token != null) RefreshWorker.refreshSoon(this)
     }
 
     private fun maybePair() {
@@ -102,7 +102,7 @@ class MainActivity : BridgeActivity() {
                     prefs.token = r.first
                     prefs.userName = r.second
                     RefreshWorker.schedule(this@MainActivity)
-                    RefreshWorker.refreshNow(this@MainActivity)
+                    RefreshWorker.refreshSoon(this@MainActivity)
                     Toast.makeText(this@MainActivity, "Widget verbunden" + (if (r.second.isNotBlank()) " (${r.second})" else ""), Toast.LENGTH_SHORT).show()
                 }
             } catch (_: Exception) {

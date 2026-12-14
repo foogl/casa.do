@@ -4,7 +4,6 @@ import android.content.Context
 import androidx.glance.GlanceId
 import androidx.glance.action.ActionParameters
 import androidx.glance.appwidget.action.ActionCallback
-import androidx.glance.appwidget.updateAll
 import app.casadu.android.Api
 import app.casadu.android.Prefs
 import app.casadu.android.Timeline
@@ -22,7 +21,7 @@ class CompleteAction : ActionCallback {
         prefs.timelineJson?.let { json ->
             try {
                 prefs.timelineJson = Timeline.toJson(Timeline.parse(JSONObject(json)).without(type, id))
-                TimelineWidget().updateAll(context)
+                TimelineWidget.refreshAll(context)
             } catch (_: Exception) { }
         }
         try {
@@ -30,12 +29,12 @@ class CompleteAction : ActionCallback {
         } catch (e: Exception) {
             prefs.lastError = "Abhaken fehlgeschlagen: ${e.message}"
         }
-        RefreshWorker.refreshNow(context)
+        RefreshWorker.refreshDirect(context)
     }
 }
 
 class RefreshAction : ActionCallback {
     override suspend fun onAction(context: Context, glanceId: GlanceId, parameters: ActionParameters) {
-        RefreshWorker.refreshNow(context)
+        RefreshWorker.refreshDirect(context)
     }
 }
