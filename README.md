@@ -10,6 +10,7 @@ Die selbst gehostete Haushalts-App für Familien, WGs und Homelabs – als insta
 - **Einkauf:** gemeinsame Listen, automatisch nach Supermarkt-Gängen sortiert, live auf allen Geräten
 - **Kalender & Termine:** iCloud-, Google-, Outlook- und CalDAV-Kalender anzeigen; eigener Abo-Link für den Handy-Kalender
 - **Rezepte:** Import per Link (schema.org), Foto oder Text; Zutaten mit einem Klick auf die Einkaufsliste
+- **Essensplan:** eine Woche im Voraus planen, eine Kachel je Tag; Rezepte verknüpfen und die Zutaten der ganzen Woche auf die Einkaufsliste setzen
 - **Budget:** Ausgaben/Einnahmen, Kategorien mit Monatslimit, wer hat bezahlt
 - **KI-Assistent überall:** Claude, ChatGPT, Gemini, Mistral oder lokal (Ollama / OpenAI-kompatibel). Die KI macht Vorschläge, du bestätigst.
 

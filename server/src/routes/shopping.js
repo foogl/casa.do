@@ -56,7 +56,7 @@ export async function addItems(listId, items, userId, { merge = false } = {}) {
     if (!name) continue;
     const existing = open.find((o) => String(o.name).toLowerCase() === name.toLowerCase());
     if (existing) {
-      if (it.quantity && it.quantity !== existing.quantity) {
+      if (it.quantity && (merge || it.quantity !== existing.quantity)) {
         const qty = merge ? mergeQuantity(existing.quantity, it.quantity) : String(it.quantity);
         const row = await one('UPDATE shopping_items SET quantity = $2 WHERE id = $1 RETURNING *', [existing.id, seal(qty.slice(0, 40))]);
         existing.quantity = row.quantity;

@@ -1,6 +1,6 @@
 {
   "name": "casadu-server",
-  "version": "1.6.7",
+  "version": "1.7.0",
   "license": "AGPL-3.0-or-later",
   "private": true,
   "type": "module",

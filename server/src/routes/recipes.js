@@ -38,6 +38,28 @@ export async function createRecipe(d, userId) {
   return toApi(row);
 }
 
+/** Menge umrechnen: "200", "1,5", "1/2", "½", "1 ½", "1-2"; anderes bleibt unverändert */
+const FRACTIONS = { '½': 0.5, '¼': 0.25, '¾': 0.75, '⅓': 1 / 3, '⅔': 2 / 3, '⅛': 0.125 };
+function scaleAmount(amount, factor) {
+  if (factor === 1) return amount;
+  const num = (t) => {
+    const m = t.trim().match(/^(?:(\d+)\s*\/\s*(\d+)|(\d+(?:[.,]\d+)?)?\s*([½¼¾⅓⅔⅛])?)$/);
+    if (!m || !t.trim()) return NaN;
+    return m[1] ? Number(m[1]) / Number(m[2]) : Number((m[3] || '0').replace(',', '.')) + (FRACTIONS[m[4]] || 0);
+  };
+  const parts = String(amount ?? '').split('-').map(num);
+  if (parts.length > 2 || !parts.every(Number.isFinite)) return amount;
+  return parts.map((n) => String(Math.round(n * factor * (n * factor < 1 ? 100 : 10)) / (n * factor < 1 ? 100 : 10)).replace('.', ',')).join('-');
+}
+
+/** Zutaten eines Rezepts als Einkaufsartikel für X Personen (only = nur diese Zutaten) */
+export function recipeItems(r, servings, only = null) {
+  const factor = servings / (r.servings || 1);
+  const names = only ? new Set(only) : null;
+  return r.ingredients.filter((i) => !names || names.has(i.name))
+    .map((i) => ({ name: i.name, quantity: [scaleAmount(i.amount, factor), i.unit].filter(Boolean).join(' ') }));
+}
+
 // ---- Import: zuerst strukturierte Daten (schema.org/Recipe) der Seite, sonst KI ----
 function isoMinutes(iso) {
   const m = String(iso || '').match(/P(?:(\d+)D)?T?(?:(\d+)H)?(?:(\d+)M)?/i);
@@ -180,15 +202,7 @@ export default async function recipeRoutes(app) {
     const r = await one('SELECT * FROM recipes WHERE id = $1', [req.params.id]);
     if (!r) return reply.code(404).send({ error: 'Nicht gefunden' });
     const servings = Number(req.body?.servings) || r.servings;
-    const factor = servings / (r.servings || 1);
-    const names = Array.isArray(req.body?.only) ? new Set(req.body.only) : null;
-    const items = r.ingredients
-      .filter((i) => !names || names.has(i.name))
-      .map((i) => {
-        const n = parseFloat(String(i.amount).replace(',', '.'));
-        const amount = Number.isFinite(n) && factor !== 1 ? String(Math.round(n * factor * 10) / 10).replace('.', ',') : i.amount;
-        return { name: i.name, quantity: [amount, i.unit].filter(Boolean).join(' ') };
-      });
+    const items = recipeItems(r, servings, Array.isArray(req.body?.only) ? req.body.only : null);
     const listId = req.body?.listId || (await defaultListId(req.auth.user.id));
     if (!(await listAllowed(listId, req.auth.user.id))) return reply.code(404).send({ error: 'Liste nicht gefunden' });
     const added = await addItems(listId, items, req.auth.user.id, { merge: true });

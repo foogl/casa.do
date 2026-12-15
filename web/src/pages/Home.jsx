@@ -6,6 +6,7 @@ import { MODULES } from '../lib/modules.js';
 import { get, iconUrl, post } from '../lib/api.js';
 import { useLive } from '../lib/live.js';
 import { Spinner } from '../components/ui.jsx';
+import { MealWeek, todayYmd } from '../components/Meals.jsx';
 import { ItemIcon } from '../lib/icons.jsx';
 import { useUiPrefs } from '../lib/uiPrefs.jsx';
 import { useAiStatus, useAssistant } from '../components/Assistant.jsx';
@@ -214,6 +215,14 @@ export default function Home() {
           {MODULES.filter((m) => m.ready).map((m) => <ModuleTile key={m.id} m={m} badge={badges[m.id]} />)}
           {(ui.prefs.tiles || []).map((k) => ui.lists.find((l) => `list:${l.id}` === k)).filter(Boolean).map((l) => <ListTile key={l.id} l={l} />)}
         </div>
+      </section>
+
+      <section className="mb-5">
+        <div className="mb-3 flex items-center justify-between">
+          <h2 className="section-title">Essensplan</h2>
+          <Link to="/essensplan" className="text-sm font-medium text-accent hover:underline">Öffnen</Link>
+        </div>
+        <MealWeek start={todayYmd()} compact />
       </section>
 
       {!d ? <Spinner className="h-6 w-6 text-muted" /> : <WeekPanel d={d} onDone={load} />}

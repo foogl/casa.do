@@ -1,4 +1,4 @@
-import { CalendarClock, CalendarDays, CheckSquare, ChefHat, LayoutGrid, PiggyBank, ShoppingCart, Sparkles } from 'lucide-react';
+import { CalendarClock, CalendarDays, CheckSquare, ChefHat, LayoutGrid, PiggyBank, ShoppingCart, Sparkles, UtensilsCrossed } from 'lucide-react';
 
 /** Bereiche der Navigation (Reihenfolge/Sichtbarkeit pro Person anpassbar, siehe lib/uiPrefs.jsx) */
 export const MAIN = [
@@ -8,6 +8,7 @@ export const MAIN = [
   { to: '/kalender', label: 'Kalender', icon: CalendarDays },
   { to: '/termine', label: 'Termine', icon: CalendarClock },
   { to: '/rezepte', label: 'Rezepte', icon: ChefHat },
+  { to: '/essensplan', label: 'Essensplan', icon: UtensilsCrossed },
   { to: '/budget', label: 'Budget', icon: PiggyBank },
   { to: '/assistent', label: 'KI-Assistent', icon: Sparkles },
 ];

@@ -15,6 +15,7 @@ import Shopping from './pages/Shopping.jsx';
 import Calendar from './pages/Calendar.jsx';
 import Appointments from './pages/Appointments.jsx';
 import Recipes from './pages/Recipes.jsx';
+import MealPlan from './pages/MealPlan.jsx';
 import Budget from './pages/Budget.jsx';
 import AssistantPage from './pages/AssistantPage.jsx';
 
@@ -45,6 +46,7 @@ function AppRoutes() {
         <Route path="termine" element={<Appointments />} />
         <Route path="rezepte" element={<Recipes />} />
         <Route path="rezepte/:id" element={<Recipes />} />
+        <Route path="essensplan" element={<MealPlan />} />
         <Route path="budget" element={<Budget />} />
         <Route path="assistent" element={<AssistantPage />} />
         <Route path=":module" element={<ComingSoon />} />
