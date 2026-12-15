@@ -10,7 +10,7 @@ export const MODULES = [
   { id: 'rezepte', title: 'Rezepte', subtitle: 'Mit KI-Import', icon: ChefHat, color: '#f97316', ready: true },
   { id: 'essensplan', title: 'Essensplan', subtitle: 'Die Woche im Voraus', icon: UtensilsCrossed, color: '#f43f5e', ready: true },
   { id: 'budget', title: 'Budget', subtitle: 'Haushaltskasse', icon: PiggyBank, color: '#f59e0b', ready: true },
-  { id: 'assistent', title: 'KI-Assistent', subtitle: 'Frag einfach', icon: AiIcon, color: '#a855f7', ready: true },
+  { id: 'assistent', title: 'KI-Assistent', subtitle: 'Frag einfach', icon: AiIcon, color: '#9a78d6', ready: true },
 ];
 
 export const SYSTEMS_MODULE = { id: 'systeme', title: 'Systeme', icon: Server };
