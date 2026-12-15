@@ -156,12 +156,13 @@ export default async function shoppingRoutes(app) {
 
   app.get('/api/shopping/lists/:id/items', async (req, reply) => {
     if (!(await listAllowed(req.params.id, req.auth.user.id))) return reply.code(404).send({ error: 'Nicht gefunden' });
-    const r = await q(
-      `SELECT * FROM shopping_items WHERE list_id = $1 AND (NOT checked OR checked_at > now() - interval '3 days')
-        ORDER BY checked, created_at`,
+    const open = await q('SELECT * FROM shopping_items WHERE list_id = $1 AND NOT checked ORDER BY created_at', [req.params.id]);
+    // „Im Wagen“: zuletzt abgehakte zuerst, höchstens 50
+    const done = await q(
+      'SELECT * FROM shopping_items WHERE list_id = $1 AND checked ORDER BY checked_at DESC NULLS LAST, created_at DESC LIMIT 50',
       [req.params.id],
     );
-    return r.rows.map(itemToApi);
+    return [...open.rows, ...done.rows].map(itemToApi);
   });
 
   // Lebensmittel-Datenbank für die Autovervollständigung (ändert sich nur mit Updates)

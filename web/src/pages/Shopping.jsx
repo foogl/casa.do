@@ -96,7 +96,7 @@ export default function Shopping() {
   }
 
   async function toggle(it) {
-    setItems((all) => all.map((x) => (x.id === it.id ? { ...x, checked: !x.checked } : x)));
+    setItems((all) => all.map((x) => (x.id === it.id ? { ...x, checked: !x.checked, checkedAt: x.checked ? null : new Date().toISOString() } : x)));
     await patch(`/api/shopping/items/${it.id}`, { checked: !it.checked });
     loadLists();
   }
@@ -104,7 +104,8 @@ export default function Shopping() {
   const order = data?.categories || [];
   const member = (id) => members.find((m) => m.id === id);
   const open = items.filter((i) => !i.checked);
-  const done = items.filter((i) => i.checked);
+  // „Im Wagen“: zuletzt abgehakte zuerst, höchstens 50 (wie der Server)
+  const done = items.filter((i) => i.checked).sort((a, b) => String(b.checkedAt || '').localeCompare(String(a.checkedAt || ''))).slice(0, 50);
   const sorted = useMemo(() => [...open].sort((a, b) => (
     prefs.sort === 'name' ? a.name.localeCompare(b.name, 'de')
       : prefs.sort === 'new' ? String(b.createdAt).localeCompare(String(a.createdAt))
