@@ -2,7 +2,7 @@ name: Android-App
 
 on:
   push:
-    branches: [main]
+    branches: [main, 'app-*'] # app-*: nur Probe-Build, ohne Veröffentlichung
     paths: ['app/**', '.github/workflows/android.yml']
   workflow_dispatch:
 
@@ -71,6 +71,7 @@ jobs:
           bash scripts/check-apk.sh "$APK" 2>&1 | tee -a "$RUNNER_TEMP/build.log"
 
       - name: Als Release veröffentlichen
+        if: github.ref == 'refs/heads/main'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |

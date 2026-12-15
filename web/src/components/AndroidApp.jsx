@@ -1,26 +1,29 @@
 import { useEffect, useState } from 'react';
 import { Download } from 'lucide-react';
 import { get } from '../lib/api.js';
+import { isNativeApp } from '../lib/install.js';
+import { appVersion, useAppUpdate } from '../lib/appUpdate.js';
+import { AppUpdateAction } from './AppUpdateBanner.jsx';
 
-const inApp = typeof navigator !== 'undefined' && /casadu-android/.test(navigator.userAgent);
-const appVersion = inApp ? (navigator.userAgent.match(/casadu-android\/([\d.]+)/) || [])[1] : null;
+const inApp = isNativeApp();
 
 /** Download der Android-App (vom eigenen casadu signiert und bereitgestellt) */
 export default function AndroidApp() {
   const [info, setInfo] = useState(null);
+  const u = useAppUpdate();
   useEffect(() => { get('/api/app/android').then(setInfo).catch(() => setInfo({ available: false })); }, []);
   if (!info) return null;
   if (!info.available) return <p className="text-sm text-muted">Die Android-App ist auf diesem casadu noch nicht bereitgestellt.</p>;
-  const update = inApp && appVersion && appVersion !== info.version;
   return (
     <div className="space-y-3 text-sm">
       <p className="text-muted">
         casadu als App mit Homescreen-Widget: Termine, Aufgaben und To-dos untereinander, Überfälliges immer bei „Heute“, abhaken direkt im Widget.
-        {inApp && !update && ' Du nutzt bereits die aktuelle Version.'}
-        {update && ` Installiert ist ${appVersion}, neu ist ${info.version}. Das Update bitte im Browser des Handys hier unter Einstellungen herunterladen.`}
+        {inApp && !u.available && ` Du nutzt bereits die aktuelle Version${appVersion ? ` (${appVersion})` : ''}.`}
+        {u.available && ` Installiert ist ${appVersion}, neu ist ${u.version}.`}
       </p>
+      {u.available && <AppUpdateAction u={u} />}
       {!inApp && <a className="btn-primary inline-flex" href={info.url} download>
-        <Download className="h-4 w-4" /> {update ? 'Update herunterladen' : 'App herunterladen'} <span className="font-normal opacity-80">· {info.version} · {(info.size / 1048576).toFixed(1)} MB</span>
+        <Download className="h-4 w-4" /> App herunterladen <span className="font-normal opacity-80">· {info.version} · {(info.size / 1048576).toFixed(1)} MB</span>
       </a>}
       {!inApp && (
         <ol className="list-decimal space-y-1 pl-5 text-muted">
