@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Check, ChevronDown, History, LayoutGrid, Lock, Pencil, PanelLeft, Plus, ShoppingCart, Tag, Trash2, Users, X } from 'lucide-react';
+import { Check, ChevronDown, Hash, History, LayoutGrid, Lock, Pencil, PanelLeft, Plus, ShoppingCart, Tag, Trash2, UserPlus, Users, X } from 'lucide-react';
 import { useSearchParams } from 'react-router-dom';
 import { useAuth } from '../lib/auth.jsx';
 import { MAIN } from '../lib/nav.js';
@@ -8,7 +8,7 @@ import { del, get, patch, post, put } from '../lib/api.js';
 import { useLive } from '../lib/live.js';
 import { useMembers } from '../lib/members.js';
 import { CATEGORY_ICONS, IconPicker, ItemIcon, guessIcon } from '../lib/icons.jsx';
-import { Alert, Avatar, Empty, Field, Modal, PageHeader, Spinner, Switch } from '../components/ui.jsx';
+import { Alert, Avatar, DetailRow, EditButton, Empty, Field, Modal, PageHeader, Spinner, Switch } from '../components/ui.jsx';
 import { askDelete } from '../components/Dialog.jsx';
 import { PillMenu, QuickAdd, ViewMenu, groupList, useViewPrefs } from '../components/QuickAdd.jsx';
 import AssistantButton from '../components/Assistant.jsx';
@@ -43,6 +43,22 @@ function autocomplete(fragment, catalog, history) {
 
 const CatIcon = ({ cat, className }) => <ItemIcon value={CATEGORY_ICONS[cat]} fallback="package" className={className} />;
 
+const when = (d) => (d ? new Date(d).toLocaleString('de-DE', { weekday: 'short', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }) : '');
+
+/** „Eingetragen von …“ / „Abgehakt von …“ mit Foto, Farbe und Zeitpunkt */
+function PersonRow({ icon, label, person, id, at }) {
+  return (
+    <DetailRow icon={icon}>
+      <div className="text-xs text-muted">{label}</div>
+      <div className="mt-1 flex items-center gap-2">
+        {person && <Avatar name={person.name} color={person.color} photo={person.photo} size="h-6 w-6 text-[10px]" />}
+        <span className="font-medium">{person?.name || (id ? 'Ehemaliges Mitglied' : 'Nicht gespeichert')}</span>
+      </div>
+      {at && <div className="mt-1 text-xs text-muted">{when(at)} Uhr</div>}
+    </DetailRow>
+  );
+}
+
 export default function Shopping() {
   const members = useMembers();
   const [data, setData] = useState(null);
@@ -60,6 +76,7 @@ export default function Shopping() {
   const [showDone, setShowDone] = useState(false);
   const [listEdit, setListEdit] = useState(null);
   const [itemEdit, setItemEdit] = useState(null);
+  const [viewId, setViewId] = useState(null); // Leseansicht eines Artikels
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const inputRef = useRef(null);
@@ -97,13 +114,14 @@ export default function Shopping() {
   }
 
   async function toggle(it) {
-    setItems((all) => all.map((x) => (x.id === it.id ? { ...x, checked: !x.checked, checkedAt: x.checked ? null : new Date().toISOString() } : x)));
+    setItems((all) => all.map((x) => (x.id === it.id ? { ...x, checked: !x.checked, checkedAt: x.checked ? null : new Date().toISOString(), checkedBy: x.checked ? null : user.id } : x)));
     await patch(`/api/shopping/items/${it.id}`, { checked: !it.checked });
     loadLists();
   }
 
   const order = data?.categories || [];
   const member = (id) => members.find((m) => m.id === id);
+  const view = items.find((i) => i.id === viewId);
   const open = items.filter((i) => !i.checked);
   // „Im Wagen“: zuletzt abgehakte zuerst, höchstens 50 (wie der Server)
   const done = items.filter((i) => i.checked).sort((a, b) => String(b.checkedAt || '').localeCompare(String(a.checkedAt || ''))).slice(0, 50);
@@ -212,14 +230,15 @@ export default function Shopping() {
               {list.map((it) => {
                 const who = member(it.addedBy);
                 return (
-                  <div key={it.id} className="flex items-center gap-3 px-3 py-2.5">
+                  <div key={it.id} className="relative flex items-center gap-3 py-2.5 pl-4 pr-3">
+                    {who && <span className="absolute inset-y-0 left-0 w-1.5" style={{ background: who.color }} aria-hidden="true" />}
                     <button onClick={() => toggle(it)} className="grid h-6 w-6 shrink-0 place-items-center rounded-full border-2 border-line text-transparent transition hover:border-success hover:text-success" aria-label="Abhaken"><Check className="h-3.5 w-3.5" strokeWidth={3} /></button>
                     {(!prefs.group || prefs.groupBy === 'person') && <span className="text-muted"><CatIcon cat={it.category} className="h-4 w-4" /></span>}
-                    <button className="min-w-0 flex-1 text-left" onClick={() => setItemEdit({ ...it })}>
+                    <button className="min-w-0 flex-1 text-left" onClick={() => setViewId(it.id)}>
                       <span className="font-medium">{it.name}</span>
                       {it.quantity && <span className="ml-2 text-sm text-muted">{it.quantity}</span>}
                     </button>
-                    {who && <span className="h-2.5 w-2.5 rounded-full" style={{ background: who.color }} title={`von ${who.name}`} />}
+                    {who && <span className="shrink-0" title={`eingetragen von ${who.name}`}><Avatar name={who.name} color={who.color} photo={who.photo} size="h-6 w-6 text-[10px]" /></span>}
                   </div>
                 );
               })}
@@ -236,17 +255,36 @@ export default function Shopping() {
           </div>
           {showDone && (
             <div className="card rows overflow-hidden opacity-70">
-              {done.map((it) => (
-                <div key={it.id} className="flex items-center gap-3 px-3 py-2.5">
+              {done.map((it) => {
+                const who = member(it.addedBy);
+                const by = member(it.checkedBy);
+                return (
+                <div key={it.id} className="relative flex items-center gap-3 py-2.5 pl-4 pr-3">
+                  {who && <span className="absolute inset-y-0 left-0 w-1.5" style={{ background: who.color }} aria-hidden="true" />}
                   <button onClick={() => toggle(it)} className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-success text-white" aria-label="Zurück auf die Liste"><Check className="h-3.5 w-3.5" strokeWidth={3} /></button>
-                  <span className="flex-1 text-muted line-through">{it.name} {it.quantity && <span className="text-sm">{it.quantity}</span>}</span>
+                  <button className="min-w-0 flex-1 text-left text-muted" onClick={() => setViewId(it.id)}>
+                    <span className="line-through">{it.name} {it.quantity && <span className="text-sm">{it.quantity}</span>}</span>
+                    {by && <span className="block truncate text-xs">abgehakt von {by.name}</span>}
+                  </button>
                   <button onClick={async () => { await del(`/api/shopping/items/${it.id}`); loadItems(); }} className="rounded-lg p-1 text-muted hover:text-danger" aria-label="Entfernen"><X className="h-4 w-4" /></button>
                 </div>
-              ))}
+                );
+              })}
             </div>
           )}
         </section>
       )}
+
+      <Modal open={!!view && !itemEdit} onClose={() => setViewId(null)} title={view?.name} actions={<EditButton onClick={() => { setItemEdit({ ...view }); setViewId(null); }} />}>
+        {view && (
+          <div className="divide-y divide-line">
+            {view.quantity && <DetailRow icon={Hash}>{view.quantity}</DetailRow>}
+            <DetailRow icon={Tag}>{view.category}</DetailRow>
+            <PersonRow icon={UserPlus} label="Eingetragen von" person={member(view.addedBy)} id={view.addedBy} at={view.createdAt} />
+            {view.checked && <PersonRow icon={Check} label="Abgehakt von" person={member(view.checkedBy)} id={view.checkedBy} at={view.checkedAt} />}
+          </div>
+        )}
+      </Modal>
 
       <Modal open={!!itemEdit} onClose={() => setItemEdit(null)} title="Artikel bearbeiten">
         {itemEdit && (

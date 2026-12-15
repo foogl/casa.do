@@ -299,7 +299,7 @@ export default async function assistantRoutes(app) {
       const items = (await q(`SELECT i.id, i.name FROM shopping_items i JOIN shopping_lists l ON l.id = i.list_id WHERE NOT i.checked AND ${visibleSql('l', 1)}`, [uid])).rows;
       for (const t of a.check_items) {
         const it = items.find((o) => norm(o.name) === norm(t)) || items.find((o) => norm(o.name).includes(norm(t)));
-        if (it) { await q('UPDATE shopping_items SET checked = true, checked_at = now() WHERE id = $1', [it.id]); done.checked++; items.splice(items.indexOf(it), 1); }
+        if (it) { await q('UPDATE shopping_items SET checked = true, checked_at = now(), checked_by = $2 WHERE id = $1', [it.id, uid]); done.checked++; items.splice(items.indexOf(it), 1); }
       }
       if (done.checked) broadcast('shopping', uid);
     }

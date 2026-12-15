@@ -44,7 +44,7 @@ export function mergeQuantity(a, b) {
 
 const itemToApi = (i) => ({
   id: i.id, listId: i.list_id, name: i.name, quantity: i.quantity, category: i.category,
-  checked: i.checked, checkedAt: i.checked_at, addedBy: i.added_by, createdAt: i.created_at,
+  checked: i.checked, checkedAt: i.checked_at, checkedBy: i.checked_by, addedBy: i.added_by, createdAt: i.created_at,
 });
 
 export async function addItems(listId, items, userId, { merge = false } = {}) {
@@ -207,10 +207,12 @@ export default async function shoppingRoutes(app) {
     const row = await one(
       `UPDATE shopping_items SET
          checked = COALESCE($2, checked),
-         checked_at = CASE WHEN $2::boolean IS TRUE THEN now() WHEN $2::boolean IS FALSE THEN NULL ELSE checked_at END,
+         -- schon abgehakt: Zeitpunkt und Person vom ersten Abhaken bleiben
+         checked_at = CASE WHEN $2::boolean IS TRUE AND NOT checked THEN now() WHEN $2::boolean IS FALSE THEN NULL ELSE checked_at END,
+         checked_by = CASE WHEN $2::boolean IS TRUE AND NOT checked THEN $6::uuid WHEN $2::boolean IS FALSE THEN NULL ELSE checked_by END,
          name = COALESCE($3, name), quantity = COALESCE($4, quantity), category = COALESCE($5, category)
        WHERE id = $1 RETURNING *`,
-      [req.params.id, d.checked ?? null, seal(d.name ?? null), seal(d.quantity ?? null), seal(d.category ?? null)],
+      [req.params.id, d.checked ?? null, seal(d.name ?? null), seal(d.quantity ?? null), seal(d.category ?? null), req.auth.user.id],
     );
     if (!row) return reply.code(404).send({ error: 'Nicht gefunden' });
     broadcast('shopping', req.auth.user.id);
