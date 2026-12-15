@@ -4,6 +4,7 @@ import { get, post } from '../lib/api.js';
 import { useLive } from '../lib/live.js';
 import { useMembers, todayStr } from '../lib/members.js';
 import { Avatar, Chips, Empty, PageHeader, Spinner } from '../components/ui.jsx';
+import { showAlert } from '../components/Dialog.jsx';
 import { PillMenu, QuickAdd, ViewMenu, groupList, useViewPrefs } from '../components/QuickAdd.jsx';
 import EventModal, { EVENT_CATEGORIES, fromEvent, newEventFor } from '../components/EventModal.jsx';
 import AssistantButton from '../components/Assistant.jsx';
@@ -80,7 +81,7 @@ export default function Appointments() {
       await post('/api/events', { title: d.title, description: '', location: '', category: d.category, start: start.toISOString(), end: end.toISOString(), allDay: d.allDay, participants: [] });
       setText(''); setQuick((q) => ({ ...q, time: null }));
       load();
-    } catch (err) { alert(err.message); } finally { setBusy(false); }
+    } catch (err) { showAlert(err.message); } finally { setBusy(false); }
   }
 
   const catInfo = (k) => EVENT_CATEGORIES.find((c) => c[0] === k) || EVENT_CATEGORIES[0];

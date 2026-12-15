@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { KeyRound, Plus, Trash2 } from 'lucide-react';
 import { del, get, post } from '../lib/api.js';
 import { Alert, CopyButton, Field, Modal, Spinner } from './ui.jsx';
+import { askDelete } from './Dialog.jsx';
 
 const EXPIRY = [[30, '30 Tage'], [90, '90 Tage'], [365, '1 Jahr'], [0, 'Unbegrenzt']];
 const fmt = (d) => (d ? new Date(d).toLocaleDateString('de-DE', { day: 'numeric', month: 'short', year: 'numeric' }) : null);
@@ -31,7 +32,7 @@ export default function TokenSettings() {
   return (
     <div className="space-y-4">
       <p className="text-sm text-muted">
-        Damit können KI-Programme wie Claude Desktop oder Claude Code über MCP auf Aufgaben, Einkauf, Termine, Rezepte und Budget zugreifen, und zwar mit deinen Rechten.
+        Damit können KI-Programme wie Claude Desktop oder Claude Code über MCP auf Aufgaben, Einkauf, Termine, Rezepte, Essensplan und Budget zugreifen, und zwar mit deinen Rechten.
         Ein Schlüssel kann keine Admin-Einstellungen ändern, keine weiteren Schlüssel anlegen und öffnet keine anderen Dienste hinter dem Login.
       </p>
       <Alert>{error}</Alert>
@@ -50,7 +51,7 @@ export default function TokenSettings() {
                     {' · '}{expired ? <span className="text-danger">abgelaufen</span> : t.expiresAt ? `gültig bis ${fmt(t.expiresAt)}` : 'unbegrenzt gültig'}
                   </div>
                 </div>
-                <button className="rounded-lg p-2 text-muted hover:bg-danger/10 hover:text-danger" title="Widerrufen" onClick={async () => { if (confirm(`Schlüssel „${t.name}“ widerrufen? Programme, die ihn nutzen, verlieren sofort den Zugriff.`)) { await del(`/api/tokens/${t.id}`); load(); } }}><Trash2 className="h-4 w-4" /></button>
+                <button className="rounded-lg p-2 text-muted hover:bg-danger/10 hover:text-danger" title="Widerrufen" onClick={async () => { if (await askDelete(`Schlüssel „${t.name}“ widerrufen?`, 'Programme, die ihn nutzen, verlieren sofort den Zugriff.', 'Widerrufen')) { await del(`/api/tokens/${t.id}`); load(); } }}><Trash2 className="h-4 w-4" /></button>
               </div>
             );
           })}

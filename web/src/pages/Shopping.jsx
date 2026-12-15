@@ -9,6 +9,7 @@ import { useLive } from '../lib/live.js';
 import { useMembers } from '../lib/members.js';
 import { CATEGORY_ICONS, IconPicker, ItemIcon, guessIcon } from '../lib/icons.jsx';
 import { Alert, Avatar, Empty, Field, Modal, PageHeader, Spinner, Switch } from '../components/ui.jsx';
+import { askDelete } from '../components/Dialog.jsx';
 import { PillMenu, QuickAdd, ViewMenu, groupList, useViewPrefs } from '../components/QuickAdd.jsx';
 import AssistantButton from '../components/Assistant.jsx';
 
@@ -320,7 +321,7 @@ export default function Shopping() {
               ))}
             </div>
             <div className="flex gap-2">
-              {listEdit.id && <button type="button" className="btn-danger" onClick={async () => { if (!confirm(`Liste „${listEdit.name}“ mit allen Artikeln löschen?`)) return; try { await del(`/api/shopping/lists/${listEdit.id}`); setListEdit(null); loadLists(); } catch (err) { setError(err.message); } }}><Trash2 className="h-4 w-4" /></button>}
+              {listEdit.id && <button type="button" className="btn-danger" onClick={async () => { if (!(await askDelete(`Liste „${listEdit.name}“ löschen?`, 'Alle Artikel darauf werden mit gelöscht.'))) return; try { await del(`/api/shopping/lists/${listEdit.id}`); setListEdit(null); loadLists(); } catch (err) { setError(err.message); } }}><Trash2 className="h-4 w-4" /></button>}
               <button className="btn-primary flex-1">Speichern</button>
             </div>
             <Alert>{error}</Alert>

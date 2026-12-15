@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Apple, ArrowLeft, Lock, Users, Check, Cloud, CloudDownload, Mail, Link2, RefreshCw, Smartphone, Trash2, AlertTriangle } from 'lucide-react';
 import { del, get, patch, post } from '../lib/api.js';
 import { Alert, CopyButton, Field, Modal, Spinner, Toggle } from './ui.jsx';
+import { askDelete } from './Dialog.jsx';
 
 const PROVIDERS = [
   {
@@ -159,7 +160,7 @@ export default function CalendarConnect({ open, onClose, onChanged }) {
                 <RefreshCw className={`h-4 w-4 ${syncing === s.id ? 'animate-spin' : ''}`} />
               </button>
               {s.mine && <button className="rounded-xl p-2 hover:bg-sunken" title={s.shared ? 'Nur für mich' : 'Für alle'} onClick={async () => { await patch(`/api/calendar/sources/${s.id}`, { shared: !s.shared }); load(); onChanged?.(); }}>{s.shared ? <Users className="h-4 w-4" /> : <Lock className="h-4 w-4" />}</button>}
-              {s.mine && <button className="rounded-xl p-2 text-danger hover:bg-danger/10" onClick={async () => { if (confirm(`${s.name} trennen?`)) { await del(`/api/calendar/sources/${s.id}`); load(); onChanged?.(); } }}><Trash2 className="h-4 w-4" /></button>}
+              {s.mine && <button className="rounded-xl p-2 text-danger hover:bg-danger/10" onClick={async () => { if (await askDelete(`${s.name} trennen?`, undefined, 'Trennen')) { await del(`/api/calendar/sources/${s.id}`); load(); onChanged?.(); } }}><Trash2 className="h-4 w-4" /></button>}
             </div>
           ))}
           <button className="btn-primary w-full" onClick={() => setAdding(true)}><CloudDownload className="h-4 w-4" /> Kalender verbinden</button>

@@ -3,6 +3,7 @@ import { ArrowDown, ArrowUp, Pencil, Plus, Trash2 } from 'lucide-react';
 import { useAuth } from '../lib/auth.jsx';
 import { del, get, post, put, iconUrl } from '../lib/api.js';
 import { Alert, Field, Modal, PageHeader, Spinner, Toggle } from '../components/ui.jsx';
+import { askDelete } from '../components/Dialog.jsx';
 import { SystemTile } from './Home.jsx';
 import CatalogPicker from '../components/CatalogPicker.jsx';
 
@@ -125,7 +126,7 @@ export default function Systems() {
             <Alert>{error}</Alert>
             <div className="flex gap-2 pt-2">
               {edit.id && (
-                <button type="button" className="btn-danger" onClick={async () => { if (confirm(`${edit.name} wirklich entfernen?`)) { await del(`/api/systems/${edit.id}`); setEdit(null); load(); } }}><Trash2 className="h-4 w-4" /></button>
+                <button type="button" className="btn-danger" onClick={async () => { if (await askDelete(`${edit.name} entfernen?`, undefined, 'Entfernen')) { await del(`/api/systems/${edit.id}`); setEdit(null); load(); } }}><Trash2 className="h-4 w-4" /></button>
               )}
               <button className="btn-primary flex-1" disabled={busy}>{busy && <Spinner />} Speichern</button>
             </div>

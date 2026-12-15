@@ -3,6 +3,7 @@ import { CalendarDays, Clock, MapPin, StickyNote, Trash2, Users } from 'lucide-r
 import { del, post, put } from '../lib/api.js';
 import { useMembers } from '../lib/members.js';
 import { Alert, Avatar, DetailRow, EditButton, Field, Modal, Spinner, Toggle } from './ui.jsx';
+import { askDelete } from './Dialog.jsx';
 
 export const EVENT_CATEGORIES = [
   ['termin', 'Termin', '#0ea5e9'], ['arzt', 'Arzt', '#ef4444'], ['schule', 'Schule/Kita', '#f59e0b'], ['arbeit', 'Arbeit', '#6366f1'],
@@ -84,7 +85,7 @@ export default function EventModal({ event, onClose, onSaved }) {
         <Field label="Notiz"><textarea className="input" rows={2} value={ev.description || ''} onChange={(e) => setEv({ ...ev, description: e.target.value })} /></Field>
         <Alert>{error}</Alert>
         <div className="flex gap-2">
-          {ev.id && <button type="button" className="btn-danger" onClick={async () => { if (confirm('Termin löschen?')) { await del(`/api/events/${ev.id}`); onSaved?.(); onClose(); } }}><Trash2 className="h-4 w-4" /></button>}
+          {ev.id && <button type="button" className="btn-danger" onClick={async () => { if (await askDelete('Termin löschen?', `„${ev.title}“ wird endgültig gelöscht.`)) { await del(`/api/events/${ev.id}`); onSaved?.(); onClose(); } }}><Trash2 className="h-4 w-4" /></button>}
           <button className="btn-primary flex-1" disabled={busy}>{busy && <Spinner />} Speichern</button>
         </div>
       </form>

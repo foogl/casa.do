@@ -1,5 +1,5 @@
 // MCP-Schnittstelle (Model Context Protocol): Claude Desktop, Claude Code & andere KI-Programme können
-// mit casadu arbeiten – Aufgaben, Einkauf, Termine, Rezepte, Budget.
+// mit casadu arbeiten – Aufgaben, Einkauf, Termine, Rezepte, Essensplan, Budget.
 // Anmeldung mit persönlichem Zugangsschlüssel (Einstellungen → Verbindungen). Jedes Werkzeug ruft intern
 // die normale API mit den Rechten dieses Mitglieds auf – Prüfungen, Verschlüsselung und Push bleiben gleich.
 import { z } from 'zod';
@@ -43,6 +43,19 @@ function buildServer(app, authHeader) {
     const l = d.lists.find((x) => x.name.toLowerCase() === String(name).toLowerCase());
     if (!l) throw new Error(`Liste „${name}“ nicht gefunden. Vorhanden: ${d.lists.map((x) => x.name).join(', ')}`);
     return l.id;
+  };
+
+  /** Rezept per ID, genauem Titel oder Titelteil. genau = nur eindeutige Treffer (fürs Ändern und Planen) */
+  const findRecipe = async (ref, { genau = false } = {}) => {
+    const all = await api('GET', '/api/recipes');
+    const t = String(ref).trim().toLowerCase();
+    const byId = all.find((r) => r.id === t);
+    if (byId) return byId;
+    const same = all.filter((r) => r.title.trim().toLowerCase() === t);
+    const hits = same.length ? same : all.filter((r) => r.title.toLowerCase().includes(t));
+    if (!t || !hits.length) throw new Error(`Rezept „${ref}“ nicht gefunden`);
+    if (genau && hits.length > 1) throw new Error(`„${ref}“ ist nicht eindeutig. Bitte die ID angeben: ${hits.slice(0, 10).map((r) => `${r.title} (${r.id})`).join(', ')}`);
+    return hits[0];
   };
 
   const server = new McpServer({ name: 'casadu', version: VERSION }, {
@@ -182,21 +195,148 @@ function buildServer(app, authHeader) {
 
   server.registerTool('get_recipe', { title: 'Rezept anzeigen', description: 'Zutaten und Zubereitung eines Rezepts (ID oder Titel).', inputSchema: { rezept: z.string().min(1) }, annotations: RO },
     run(async ({ rezept }) => {
-      const all = await api('GET', '/api/recipes');
-      const hit = all.find((r) => r.id === rezept) || all.find((r) => r.title.toLowerCase().includes(rezept.toLowerCase()));
-      if (!hit) throw new Error(`Rezept „${rezept}“ nicht gefunden`);
+      const hit = await findRecipe(rezept);
       const r = await api('GET', `/api/recipes/${hit.id}`);
-      return { titel: r.title, portionen: r.servings, zutaten: r.ingredients.map((i) => [i.amount, i.unit, i.name].filter(Boolean).join(' ')), schritte: r.steps };
+      return { id: r.id, titel: r.title, beschreibung: r.description || undefined, portionen: r.servings, vorbereitungMinuten: r.prepMinutes ?? undefined, kochzeitMinuten: r.cookMinutes ?? undefined, tags: r.tags, quelle: r.sourceUrl || undefined, zutaten: r.ingredients.map((i) => [i.amount, i.unit, i.name].filter(Boolean).join(' ')), schritte: r.steps };
     }));
 
   server.registerTool('recipe_to_shopping', { title: 'Zutaten auf die Einkaufsliste', description: 'Zutaten eines Rezepts für eine Personenzahl auf die Einkaufsliste setzen (Mengen werden umgerechnet).', inputSchema: { rezept: z.string().min(1), personen: z.number().int().min(1).max(50), liste: z.string().optional() }, annotations: { destructiveHint: false, openWorldHint: false } },
     run(async ({ rezept, personen, liste }) => {
-      const all = await api('GET', '/api/recipes');
-      const hit = all.find((r) => r.id === rezept) || all.find((r) => r.title.toLowerCase().includes(rezept.toLowerCase()));
-      if (!hit) throw new Error(`Rezept „${rezept}“ nicht gefunden`);
+      const hit = await findRecipe(rezept);
       const r = await api('POST', `/api/recipes/${hit.id}/to-shopping`, { servings: personen, listId: liste ? await listId(liste) : undefined });
       return { rezept: hit.title, personen, hinzugefuegt: r.added };
     }));
+
+  const DAY = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
+  const recipeFields = {
+    beschreibung: z.string().max(2000).optional(),
+    portionen: z.number().int().min(1).max(100).optional().describe('Für wie viele Personen die Mengen gelten'),
+    vorbereitung_minuten: z.number().int().min(0).max(2000).optional(),
+    kochzeit_minuten: z.number().int().min(0).max(5000).optional(),
+    zutaten: z.array(z.object({
+      menge: z.string().max(30).optional().describe('Nur die Zahl, z. B. "200", "1/2", "1-2"'),
+      einheit: z.string().max(30).optional().describe('Kurz, z. B. g, ml, EL, TL, Stück, Prise'),
+      name: z.string().trim().min(1).max(120).describe('Zutat ohne Menge'),
+    })).max(100).optional(),
+    schritte: z.array(z.string().max(4000)).max(100).optional().describe('Ein Eintrag je Arbeitsschritt, ohne Nummerierung. Mengen als Zahl mit Einheit vor der Zutat ("200 g Mehl unterrühren"), damit sie beim Umrechnen mitwachsen'),
+    tags: z.array(z.string().max(30)).max(20).optional().describe('1–4 kurze Schlagworte'),
+    quelle: z.string().max(1000).optional().describe('Link zur Quelle'),
+    bild: z.string().max(1000).optional().describe('Link zu einem Bild'),
+  };
+  /** Angaben aus dem Werkzeug → API; nicht angegebene Felder bleiben weg */
+  const toRecipe = (a) => Object.fromEntries(Object.entries({
+    title: a.titel, description: a.beschreibung, servings: a.portionen, prepMinutes: a.vorbereitung_minuten, cookMinutes: a.kochzeit_minuten,
+    ingredients: a.zutaten?.map((i) => ({ amount: i.menge || '', unit: i.einheit || '', name: i.name })), steps: a.schritte, tags: a.tags, sourceUrl: a.quelle, imageUrl: a.bild,
+  }).filter(([, v]) => v !== undefined));
+
+  server.registerTool('create_recipe', {
+    title: 'Rezept anlegen',
+    description: 'Neues Rezept anlegen. Vorher mit search_recipes prüfen, ob es das Rezept schon gibt.',
+    inputSchema: { titel: z.string().trim().min(1).max(200), ...recipeFields },
+    annotations: { destructiveHint: false, openWorldHint: false },
+  }, run(async (a) => {
+    const r = await api('POST', '/api/recipes', toRecipe(a));
+    return { angelegt: r.title, id: r.id, portionen: r.servings, zutaten: r.ingredients.length, schritte: r.steps.length };
+  }));
+
+  server.registerTool('update_recipe', {
+    title: 'Rezept bearbeiten',
+    description: 'Rezept ändern (ID oder Titel). Nur angegebene Felder ändern sich. Zutaten, Schritte und Tags werden jeweils komplett ersetzt, deshalb vorher mit get_recipe lesen und die vollständige Liste mitgeben.',
+    inputSchema: { rezept: z.string().min(1).describe('ID oder Titel'), titel: z.string().trim().min(1).max(200).optional().describe('Neuer Titel'), ...recipeFields },
+    annotations: { destructiveHint: true, idempotentHint: true, openWorldHint: false },
+  }, run(async ({ rezept, ...a }) => {
+    const changes = toRecipe(a);
+    if (!Object.keys(changes).length) throw new Error('Bitte mindestens ein Feld angeben, das geändert werden soll');
+    const cur = await findRecipe(rezept, { genau: true });
+    const r = await api('PUT', `/api/recipes/${cur.id}`, { ...cur, ...changes });
+    return { geaendert: r.title, id: r.id, portionen: r.servings, zutaten: r.ingredients.length, schritte: r.steps.length };
+  }));
+
+  server.registerTool('delete_recipe', { title: 'Rezept löschen', description: 'Rezept endgültig löschen (ID oder Titel). Vorher bestätigen lassen. Im Essensplan bleibt der Name des Gerichts stehen.', inputSchema: { rezept: z.string().min(1).describe('ID oder Titel') }, annotations: { destructiveHint: true, openWorldHint: false } },
+    run(async ({ rezept }) => {
+      const hit = await findRecipe(rezept, { genau: true });
+      await api('DELETE', `/api/recipes/${hit.id}`);
+      return { geloescht: hit.title };
+    }));
+
+  // ---- Essensplan ----
+  const KINDS = { fruehstueck: 'breakfast', mittag: 'lunch', abend: 'dinner' };
+  const MAHLZEIT = z.enum(['fruehstueck', 'mittag', 'abend']);
+  const plusDays = (day, n) => { const d = new Date(`${day}T12:00:00Z`); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
+  const meal = (m) => ({ id: m.id, datum: m.day, mahlzeit: Object.keys(KINDS).find((k) => KINDS[k] === m.kind), gericht: m.title, rezeptId: m.recipeId || undefined, personen: m.servings || undefined, notiz: m.note || undefined, aufEinkaufsliste: m.recipeId ? m.shopped : undefined });
+
+  server.registerTool('list_meal_plan', { title: 'Essensplan anzeigen', description: 'Geplante Gerichte je Tag, mit ID zum Ändern oder Entfernen.', inputSchema: { von: DAY.optional().describe('YYYY-MM-DD, Standard heute'), tage: z.number().int().min(1).max(92).optional().describe('Anzahl Tage, Standard 7') }, annotations: RO },
+    run(async ({ von, tage }) => {
+      const from = von || today();
+      return (await api('GET', `/api/meals?from=${from}&to=${plusDays(from, (tage || 7) - 1)}`)).map(meal);
+    }));
+
+  server.registerTool('add_meal_plan_entry', {
+    title: 'Gericht einplanen',
+    description: 'Gericht für einen Tag in den Essensplan eintragen: entweder ein vorhandenes Rezept (rezept) oder freier Text (gericht), z. B. "Reste".',
+    inputSchema: {
+      datum: DAY.describe('YYYY-MM-DD'), mahlzeit: MAHLZEIT.optional().describe('Standard abend'),
+      rezept: z.string().min(1).optional().describe('ID oder Titel eines vorhandenen Rezepts'), gericht: z.string().trim().min(1).max(200).optional().describe('Freier Text ohne Rezept'),
+      personen: z.number().int().min(1).max(50).optional().describe('Nur mit Rezept, Standard: Portionen des Rezepts'), notiz: z.string().max(500).optional(),
+    },
+    annotations: { destructiveHint: false, openWorldHint: false },
+  }, run(async (a) => {
+    if (!a.rezept === !a.gericht) throw new Error('Bitte entweder rezept oder gericht angeben');
+    const r = a.rezept ? await findRecipe(a.rezept, { genau: true }) : null;
+    return { eingeplant: meal(await api('POST', '/api/meals', { day: a.datum, kind: KINDS[a.mahlzeit || 'abend'], recipeId: r?.id || null, title: r?.title || a.gericht, servings: r ? a.personen || Math.min(r.servings, 50) : null, note: a.notiz || '' })) };
+  }));
+
+  server.registerTool('update_meal_plan_entry', {
+    title: 'Essensplan ändern',
+    description: 'Eintrag im Essensplan ändern oder auf einen anderen Tag verschieben. Nur angegebene Felder ändern sich.',
+    inputSchema: {
+      id: z.string().uuid().describe('ID aus list_meal_plan'), datum: DAY.optional().describe('YYYY-MM-DD'), mahlzeit: MAHLZEIT.optional(),
+      rezept: z.string().min(1).optional().describe('Anderes Rezept (ID oder Titel)'), gericht: z.string().trim().min(1).max(200).optional().describe('Freier Text statt Rezept'),
+      personen: z.number().int().min(1).max(50).optional().describe('Nur mit Rezept'), notiz: z.string().max(500).optional().describe('Leer = Notiz entfernen'),
+    },
+    annotations: { destructiveHint: true, idempotentHint: true, openWorldHint: false },
+  }, run(async (a) => {
+    if (a.rezept && a.gericht) throw new Error('Bitte entweder rezept oder gericht angeben');
+    const m = await api('GET', `/api/meals/${a.id}`);
+    const r = a.rezept ? await findRecipe(a.rezept, { genau: true }) : null;
+    const recipeId = a.gericht ? null : r?.id || m.recipeId;
+    return { geaendert: meal(await api('PUT', `/api/meals/${a.id}`, {
+      day: a.datum || m.day, kind: a.mahlzeit ? KINDS[a.mahlzeit] : m.kind, recipeId, title: a.gericht || r?.title || m.title,
+      servings: recipeId ? a.personen || m.servings || (r ? Math.min(r.servings, 50) : null) : null, note: a.notiz ?? m.note,
+    })) };
+  }));
+
+  server.registerTool('remove_meal_plan_entry', { title: 'Aus dem Essensplan nehmen', description: 'Eintrag aus dem Essensplan entfernen. Das Rezept bleibt erhalten.', inputSchema: { id: z.string().uuid().describe('ID aus list_meal_plan') }, annotations: { destructiveHint: true, openWorldHint: false } },
+    run(async ({ id }) => {
+      const m = await api('GET', `/api/meals/${id}`);
+      await api('DELETE', `/api/meals/${id}`);
+      return { entfernt: m.title, datum: m.day };
+    }));
+
+  server.registerTool('meal_plan_to_shopping', {
+    title: 'Woche auf die Einkaufsliste',
+    description: 'Zutaten aller geplanten Rezepte eines Zeitraums (Standard: 7 Tage ab heute) auf die Einkaufsliste setzen. Gleiche Zutaten werden zusammengezählt. Vergangene Tage und Gerichte, deren Zutaten schon auf der Liste stehen, werden übersprungen.',
+    inputSchema: {
+      von: DAY.optional().describe('YYYY-MM-DD, Standard heute'), tage: z.number().int().min(1).max(31).optional().describe('Anzahl Tage, Standard 7'),
+      ohne: z.array(z.string().min(1).max(120)).max(100).optional().describe('Zutaten, die schon da sind (Name wie im Rezept)'), liste: z.string().optional(),
+    },
+    annotations: { destructiveHint: false, openWorldHint: false },
+  }, run(async ({ von, tage, ohne, liste }) => {
+    const from = von || today();
+    const open = (await api('GET', `/api/meals?from=${from}&to=${plusDays(from, (tage || 7) - 1)}`)).filter((m) => m.recipeId && !m.shopped && m.day >= today());
+    if (!open.length) return { hinzugefuegt: 0, hinweis: 'Keine geplanten Rezepte offen: Es ist nichts eingeplant oder die Zutaten stehen schon auf der Liste.' };
+    if (open.length > 60) throw new Error('Höchstens 60 Gerichte auf einmal, bitte einen kürzeren Zeitraum wählen');
+    const skip = new Set((ohne || []).map((x) => x.trim().toLowerCase()));
+    const all = skip.size ? await api('GET', '/api/recipes') : [];
+    const names = (m) => all.find((r) => r.id === m.recipeId).ingredients.map((i) => i.name);
+    const unknown = [...skip].filter((s) => !open.some((m) => names(m).some((n) => n.toLowerCase() === s)));
+    if (unknown.length) throw new Error(`Diese Zutaten kommen in den geplanten Rezepten nicht vor: ${unknown.join(', ')}. Es wurde nichts hinzugefügt.`);
+    const r = await api('POST', '/api/meals/to-shopping', {
+      listId: liste ? await listId(liste) : null,
+      meals: open.map((m) => ({ id: m.id, ...(skip.size ? { only: names(m).filter((n) => !skip.has(n.toLowerCase())) } : {}) })),
+    });
+    return { gerichte: open.map((m) => `${m.day}: ${m.title}`), hinzugefuegt: r.added };
+  }));
 
   // ---- Budget ----
   server.registerTool('budget_summary', { title: 'Budget', description: 'Einnahmen, Ausgaben und Kategorien eines Monats (Standard: aktueller Monat).', inputSchema: { monat: z.string().regex(/^\d{4}-\d{2}$/).optional().describe('YYYY-MM') }, annotations: RO },

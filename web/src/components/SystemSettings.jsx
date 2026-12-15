@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { AlertTriangle, ArrowUpCircle, CheckCircle2, Download, HardDrive, RefreshCw, RotateCcw, Trash2, Upload } from 'lucide-react';
 import { api, del, get, post, put } from '../lib/api.js';
 import { Alert, Spinner, Toggle } from './ui.jsx';
+import { askConfirm, askDelete } from './Dialog.jsx';
 
 const KIND = { auto: 'automatisch', manuell: 'manuell', 'vor-update': 'vor Update', 'vor-wiederherstellung': 'vor Wiederherstellung', hochgeladen: 'hochgeladen' };
 const size = (b) => (b > 1024 * 1024 ? `${(b / 1024 / 1024).toFixed(1)} MB` : `${Math.max(1, Math.round(b / 1024))} KB`);
@@ -63,7 +64,7 @@ export default function SystemSettings() {
             <>
               <div className="flex items-center gap-1.5 text-xs font-semibold text-accent"><ArrowUpCircle className="h-4 w-4" /> Update verfügbar</div>
               <div className="text-2xl font-bold">{u.latest}</div>
-              <button className="btn-primary mt-2 w-full !py-2" disabled={running} onClick={() => confirm(`Auf Version ${u.latest} aktualisieren? Vorher wird automatisch gesichert; die App ist ca. 1 Minute nicht erreichbar.`) && act(() => post('/api/system/update', { version: u.latest }), 'Update läuft …')}>Jetzt aktualisieren</button>
+              <button className="btn-primary mt-2 w-full !py-2" disabled={running} onClick={async () => (await askConfirm({ title: `Auf Version ${u.latest} aktualisieren?`, text: 'Vorher wird automatisch gesichert. Die App ist etwa 1 Minute nicht erreichbar.', ok: 'Aktualisieren', icon: ArrowUpCircle })) && act(() => post('/api/system/update', { version: u.latest }), 'Update läuft …')}>Jetzt aktualisieren</button>
             </>
           ) : (
             <>
@@ -114,8 +115,8 @@ export default function SystemSettings() {
                 <div className="text-xs text-muted">{KIND[b.kind] || b.kind} · v{b.version} · {size(b.size)}</div>
               </div>
               <a className="rounded-lg p-2 text-muted hover:bg-sunken" href={`/api/system/backups/${encodeURIComponent(b.id)}/download`} title="Herunterladen"><Download className="h-4 w-4" /></a>
-              <button className="rounded-lg p-2 text-muted hover:bg-sunken" disabled={running} title="Wiederherstellen" onClick={() => confirm('Diesen Stand wiederherstellen? Alle Änderungen danach gehen verloren (vorher wird automatisch noch einmal gesichert).') && act(() => post(`/api/system/backups/${encodeURIComponent(b.id)}/restore`), 'Wiederherstellung läuft …')}><RotateCcw className="h-4 w-4" /></button>
-              <button className="rounded-lg p-2 text-muted hover:text-danger" title="Löschen" onClick={() => confirm('Sicherung löschen?') && act(() => del(`/api/system/backups/${encodeURIComponent(b.id)}`))}><Trash2 className="h-4 w-4" /></button>
+              <button className="rounded-lg p-2 text-muted hover:bg-sunken" disabled={running} title="Wiederherstellen" onClick={async () => (await askConfirm({ title: 'Diesen Stand wiederherstellen?', text: 'Alle Änderungen danach gehen verloren. Vorher wird automatisch noch einmal gesichert.', ok: 'Wiederherstellen', danger: true, icon: RotateCcw })) && act(() => post(`/api/system/backups/${encodeURIComponent(b.id)}/restore`), 'Wiederherstellung läuft …')}><RotateCcw className="h-4 w-4" /></button>
+              <button className="rounded-lg p-2 text-muted hover:text-danger" title="Löschen" onClick={async () => (await askDelete('Sicherung löschen?', 'Dieser Stand lässt sich danach nicht mehr wiederherstellen.')) && act(() => del(`/api/system/backups/${encodeURIComponent(b.id)}`))}><Trash2 className="h-4 w-4" /></button>
             </div>
           ))}
         </div>

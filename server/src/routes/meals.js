@@ -38,6 +38,12 @@ export default async function mealRoutes(app) {
     return r.rows.map(toApi);
   });
 
+  app.get('/api/meals/:id', async (req, reply) => {
+    const row = isId(req.params.id) && (await one(`${SELECT} WHERE m.id = $1`, [req.params.id]));
+    if (!row) return reply.code(404).send({ error: 'Eintrag im Essensplan nicht gefunden' });
+    return toApi(row);
+  });
+
   const parse = async (req, reply) => {
     const p = mealSchema.safeParse(req.body);
     if (!p.success) { reply.code(400).send({ error: p.error.issues[0]?.message }); return null; }

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { AlertTriangle, CalendarDays, ChevronDown, CloudDownload, ExternalLink, Link2, ListChecks, RefreshCw, Settings2, Trash2 } from 'lucide-react';
 import { del, get, post, put } from '../lib/api.js';
 import { Alert, CopyButton, Field, Spinner } from './ui.jsx';
+import { askConfirm, askDelete } from './Dialog.jsx';
 import CalendarConnect from './CalendarConnect.jsx';
 
 const MODES = [
@@ -66,7 +67,7 @@ function GoogleSetup({ onSaved }) {
           <Alert>{msg.error}</Alert><Alert tone="success">{msg.ok}</Alert>
           <div className="flex flex-wrap gap-2">
             <button className="btn-primary" disabled={busy || !form.clientId}>Speichern</button>
-            {cfg.configured && <button type="button" className="btn-ghost text-danger" onClick={async () => { if (confirm('Google-Zugang für den Haushalt entfernen? Verbundene Konten funktionieren dann nicht mehr.')) { await put('/api/settings/integrations/google', { remove: true }); load(); onSaved?.(); } }}>Entfernen</button>}
+            {cfg.configured && <button type="button" className="btn-ghost text-danger" onClick={async () => { if (await askDelete('Google-Zugang entfernen?', 'Verbundene Konten im Haushalt funktionieren dann nicht mehr.', 'Entfernen')) { await put('/api/settings/integrations/google', { remove: true }); load(); onSaved?.(); } }}>Entfernen</button>}
           </div>
         </form>
       )}
@@ -82,7 +83,7 @@ function AccountCalendars({ account, onChanged }) {
   const active = new Map(account.calendars.map((c) => [c.calendarId, c]));
 
   async function setMode(cal, mode) {
-    if (mode === 'sync' && !confirm(`„${cal.name}“ mit casadu abgleichen?\n\nTermine aus diesem Google-Kalender werden zu casadu-Terminen (für den ganzen Haushalt sichtbar), und alle casadu-Termine werden in diesen Kalender eingetragen. Änderungen und Löschungen wirken in beide Richtungen.`)) return;
+    if (mode === 'sync' && !(await askConfirm({ title: `„${cal.name}“ mit casadu abgleichen?`, text: 'Termine aus diesem Google-Kalender werden zu casadu-Terminen (für den ganzen Haushalt sichtbar), und alle casadu-Termine werden in diesen Kalender eingetragen.\n\nÄnderungen und Löschungen wirken in beide Richtungen.', ok: 'Abgleichen', icon: RefreshCw }))) return;
     setBusy(cal.id); setError('');
     try {
       const r = await put(`/api/integrations/${account.id}/calendars`, { calendarId: cal.id, name: cal.name.slice(0, 60), mode, color: cal.color });
@@ -227,7 +228,7 @@ export default function IntegrationSettings() {
           <div key={a.id} className="space-y-2 rounded-2xl border border-line p-3">
             <div className="flex items-center gap-2">
               <div className="min-w-0 flex-1 truncate text-sm font-semibold">{a.account}</div>
-              <button className="rounded-xl p-2 text-danger hover:bg-danger/10" title="Trennen" onClick={async () => { if (confirm(`${a.account} trennen? Bereits abgeglichene Termine bleiben in casadu und in Google erhalten.`)) { await del(`/api/integrations/${a.id}`); load(); } }}><Trash2 className="h-4 w-4" /></button>
+              <button className="rounded-xl p-2 text-danger hover:bg-danger/10" title="Trennen" onClick={async () => { if (await askDelete(`${a.account} trennen?`, 'Bereits abgeglichene Termine bleiben in casadu und in Google erhalten.', 'Trennen')) { await del(`/api/integrations/${a.id}`); load(); } }}><Trash2 className="h-4 w-4" /></button>
             </div>
             {a.error && <Alert>{a.error}</Alert>}
             <div className="text-xs font-semibold uppercase tracking-wide text-muted">Kalender</div>

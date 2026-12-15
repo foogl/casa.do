@@ -1,6 +1,7 @@
 import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { AuthProvider, useAuth } from './lib/auth.jsx';
 import { FullScreenSpinner } from './components/ui.jsx';
+import { DialogHost } from './components/Dialog.jsx';
 import Layout from './components/Layout.jsx';
 import Setup from './pages/Setup.jsx';
 import Login from './pages/Login.jsx';
@@ -62,6 +63,7 @@ export default function App() {
       <div className="min-h-screen">
         <AppRoutes />
       </div>
+      <DialogHost />
     </AuthProvider>
   );
 }

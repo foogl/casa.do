@@ -6,6 +6,7 @@ import { useLive } from '../lib/live.js';
 import { matchRecipe, scale, scaleText } from '../lib/recipes.js';
 import { MealForm, todayYmd } from '../components/Meals.jsx';
 import { Alert, Empty, Field, Modal, PageHeader, Spinner } from '../components/ui.jsx';
+import { askDelete } from '../components/Dialog.jsx';
 import { PillMenu, QuickAdd, ViewMenu, groupList, useViewPrefs } from '../components/QuickAdd.jsx';
 import AssistantButton, { resizeImage, useAiStatus } from '../components/Assistant.jsx';
 
@@ -231,7 +232,7 @@ function RecipeDetail({ id }) {
         <div className="flex shrink-0 gap-1">
           <button className="rounded-xl p-2 hover:bg-sunken" onClick={async () => { const x = await post(`/api/recipes/${r.id}/favorite`); setR({ ...r, favorite: x.favorite }); }}><Heart className={`h-5 w-5 ${r.favorite ? 'fill-danger text-danger' : ''}`} /></button>
           <button className="rounded-xl p-2 hover:bg-sunken" onClick={() => setEditing(true)}><Pencil className="h-5 w-5" /></button>
-          <button className="rounded-xl p-2 text-danger hover:bg-danger/10" onClick={async () => { if (confirm('Rezept löschen?')) { await del(`/api/recipes/${r.id}`); nav('/rezepte'); } }}><Trash2 className="h-5 w-5" /></button>
+          <button className="rounded-xl p-2 text-danger hover:bg-danger/10" onClick={async () => { if (await askDelete('Rezept löschen?', `„${r.title}“ wird endgültig gelöscht.`)) { await del(`/api/recipes/${r.id}`); nav('/rezepte'); } }}><Trash2 className="h-5 w-5" /></button>
         </div>
       </div>
 

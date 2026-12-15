@@ -7,6 +7,7 @@ import { useMembers, todayStr } from '../lib/members.js';
 import { useAuth } from '../lib/auth.jsx';
 import { IconPicker, IconTile, ItemIcon, guessIcon } from '../lib/icons.jsx';
 import { Alert, Avatar, Chips, DetailRow, EditButton, Empty, Field, Modal, PageHeader, Spinner, Tabs } from '../components/ui.jsx';
+import { askConfirm, askDelete, showAlert } from '../components/Dialog.jsx';
 import { PillMenu, QuickAdd, ViewMenu, groupList, useViewPrefs } from '../components/QuickAdd.jsx';
 import AssistantButton from '../components/Assistant.jsx';
 import TodoList from '../components/TodoList.jsx';
@@ -140,7 +141,7 @@ export default function Tasks() {
       await post('/api/chores', { ...rest, rotation, assignee: rest.repeatUnit ? (rotation[0] || null) : assignee });
       setText('');
       load();
-    } catch (err) { alert(err.message); } finally { setBusy(false); }
+    } catch (err) { showAlert(err.message); } finally { setBusy(false); }
   }
 
   async function save(e) {
@@ -288,7 +289,7 @@ export default function Tasks() {
                     <div className="min-w-0 flex-1"><div className="truncate">{r.title}</div>{r.reasons?.length > 0 && <div className="text-[11px] text-success">Bonus: {r.reasons.join(', ')}</div>}</div>
                     <span className="text-xs text-muted">{new Date(r.doneAt).toLocaleDateString('de-DE', { day: 'numeric', month: 'short' })}</span>
                     <span className="chip bg-success/15 text-success">+{r.points}</span>
-                    {undo && <button title="Rückgängig (Punkte abziehen)" className="rounded-lg p-1 text-muted hover:text-danger" onClick={async () => { if (confirm('Punkte für diesen Eintrag wieder abziehen?')) { await del(`/api/chores/completions/${r.id}`); load(); } }}><Undo2 className="h-4 w-4" /></button>}
+                    {undo && <button title="Rückgängig (Punkte abziehen)" className="rounded-lg p-1 text-muted hover:text-danger" onClick={async () => { if (await askConfirm({ title: 'Rückgängig machen?', text: 'Die Punkte für diesen Eintrag werden wieder abgezogen.', ok: 'Abziehen', icon: Undo2 })) { await del(`/api/chores/completions/${r.id}`); load(); } }}><Undo2 className="h-4 w-4" /></button>}
                   </div>
                 );
               })}
@@ -311,7 +312,7 @@ export default function Tasks() {
                 <div key={r.id} className="card flex items-center gap-3 p-3">
                   <button onClick={() => setRewardEdit({ ...r })} title="Bearbeiten"><IconTile value={r.emoji} fallback="gift" className="bg-accent-soft text-accent" /></button>
                   <div className="min-w-0 flex-1"><div className="truncate font-medium">{r.title}</div><div className="text-xs text-muted">{r.cost} Punkte</div></div>
-                  <button className={can ? 'btn-primary !px-3 !py-2' : 'btn-ghost !px-3 !py-2 opacity-60'} disabled={!can} onClick={async () => { if (confirm(`„${r.title}“ für ${r.cost} Punkte einlösen?`)) { try { await post(`/api/rewards/${r.id}/redeem`); load(); } catch (e) { alert(e.message); } } }}>{can ? 'Einlösen' : `noch ${r.cost - (me?.available ?? 0)}`}</button>
+                  <button className={can ? 'btn-primary !px-3 !py-2' : 'btn-ghost !px-3 !py-2 opacity-60'} disabled={!can} onClick={async () => { if (await askConfirm({ title: `„${r.title}“ einlösen?`, text: `Das kostet ${r.cost} Punkte.`, ok: 'Einlösen' })) { try { await post(`/api/rewards/${r.id}/redeem`); load(); } catch (e) { showAlert(e.message); } } }}>{can ? 'Einlösen' : `noch ${r.cost - (me?.available ?? 0)}`}</button>
                 </div>
               );
             })}
@@ -425,7 +426,7 @@ export default function Tasks() {
             <Field label="Notiz"><textarea className="input" rows={2} value={edit.notes} onChange={(e) => setEdit({ ...edit, notes: e.target.value })} /></Field>
             <Alert>{error}</Alert>
             <div className="flex gap-2">
-              {edit.id && <button type="button" className="btn-danger" onClick={async () => { if (confirm('Aufgabe löschen?')) { await del(`/api/chores/${edit.id}`); setEdit(null); load(); } }}><Trash2 className="h-4 w-4" /></button>}
+              {edit.id && <button type="button" className="btn-danger" onClick={async () => { if (await askDelete('Aufgabe löschen?', `„${edit.title}“ wird endgültig gelöscht.`)) { await del(`/api/chores/${edit.id}`); setEdit(null); load(); } }}><Trash2 className="h-4 w-4" /></button>}
               <button className="btn-primary flex-1" disabled={busy}>{busy && <Spinner />} Speichern</button>
             </div>
           </form>

@@ -4,6 +4,7 @@ import { del, get, post, put } from '../lib/api.js';
 import { useLive } from '../lib/live.js';
 import { todayStr } from '../lib/members.js';
 import { Alert, DetailRow, EditButton, Empty, Field, Modal, Spinner } from './ui.jsx';
+import { askDelete, askText, showAlert } from './Dialog.jsx';
 import { PillMenu, QuickAdd } from './QuickAdd.jsx';
 
 const ymd = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
@@ -63,12 +64,12 @@ export default function TodoList({ onCount, openId, onOpened }) {
       await post('/api/todos', { title: text.trim(), dueDate: quick.dueDate, listId: targetList });
       setText('');
       load();
-    } catch (e) { alert(e.message); } finally { setBusy(false); }
+    } catch (e) { showAlert(e.message); } finally { setBusy(false); }
   }
 
   async function toggle(t) {
     setData((d) => ({ ...d, items: d.items.map((x) => (x.id === t.id ? { ...x, done: !t.done } : x)) }));
-    await post(`/api/todos/${t.id}/done`, { done: !t.done }).catch((e) => alert(e.message));
+    await post(`/api/todos/${t.id}/done`, { done: !t.done }).catch((e) => showAlert(e.message));
     load();
   }
 
@@ -82,9 +83,9 @@ export default function TodoList({ onCount, openId, onOpened }) {
   }
 
   async function newList() {
-    const name = prompt('Name der neuen Liste');
-    if (!name?.trim()) return;
-    const r = await post('/api/todos/lists', { name: name.trim() });
+    const name = await askText({ title: 'Neue Liste', label: 'Name der Liste', ok: 'Anlegen' });
+    if (!name) return;
+    const r = await post('/api/todos/lists', { name });
     setListFilter(r.id);
     load();
   }
@@ -191,7 +192,7 @@ export default function TodoList({ onCount, openId, onOpened }) {
             <Alert>{error}</Alert>
             <div className="flex gap-2">
               <button className="btn-primary flex-1" disabled={busy}>Speichern</button>
-              <button type="button" className="btn-ghost text-danger" onClick={async () => { if (confirm('To-do löschen?')) { await del(`/api/todos/${edit.id}`); setEdit(null); load(); } }}><Trash2 className="h-4 w-4" /></button>
+              <button type="button" className="btn-ghost text-danger" onClick={async () => { if (await askDelete('To-do löschen?', `„${edit.title}“ wird endgültig gelöscht.`)) { await del(`/api/todos/${edit.id}`); setEdit(null); load(); } }}><Trash2 className="h-4 w-4" /></button>
             </div>
           </form>
         )}

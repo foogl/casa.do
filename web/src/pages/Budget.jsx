@@ -6,6 +6,7 @@ import { euro, todayStr, useMembers } from '../lib/members.js';
 import { useAuth } from '../lib/auth.jsx';
 import { IconPicker, IconTile, ItemIcon, guessIcon } from '../lib/icons.jsx';
 import { Alert, Avatar, Field, Modal, PageHeader, Spinner } from '../components/ui.jsx';
+import { askDelete, showAlert } from '../components/Dialog.jsx';
 import { Donut, Progress } from '../components/Charts.jsx';
 import { PillMenu, QuickAdd, ViewMenu, groupList, useViewPrefs } from '../components/QuickAdd.jsx';
 import AssistantButton from '../components/Assistant.jsx';
@@ -54,7 +55,7 @@ function CategoryManager({ cats, onChanged }) {
           <div className="flex flex-wrap gap-1.5">{COLORS.map((c) => <button type="button" key={c} onClick={() => setEdit({ ...edit, color: c })} className={`h-7 w-7 rounded-full ${edit.color === c ? 'ring-2 ring-ink ring-offset-2 ring-offset-surface-2' : ''}`} style={{ background: c }} aria-label={c} />)}</div>
           <Field label="Monatliches Limit (€)"><input className="input" type="number" min={0} step="1" value={edit.monthlyLimit ?? ''} onChange={(e) => setEdit({ ...edit, monthlyLimit: e.target.value === '' ? null : Number(e.target.value) })} /></Field>
           <div className="flex gap-2">
-            {edit.id && <button type="button" className="btn-danger" onClick={async () => { if (!confirm(`Kategorie „${edit.name}“ löschen?`)) return; await del(`/api/budget/categories/${edit.id}`); setEdit(null); onChanged(); }}><Trash2 className="h-4 w-4" /></button>}
+            {edit.id && <button type="button" className="btn-danger" onClick={async () => { if (!(await askDelete(`Kategorie „${edit.name}“ löschen?`))) return; await del(`/api/budget/categories/${edit.id}`); setEdit(null); onChanged(); }}><Trash2 className="h-4 w-4" /></button>}
             <button type="button" className="btn-ghost" onClick={() => setEdit(null)}>Abbrechen</button>
             <button className="btn-primary flex-1">Speichern</button>
           </div>
@@ -115,7 +116,7 @@ export default function Budget() {
       await post('/api/budget/transactions', { amount: p.amount * (quick.type === 'expense' ? -1 : 1), description: p.description, categoryId: quick.type === 'expense' ? quickCat : null, bookedOn: quick.bookedOn, paidBy });
       setText(''); setQuick((q) => ({ ...q, categoryId: undefined }));
       load();
-    } catch (err) { alert(err.message); } finally { setBusy(false); }
+    } catch (err) { showAlert(err.message); } finally { setBusy(false); }
   }
 
   const balance = data ? data.income - data.expenses : 0;
