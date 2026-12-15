@@ -91,14 +91,14 @@ export async function onChoreAssigned(byUserId, chore, { turn = false } = {}) {
   const who = await nameOf(byUserId);
   const title = turn ? `Du bist dran: ${chore.title}` : `Neue Aufgabe für dich: ${chore.title}`;
   const due = chore.due_date ? new Date(chore.due_date).toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'long' }) : null;
-  await sendToUsers([chore.assignee], 'chores', { title, body: turn ? `${who} hat zuletzt erledigt.${due ? ` Fällig ${due}.` : ''}` : `Von ${who}${due ? ` · fällig ${due}` : ''}`, url: '/aufgaben', tag: `chore-${chore.id}` });
+  await sendToUsers([chore.assignee], 'chores', { title, body: turn ? `${who} hat zuletzt erledigt.${due ? ` Fällig ${due}.` : ''}` : `Von ${who}${due ? ` · fällig ${due}` : ''}`, url: `/aufgaben?aufgabe=${chore.id}`, tag: `chore-${chore.id}` });
 }
 
 export async function onEventCreated(byUserId, ev) {
   const who = await nameOf(byUserId);
   const when = new Date(ev.start_at || ev.start).toLocaleString('de-DE', ev.all_day || ev.allDay ? { weekday: 'short', day: 'numeric', month: 'short' } : { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
   const targets = ev.participants?.length ? ev.participants.filter((id) => id !== byUserId) : (await activeMembers()).map((m) => m.id).filter((id) => id !== byUserId);
-  await sendToUsers(targets, 'events', { title: `📅 Neuer Termin: ${ev.title}`, body: `${when}${ev.location ? ` · ${ev.location}` : ''} (von ${who})`, url: '/kalender', tag: `event-${ev.id}` });
+  await sendToUsers(targets, 'events', { title: `📅 Neuer Termin: ${ev.title}`, body: `${when}${ev.location ? ` · ${ev.location}` : ''} (von ${who})`, url: `/kalender?termin=${ev.id}&tag=${ymd(new Date(ev.start_at || ev.start))}`, tag: `event-${ev.id}` });
 }
 
 /** Wurde durch eine Buchung das Monatslimit einer Kategorie überschritten? */
@@ -152,7 +152,7 @@ export async function reminderTick() {
       await sendToUsers([u.id], 'events', {
         title: `⏰ ${mins <= 1 ? 'Jetzt' : `In ${mins} Min`}: ${e.title}`,
         body: `${hm(e.start_at)} Uhr${e.location ? ` · ${e.location}` : ''}`,
-        url: '/kalender', tag: `event-${e.id}`,
+        url: `/kalender?termin=${e.id}&tag=${ymd(new Date(e.start_at))}`, tag: `event-${e.id}`,
       });
     }
   }

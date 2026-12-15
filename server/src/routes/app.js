@@ -98,7 +98,7 @@ export async function buildTimeline(user, { days = 14, chores: choreScope = 'min
           !e.allDay && !first ? `bis ${localTime(endMs + 1)}` : null,
           e.location || null,
         ].filter(Boolean).join(' · '),
-        color: e.color, overdue: false, open: '/kalender',
+        color: e.color, overdue: false, open: `/kalender?termin=${encodeURIComponent(e.id)}&tag=${d}`,
       });
     }
   }
@@ -111,7 +111,7 @@ export async function buildTimeline(user, { days = 14, chores: choreScope = 'min
       type: 'chore', id: c.id, title: c.title, icon: c.emoji || 'clean',
       allDay: true, time: null, endTime: null, sort: '',
       subtitle: [overdueLabel(late), c.assignee && c.assignee !== uid ? c.display_name : null, c.points ? `${c.points} P` : null].filter(Boolean).join(' · '),
-      color: c.color || '#6366f1', overdue: late > 0, overdueDays: late, dueDate: due, open: '/aufgaben',
+      color: c.color || '#6366f1', overdue: late > 0, overdueDays: late, dueDate: due, open: `/aufgaben?aufgabe=${c.id}`,
     });
   }
 
@@ -126,7 +126,7 @@ export async function buildTimeline(user, { days = 14, chores: choreScope = 'min
       type: 'todo', id: t.id, title: t.title,
       allDay: true, time: null, endTime: null, sort: '',
       subtitle: [overdueLabel(late), !due ? 'ohne Datum' : null, l && lists.length > 1 ? l.name : null].filter(Boolean).join(' · '),
-      color: l?.google ? '#1a73e8' : '#0d9488', overdue: late > 0, overdueDays: late, noDate: !due, dueDate: due, google: !!l?.google, open: '/aufgaben#todos',
+      color: l?.google ? '#1a73e8' : '#0d9488', overdue: late > 0, overdueDays: late, noDate: !due, dueDate: due, google: !!l?.google, open: `/aufgaben?todo=${t.id}#todos`,
     });
   }
 

@@ -5,6 +5,8 @@ import { useAuth } from '../lib/auth.jsx';
 import { MODULES } from '../lib/modules.js';
 import { get, iconUrl, post } from '../lib/api.js';
 import { useLive } from '../lib/live.js';
+import EventModal, { fromEvent } from '../components/EventModal.jsx';
+import { ExternalEventDetail } from './Calendar.jsx';
 import { Spinner } from '../components/ui.jsx';
 import { MealWeek, todayYmd } from '../components/Meals.jsx';
 import { ItemIcon } from '../lib/icons.jsx';
@@ -127,9 +129,12 @@ function WeekPanel({ d, onDone }) {
   const nav = useNavigate();
   const [tab, setTab] = useState('tasks');
   const [items, setItems] = useState(null);
+  const [shopList, setShopList] = useState('');
+  const [event, setEvent] = useState(null); // geöffneter Termin
   useEffect(() => {
     if (tab === 'shopping') {
       const id = d.shopping.lists.find((l) => l.open > 0)?.id || d.shopping.lists[0]?.id;
+      setShopList(id || '');
       if (id) get(`/api/shopping/lists/${id}/items`).then((x) => setItems(x.filter((i) => !i.checked).slice(0, 6))); else setItems([]);
     }
   }, [tab, d]);
@@ -151,28 +156,30 @@ function WeekPanel({ d, onDone }) {
         {tab === 'tasks' && (d.tasks.mine.length === 0 ? <p className="py-6 text-center text-sm text-muted">Für dich ist heute nichts fällig.</p> : d.tasks.mine.map((c) => (
           <div key={c.id} className="flex items-center gap-3 py-2.5">
             <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-sunken text-muted"><ItemIcon value={c.icon} fallback="clean" /></span>
-            <div className="min-w-0 flex-1"><div className="truncate text-sm font-medium">{c.title}</div><div className={`text-xs ${c.dueDate < today ? 'text-danger' : 'text-muted'}`}>fällig {new Date(`${c.dueDate}T12:00`).toLocaleDateString('de-DE', { weekday: 'short', day: 'numeric', month: 'short' })}</div></div>
+            <button type="button" className="min-w-0 flex-1 text-left" onClick={() => nav(`/aufgaben?aufgabe=${c.id}`)}><div className="truncate text-sm font-medium">{c.title}</div><div className={`text-xs ${c.dueDate < today ? 'text-danger' : 'text-muted'}`}>fällig {new Date(`${c.dueDate}T12:00`).toLocaleDateString('de-DE', { weekday: 'short', day: 'numeric', month: 'short' })}</div></button>
             <span className="text-sm text-muted">{c.points} P</span>
             <button className="btn-ghost !px-3 !py-1.5 text-xs" onClick={async () => { await post(`/api/chores/${c.id}/complete`); onDone(); }}>Erledigt</button>
           </div>
         )))}
         {tab === 'events' && (d.events.length === 0 ? <p className="py-6 text-center text-sm text-muted">Keine Termine in den nächsten zwei Wochen.</p> : d.events.map((e) => (
-          <div key={e.id} className="flex items-center gap-3 py-2.5">
+          <button type="button" key={e.id} onClick={() => setEvent(e)} className="flex w-full items-center gap-3 py-2.5 text-left">
             <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl text-white" style={{ background: e.color }}>
               <span className="text-center leading-none"><span className="block text-sm font-semibold">{new Date(e.start).getDate()}</span><span className="block text-[9px] uppercase">{new Date(e.start).toLocaleDateString('de-DE', { month: 'short' })}</span></span>
             </span>
             <div className="min-w-0 flex-1"><div className="truncate text-sm font-medium">{e.title}</div><div className="text-xs text-muted">{new Date(e.start).toLocaleDateString('de-DE', { weekday: 'long' })}{e.allDay ? ' · ganztägig' : ` · ${new Date(e.start).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' })}`}</div></div>
             {e.location && <span className="hidden max-w-[30%] truncate text-xs text-muted sm:block">{e.location}</span>}
-          </div>
+          </button>
         )))}
         {tab === 'shopping' && (!items ? <div className="py-6"><Spinner className="mx-auto h-5 w-5 text-muted" /></div> : items.length === 0 ? <p className="py-6 text-center text-sm text-muted">Die Einkaufsliste ist leer.</p> : items.map((i) => (
-          <div key={i.id} className="flex items-center gap-3 py-2.5">
+          <button type="button" key={i.id} onClick={() => nav(`/einkauf?liste=${shopList}`)} className="flex w-full items-center gap-3 py-2.5 text-left">
             <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-sunken text-muted"><ShoppingCart className="h-[18px] w-[18px]" strokeWidth={1.8} /></span>
             <div className="min-w-0 flex-1"><div className="truncate text-sm font-medium">{i.name}</div><div className="text-xs text-muted">{i.category}</div></div>
             <span className="text-sm text-muted">{i.quantity}</span>
-          </div>
+          </button>
         )))}
       </div>
+      {event && event.source !== 'external' && <EventModal event={fromEvent(event)} onClose={() => setEvent(null)} onSaved={onDone} />}
+      <ExternalEventDetail detail={event?.source === 'external' ? event : null} onClose={() => setEvent(null)} />
     </section>
   );
 }

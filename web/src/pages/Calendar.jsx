@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { ChevronLeft, ChevronRight, Link2, MapPin, Plus } from 'lucide-react';
 import { get } from '../lib/api.js';
 import { useLive } from '../lib/live.js';
+import { useOpenLink } from '../lib/openLink.js';
 import { PageHeader } from '../components/ui.jsx';
 import EventModal, { fromEvent, newEventFor } from '../components/EventModal.jsx';
 import CalendarConnect from '../components/CalendarConnect.jsx';
@@ -68,9 +69,18 @@ export default function Calendar() {
 
   const open = (it) => {
     if (it.source === 'app') setEdit(fromEvent(it));
-    else if (it.source === 'chore') nav('/aufgaben');
+    else if (it.source === 'chore') nav(`/aufgaben?aufgabe=${it.choreId}`);
     else setDetail(it);
   };
+  // Direktlink auf einen Termin: Tag auswählen und Leseansicht öffnen
+  useOpenLink('termin', async (id, tag) => {
+    const d = dayStart(tag ? new Date(`${tag}T12:00`) : new Date());
+    setMonth(new Date(d.getFullYear(), d.getMonth(), 1));
+    setSelected(d);
+    const all = await get(`/api/calendar?from=${new Date(+d - 86400000).toISOString()}&to=${new Date(+d + 2 * 86400000).toISOString()}`).catch(() => []);
+    const it = all.find((x) => x.id === id);
+    if (it) open(it);
+  });
   const dayItems = shown.filter((it) => onDay(it, selected)).sort((a, b) => (b.allDay - a.allDay) || new Date(a.start) - new Date(b.start));
   const today = new Date();
 

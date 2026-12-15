@@ -80,16 +80,16 @@ export default async function dashboardRoutes(app) {
     const hit = (...v) => v.some((x) => typeof x === 'string' && x.toLowerCase().includes(term));
     const out = [];
     for (const c of (await q('SELECT id, title, notes, due_date FROM chores WHERE NOT done')).rows) {
-      if (hit(c.title, c.notes)) out.push({ type: 'task', id: c.id, title: c.title, sub: c.due_date ? `fällig ${new Date(`${dateOf(c.due_date)}T12:00`).toLocaleDateString('de-DE')}` : '', url: '/aufgaben' });
+      if (hit(c.title, c.notes)) out.push({ type: 'task', id: c.id, title: c.title, sub: c.due_date ? `fällig ${new Date(`${dateOf(c.due_date)}T12:00`).toLocaleDateString('de-DE')}` : '', url: `/aufgaben?aufgabe=${c.id}` });
     }
-    for (const i of (await q(`SELECT i.id, i.name, i.quantity, l.name AS list FROM shopping_items i JOIN shopping_lists l ON l.id = i.list_id WHERE NOT i.checked AND ${visibleSql('l', 1)}`, [req.auth.user.id])).rows) {
-      if (hit(i.name)) out.push({ type: 'shopping', id: i.id, title: `${i.quantity ? `${i.quantity} ` : ''}${i.name}`, sub: i.list, url: '/einkauf' });
+    for (const i of (await q(`SELECT i.id, i.name, i.quantity, i.list_id, l.name AS list FROM shopping_items i JOIN shopping_lists l ON l.id = i.list_id WHERE NOT i.checked AND ${visibleSql('l', 1)}`, [req.auth.user.id])).rows) {
+      if (hit(i.name)) out.push({ type: 'shopping', id: i.id, title: `${i.quantity ? `${i.quantity} ` : ''}${i.name}`, sub: i.list, url: `/einkauf?liste=${i.list_id}` });
     }
     for (const r of (await q('SELECT id, title, description, tags FROM recipes')).rows) {
       if (hit(r.title, r.description, ...(Array.isArray(r.tags) ? r.tags : []))) out.push({ type: 'recipe', id: r.id, title: r.title, url: `/rezepte/${r.id}` });
     }
     for (const e of (await q(`SELECT id, title, location, start_at FROM events WHERE end_at > now() - interval '90 days' ORDER BY start_at`)).rows) {
-      if (hit(e.title, e.location)) out.push({ type: 'event', id: e.id, title: e.title, sub: new Date(e.start_at).toLocaleDateString('de-DE', { weekday: 'short', day: 'numeric', month: 'short' }), url: '/termine' });
+      if (hit(e.title, e.location)) out.push({ type: 'event', id: e.id, title: e.title, sub: new Date(e.start_at).toLocaleDateString('de-DE', { weekday: 'short', day: 'numeric', month: 'short' }), url: `/kalender?termin=${e.id}&tag=${dateOf(new Date(e.start_at))}` });
     }
     for (const t of (await q(`SELECT id, description, amount, booked_on FROM transactions WHERE booked_on > current_date - 365 ORDER BY booked_on DESC`)).rows) {
       if (hit(t.description)) out.push({ type: 'budget', id: t.id, title: t.description, sub: Number(t.amount).toLocaleString('de-DE', { style: 'currency', currency: 'EUR' }), url: '/budget' });

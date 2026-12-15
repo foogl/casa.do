@@ -26,7 +26,7 @@ function GoogleDot() {
 }
 
 /** Persönliche To-dos (nur für dich sichtbar), optional mit Google Tasks abgeglichen */
-export default function TodoList({ onCount }) {
+export default function TodoList({ onCount, openId, onOpened }) {
   const [data, setData] = useState(null);
   const [listFilter, setListFilter] = useState('all');
   const [text, setText] = useState('');
@@ -40,6 +40,14 @@ export default function TodoList({ onCount }) {
   const load = useCallback(() => get('/api/todos').then(setData).catch(() => {}), []);
   useEffect(() => { load(); }, [load]);
   useLive('todos', load);
+
+  // Direktlink (Widget): sobald die Daten da sind, die Leseansicht öffnen
+  useEffect(() => {
+    if (!openId || !data) return;
+    const t = data.items.find((x) => x.id === openId);
+    if (t) { setError(''); setEdit({ ...t, view: true }); }
+    onOpened?.();
+  }, [openId, data]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const open = (data?.items || []).filter((t) => !t.done);
   useEffect(() => { onCount?.(open.filter((t) => due(t.dueDate).group === 'Überfällig').length); });

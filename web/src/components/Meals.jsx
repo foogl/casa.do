@@ -202,7 +202,7 @@ function DayTile({ day, meals, compact, onAdd, onOpen }) {
 }
 
 /** Sieben Tageskacheln ab start; compact = Dashboard (am Handy seitlich wischen) */
-export function MealWeek({ start, compact = false }) {
+export function MealWeek({ start, compact = false, openId, onOpened }) {
   const end = addDays(start, 6);
   const [data, setData] = useState(null);
   const [recipes, setRecipes] = useState(null);
@@ -217,6 +217,13 @@ export function MealWeek({ start, compact = false }) {
   const needRecipes = dialog?.type === 'form' || dialog?.type === 'shop';
   useEffect(() => { if (needRecipes) get('/api/recipes').then(setRecipes).catch((e) => setError(e.message)); }, [needRecipes]);
   useEffect(() => { if (!msg) return undefined; const t = setTimeout(() => setMsg(''), 5000); return () => clearTimeout(t); }, [msg]);
+
+  useEffect(() => {
+    if (!openId || data?.start !== start) return;
+    const meal = data.meals.find((m) => m.id === openId);
+    if (meal) setDialog({ type: 'view', meal });
+    onOpened?.();
+  }, [openId, data, start]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const meals = data?.start === start ? data.meals : [];
   const toShop = meals.filter((m) => m.recipeId && !m.shopped && m.day >= todayYmd());

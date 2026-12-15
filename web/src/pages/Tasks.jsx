@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { CalendarClock, CalendarDays, Check, CircleUserRound, Crown, Flame, Gift, Gauge, Plus, Repeat, SkipForward, SlidersHorizontal, Sparkles, Trash2, Trophy, Undo2 } from 'lucide-react';
 import { del, get, post, put } from '../lib/api.js';
 import { useLive } from '../lib/live.js';
+import { useOpenLink } from '../lib/openLink.js';
 import { useMembers, todayStr } from '../lib/members.js';
 import { useAuth } from '../lib/auth.jsx';
 import { IconPicker, IconTile, ItemIcon, guessIcon } from '../lib/icons.jsx';
@@ -76,7 +77,8 @@ export default function Tasks() {
   const [stats, setStats] = useState(null);
   const [rewards, setRewards] = useState([]);
   const [period, setPeriod] = useState('month');
-  const [tab, setTabState] = useState(() => (window.location.hash === '#todos' ? 'todos' : 'open'));
+  const [tab, setTabState] = useState(() => (window.location.hash === '#todos' || new URLSearchParams(window.location.search).has('todo') ? 'todos' : 'open'));
+  const [openTodo, setOpenTodo] = useState(null);
   const [todoOverdue, setTodoOverdue] = useState(0);
   const setTab = (t) => { setTabState(t); window.history.replaceState(null, '', t === 'todos' ? '#todos' : window.location.pathname); };
   const [filter, setFilter] = useState('all');
@@ -100,6 +102,13 @@ export default function Tasks() {
   }, [period]);
   useEffect(() => { load(); }, [load]);
   useLive('chores', load);
+  // Direktlinks: Leseansicht der Aufgabe bzw. des To-dos öffnen
+  useOpenLink('aufgabe', async (id) => {
+    setTabState('open');
+    const c = (await get('/api/chores').catch(() => [])).find((x) => x.id === id);
+    if (c) { setError(''); setEdit({ ...c, view: true }); }
+  });
+  useOpenLink('todo', (id) => { setTabState('todos'); setOpenTodo(id); });
 
   const member = (id) => members.find((m) => m.id === id);
   const me = stats?.leaderboard.find((p) => p.id === user.id);
@@ -224,7 +233,7 @@ export default function Tasks() {
         </>
       )}
 
-      {tab === 'todos' && <TodoList onCount={setTodoOverdue} />}
+      {tab === 'todos' && <TodoList onCount={setTodoOverdue} openId={openTodo} onOpened={() => setOpenTodo(null)} />}
 
       {tab === 'board' && stats && (
         <div className="space-y-5">

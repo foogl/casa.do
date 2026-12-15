@@ -24,7 +24,7 @@ function Guard({ children, admin = false }) {
   const loc = useLocation();
   if (loading) return <FullScreenSpinner />;
   if (needsSetup) return <Navigate to="/setup" replace />;
-  if (!user) return <Navigate to={`/login?rd=${encodeURIComponent(loc.pathname + loc.search)}`} replace />;
+  if (!user) return <Navigate to={`/login?rd=${encodeURIComponent(loc.pathname + loc.search + loc.hash)}`} replace />;
   if (admin && user.role !== 'admin') return <Navigate to="/" replace />;
   return children;
 }
