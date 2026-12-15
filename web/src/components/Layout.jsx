@@ -81,7 +81,11 @@ function SearchBox({ autoFocus, onDone }) {
       <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" />
       <input autoFocus={autoFocus} value={q} onChange={(e) => { setQ(e.target.value); setOpen(true); }} onFocus={() => setOpen(true)}
         onKeyDown={(e) => { if (e.key === 'Enter' && res?.[0]) go(res[0]); if (e.key === 'Escape') { setOpen(false); onDone?.(); } }}
-        placeholder="Suchen …" className="h-10 w-full rounded-full border border-line bg-surface-2 pl-10 pr-4 text-sm outline-none transition placeholder:text-muted focus:border-accent focus:ring-4 focus:ring-accent-soft" />
+        placeholder="Suchen …" className="h-10 w-full rounded-full bg-sunken pl-10 pr-10 text-sm outline-none transition placeholder:text-muted focus:bg-ink/[.08]" />
+      {(q || onDone) && (
+        <button type="button" aria-label={q ? 'Leeren' : 'Schließen'} className="absolute right-3 top-1/2 -translate-y-1/2 text-muted hover:text-ink"
+          onClick={() => { if (q) { setQ(''); setRes(null); } else onDone?.(); }}><X className="h-4 w-4" /></button>
+      )}
       {open && q.trim().length >= 2 && (
         <div className="absolute inset-x-0 top-12 z-50 max-h-[60vh] overflow-y-auto rounded-xl border border-line bg-surface p-1.5 shadow-xl">
           {busy && !res && <div className="p-3"><Spinner className="h-4 w-4 text-muted" /></div>}
@@ -161,23 +165,18 @@ export default function Layout() {
           {/* Kopfleiste */}
           <header className="safe-top-bar sticky top-0 z-30 shrink-0 border-b border-line bg-surface/95 backdrop-blur-xl lg:static lg:bg-surface lg:backdrop-blur-none">
             <div className="flex h-14 items-center gap-3 px-4 lg:h-16 lg:px-5">
-              <Link to="/" className="flex min-w-0 items-center gap-2.5 lg:w-[236px]">
+              <Link to="/" className={`${mobileSearch ? 'hidden md:flex' : 'flex'} min-w-0 items-center gap-2.5 lg:w-[236px]`}>
                 <img src="/app-logo.svg" alt="casadu" className="h-8 w-8 shrink-0" />
                 <span className="hidden font-semibold lg:inline">casadu</span>
                 <span className="truncate font-semibold lg:hidden">{current?.to === '/' ? 'casadu' : current?.label || 'casadu'}</span>
               </Link>
               <div className="mx-auto hidden w-full max-w-md md:block"><SearchBox /></div>
-              <div className="ml-auto flex items-center gap-1.5 sm:gap-3">
-                <button className="icon-btn md:hidden" onClick={() => setMobileSearch(true)} aria-label="Suchen"><Search className="h-4 w-4" /></button>
+              {mobileSearch && <div className="min-w-0 flex-1 md:hidden"><SearchBox autoFocus onDone={() => setMobileSearch(false)} /></div>}
+              <div className={`${mobileSearch ? '' : 'ml-auto'} flex shrink-0 items-center gap-1.5 sm:gap-3`}>
+                {!mobileSearch && <button className="icon-btn md:hidden" onClick={() => setMobileSearch(true)} aria-label="Suchen"><Search className="h-4 w-4" /></button>}
                 <AccountMenu />
               </div>
             </div>
-            {mobileSearch && (
-              <div className="flex items-center gap-2 border-t border-line px-4 py-2 md:hidden">
-                <SearchBox autoFocus onDone={() => setMobileSearch(false)} />
-                <button className="icon-btn" onClick={() => setMobileSearch(false)} aria-label="Schließen"><X className="h-4 w-4" /></button>
-              </div>
-            )}
           </header>
 
           <div className="flex flex-1 lg:min-h-0">

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { AlertCircle, ArrowDown, ArrowUp, Check, Copy, Loader2, Pencil, X } from 'lucide-react';
+import { AlertCircle, ArrowDown, ArrowUp, Check, Copy, Loader2, Pencil, Trash2, X } from 'lucide-react';
 
 export function Spinner({ className = 'h-5 w-5' }) {
   return <Loader2 className={`animate-spin ${className}`} />;
@@ -62,9 +62,10 @@ export function Modal({ open, onClose, title, actions, children }) {
   }, [open, onClose]);
   if (!open) return null;
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/55 backdrop-blur-[2px] sm:items-center" onClick={onClose}>
-      <div className="card max-h-[92vh] w-full max-w-lg overflow-y-auto rounded-b-none p-5 shadow-2xl sm:rounded-2xl sm:p-6" onClick={(e) => e.stopPropagation()}>
-        <div className="mb-4 flex items-center justify-between">
+    <div className="fixed inset-0 z-50 flex items-stretch justify-center bg-black/55 backdrop-blur-[2px] sm:items-center" onClick={onClose}>
+      {/* Am Handy volle Höhe: der Eintrag wird immer komplett gezeigt wie bei Rezepten, nicht nur ein Streifen unten */}
+      <div className="card h-dvh w-full max-w-lg overflow-y-auto !rounded-none border-0 p-5 shadow-2xl sm:h-auto sm:max-h-[92vh] sm:!rounded-2xl sm:border sm:p-6" onClick={(e) => e.stopPropagation()}>
+        <div className="mb-4 flex items-center justify-between gap-3">
           <h2 className="min-w-0 truncate text-lg font-semibold">{title}</h2>
           <div className="btn-group">
             {actions}
@@ -180,6 +181,11 @@ export function Chips({ value, onChange, options }) {
 /** Stift oben neben dem X: von der Leseansicht in den Bearbeiten-Modus */
 export function EditButton({ onClick }) {
   return <button type="button" className="icon-btn" onClick={onClick} title="Bearbeiten" aria-label="Bearbeiten"><Pencil className="h-4 w-4" /></button>;
+}
+
+/** Papierkorb oben rechts, neben Stift bzw. X: in Lese- und Bearbeiten-Ansicht gleich */
+export function DeleteButton({ onClick, label = 'Löschen' }) {
+  return <button type="button" className="icon-btn !text-danger" onClick={onClick} title={label} aria-label={label}><Trash2 className="h-4 w-4" /></button>;
 }
 
 /** Eine Zeile in einer Leseansicht: Symbol links, Inhalt rechts */

@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react';
-import { ArrowDown, ArrowUp, Pencil, Plus, Trash2 } from 'lucide-react';
+import { ArrowDown, ArrowUp, Pencil, Plus } from 'lucide-react';
 import { useAuth } from '../lib/auth.jsx';
 import { del, get, post, put, iconUrl } from '../lib/api.js';
-import { Alert, Field, Modal, PageHeader, Spinner, Toggle } from '../components/ui.jsx';
+import { Alert, DeleteButton, Field, Modal, PageHeader, Spinner, Toggle } from '../components/ui.jsx';
 import { askDelete } from '../components/Dialog.jsx';
 import { SystemTile } from './Home.jsx';
 import CatalogPicker from '../components/CatalogPicker.jsx';
@@ -97,7 +97,8 @@ export default function Systems() {
         {catalog && <CatalogPicker baseDomain={domain?.base} onPick={(sys) => { setCatalog(false); setEdit(sys); }} onCustom={() => { setCatalog(false); setEdit({ ...EMPTY }); }} />}
       </Modal>
 
-      <Modal open={!!edit} onClose={() => setEdit(null)} title={edit?.id ? `${edit.name} bearbeiten` : 'System hinzufügen'}>
+      <Modal open={!!edit} onClose={() => setEdit(null)} title={edit?.id ? `${edit.name} bearbeiten` : 'System hinzufügen'}
+        actions={edit?.id && <DeleteButton onClick={async () => { if (await askDelete(`${edit.name} entfernen?`, undefined, 'Entfernen')) { await del(`/api/systems/${edit.id}`); setEdit(null); load(); } }} />}>
         {edit && (
           <form onSubmit={save} className="space-y-4">
             <div className="grid grid-cols-[1fr_auto] items-end gap-3">
@@ -124,12 +125,7 @@ export default function Systems() {
             <Toggle checked={edit.showTile} onChange={(v) => setEdit({ ...edit, showTile: v })} label="Als Kachel auf der Startseite" />
             {edit.targetUrl.startsWith('https') && <Toggle checked={edit.tlsInsecure} onChange={(v) => setEdit({ ...edit, tlsInsecure: v })} label="Selbst signiertes Zertifikat erlauben" hint="Für Proxmox, TrueNAS & Co. im Heimnetz meist nötig" />}
             <Alert>{error}</Alert>
-            <div className="flex gap-2 pt-2">
-              {edit.id && (
-                <button type="button" className="btn-danger" onClick={async () => { if (await askDelete(`${edit.name} entfernen?`, undefined, 'Entfernen')) { await del(`/api/systems/${edit.id}`); setEdit(null); load(); } }}><Trash2 className="h-4 w-4" /></button>
-              )}
-              <button className="btn-primary flex-1" disabled={busy}>{busy && <Spinner />} Speichern</button>
-            </div>
+            <button className="btn-primary w-full" disabled={busy}>{busy && <Spinner />} Speichern</button>
           </form>
         )}
       </Modal>

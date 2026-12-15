@@ -4,7 +4,7 @@ import { Spinner } from './ui.jsx';
 /** Runde Eingabeleiste: Kreis links (KI-Symbol, Foto …), Text, runder Pfeil rechts. Überall gleich. */
 export function PromptShell({ left, children, right, className = '' }) {
   return (
-    <div className={`flex items-end gap-1 rounded-[26px] border border-line bg-surface p-1.5 transition focus-within:border-accent/60 focus-within:ring-4 focus-within:ring-accent-soft ${className}`}>
+    <div className={`flex items-end gap-1 rounded-[26px] bg-surface p-1.5 shadow-sm shadow-black/5 transition focus-within:shadow-md ${className}`}>
       {left}{children}{right}
     </div>
   );

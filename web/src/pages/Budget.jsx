@@ -5,7 +5,7 @@ import { useLive } from '../lib/live.js';
 import { euro, todayStr, useMembers } from '../lib/members.js';
 import { useAuth } from '../lib/auth.jsx';
 import { IconPicker, IconTile, ItemIcon, guessIcon } from '../lib/icons.jsx';
-import { Alert, Avatar, Field, Modal, PageHeader, Spinner } from '../components/ui.jsx';
+import { Alert, Avatar, DeleteButton, Field, Modal, PageHeader, Spinner } from '../components/ui.jsx';
 import { askDelete, showAlert } from '../components/Dialog.jsx';
 import { Donut, Progress } from '../components/Charts.jsx';
 import { PillMenu, QuickAdd, ViewMenu, groupList, useViewPrefs } from '../components/QuickAdd.jsx';
@@ -262,7 +262,8 @@ export default function Budget() {
         </>
       )}
 
-      <Modal open={!!edit} onClose={() => setEdit(null)} title={edit?.id ? 'Buchung bearbeiten' : edit?.type === 'income' ? 'Neue Einnahme' : 'Neue Ausgabe'}>
+      <Modal open={!!edit} onClose={() => setEdit(null)} title={edit?.id ? 'Buchung bearbeiten' : edit?.type === 'income' ? 'Neue Einnahme' : 'Neue Ausgabe'}
+        actions={edit?.id && <DeleteButton onClick={async () => { await del(`/api/budget/transactions/${edit.id}`); setEdit(null); load(); }} />}>
         {edit && (
           <form onSubmit={save} className="space-y-4">
             <div className="grid grid-cols-2 gap-1 rounded-full border border-line p-1 text-sm">
@@ -286,10 +287,7 @@ export default function Budget() {
               </Field>
             </div>
             <Alert>{error}</Alert>
-            <div className="flex gap-2">
-              {edit.id && <button type="button" className="btn-danger" onClick={async () => { await del(`/api/budget/transactions/${edit.id}`); setEdit(null); load(); }}><Trash2 className="h-4 w-4" /></button>}
-              <button className="btn-primary flex-1">Speichern</button>
-            </div>
+            <button className="btn-primary w-full">Speichern</button>
           </form>
         )}
       </Modal>

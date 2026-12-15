@@ -1,11 +1,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { ArrowLeft, CalendarPlus, Check, Camera, ChefHat, Clock, CookingPot, ExternalLink, Heart, Link2, Minus, Pencil, Plus, ShoppingCart, Tag, Trash2, Type, Users } from 'lucide-react';
+import { ArrowLeft, CalendarPlus, Check, Camera, ChefHat, Clock, CookingPot, ExternalLink, Heart, Link2, Minus, Pencil, Plus, ShoppingCart, Tag, Type, Users, X } from 'lucide-react';
 import { del, get, post, put } from '../lib/api.js';
 import { useLive } from '../lib/live.js';
 import { matchRecipe, scale, scaleText } from '../lib/recipes.js';
 import { MealForm, todayYmd } from '../components/Meals.jsx';
-import { Alert, Empty, Field, Modal, PageHeader, Spinner } from '../components/ui.jsx';
+import { Alert, DeleteButton, Empty, Field, Modal, PageHeader, Spinner } from '../components/ui.jsx';
 import { askDelete } from '../components/Dialog.jsx';
 import { PromptButton, PromptSend, PromptShell, promptInput } from '../components/PromptBar.jsx';
 import AiIcon from '../components/AiIcon.jsx';
@@ -17,7 +17,7 @@ const EMPTY = { title: '', description: '', imageUrl: '', servings: 2, prepMinut
 /** Schnell-Wünsche für die KI-Bearbeitung */
 const AI_EDIT_IDEAS = ['Vegetarisch machen', 'Weniger Zucker', 'Laktosefrei', 'Schneller zubereiten', 'Für Kinder anpassen'];
 
-function RecipeForm({ initial, onSaved, onCancel }) {
+function RecipeForm({ initial, onSaved }) {
   const [r, setR] = useState(initial);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
@@ -68,10 +68,7 @@ function RecipeForm({ initial, onSaved, onCancel }) {
       </div>
       <Field label="Schlagworte" hint="Mit Komma trennen"><input className="input" value={r.tags.join(', ')} onChange={(e) => setR({ ...r, tags: e.target.value.split(',').map((t) => t.trim()).filter(Boolean) })} /></Field>
       <Alert>{error}</Alert>
-      <div className="flex gap-2">
-        <button type="button" className="btn-ghost" onClick={onCancel}>Abbrechen</button>
-        <button className="btn-primary flex-1" disabled={busy}>{busy && <Spinner />} Speichern</button>
-      </div>
+      <button className="btn-primary w-full" disabled={busy}>{busy && <Spinner />} Speichern</button>
     </form>
   );
 }
@@ -193,13 +190,19 @@ function RecipeDetail({ id }) {
   const load = useCallback(() => get(`/api/recipes/${id}`).then((d) => { setR(d); setServings(d.servings); }), [id]);
   useEffect(() => { load(); }, [load]);
   if (!r) return <Spinner className="h-6 w-6" />;
+  const deleteRecipe = async () => { if (await askDelete('Rezept löschen?', `„${r.title}“ wird endgültig gelöscht.`)) { await del(`/api/recipes/${r.id}`); nav('/rezepte'); } };
   if (editing) {
     const fromAi = editing !== true;
     return (
       <div className="mx-auto max-w-2xl">
-        <PageHeader title={fromAi ? 'KI-Vorschlag prüfen' : 'Rezept bearbeiten'} subtitle={r.title} />
+        <PageHeader title={fromAi ? 'KI-Vorschlag prüfen' : 'Rezept bearbeiten'} subtitle={r.title} action={(
+          <>
+            <button type="button" className="icon-btn" onClick={() => setEditing(false)} title="Abbrechen" aria-label="Abbrechen"><X className="h-4 w-4" /></button>
+            <DeleteButton onClick={deleteRecipe} />
+          </>
+        )} />
         {fromAi && <div className="mb-3"><Alert tone="info">Die KI hat das Rezept nach deinem Wunsch „{editing.wish}“ angepasst. Prüfe die Änderungen und speichere, oder brich ab, dann bleibt alles wie es war.</Alert></div>}
-        <div className="card p-5"><RecipeForm initial={fromAi ? editing.recipe : r} onCancel={() => setEditing(false)} onSaved={(x) => { setR(x); setServings(x.servings); setEditing(false); }} /></div>
+        <div className="card p-5"><RecipeForm initial={fromAi ? editing.recipe : r} onSaved={(x) => { setR(x); setServings(x.servings); setEditing(false); }} /></div>
       </div>
     );
   }
@@ -232,9 +235,9 @@ function RecipeDetail({ id }) {
           </div>
         </div>
         <div className="btn-group">
-          <button className="icon-btn" aria-label="Favorit" onClick={async () => { const x = await post(`/api/recipes/${r.id}/favorite`); setR({ ...r, favorite: x.favorite }); }}><Heart className={`h-5 w-5 ${r.favorite ? 'fill-danger text-danger' : ''}`} /></button>
-          <button className="icon-btn" aria-label="Bearbeiten" onClick={() => setEditing(true)}><Pencil className="h-5 w-5" /></button>
-          <button className="icon-btn !text-danger" aria-label="Löschen" onClick={async () => { if (await askDelete('Rezept löschen?', `„${r.title}“ wird endgültig gelöscht.`)) { await del(`/api/recipes/${r.id}`); nav('/rezepte'); } }}><Trash2 className="h-5 w-5" /></button>
+          <button className="icon-btn" aria-label="Favorit" onClick={async () => { const x = await post(`/api/recipes/${r.id}/favorite`); setR({ ...r, favorite: x.favorite }); }}><Heart className={`h-4 w-4 ${r.favorite ? 'fill-danger text-danger' : ''}`} /></button>
+          <button className="icon-btn" aria-label="Bearbeiten" onClick={() => setEditing(true)}><Pencil className="h-4 w-4" /></button>
+          <DeleteButton onClick={deleteRecipe} />
         </div>
       </div>
 
@@ -382,7 +385,7 @@ export default function Recipes() {
       ))}
       <ImportModal open={!!importOpen} initial={importOpen} onClose={() => setImportOpen(null)} onImported={(r) => { setImportOpen(null); setText(''); setDraft(r); }} />
       <Modal open={!!draft} onClose={() => setDraft(null)} title={draft?.id ? 'Rezept bearbeiten' : draft?.sourceUrl || draft?.ingredients?.[0]?.name ? 'Rezept prüfen & speichern' : 'Neues Rezept'}>
-        {draft && <RecipeForm initial={draft} onCancel={() => setDraft(null)} onSaved={(r) => { setDraft(null); setText(''); nav(`/rezepte/${r.id}`); }} />}
+        {draft && <RecipeForm initial={draft} onSaved={(r) => { setDraft(null); setText(''); nav(`/rezepte/${r.id}`); }} />}
       </Modal>
       <AssistantButton module="rezepte" onApplied={load} examples={['Schnelles vegetarisches Abendessen', 'Was kann ich mit Zucchini und Feta kochen?', 'Wochenplan mit 5 Gerichten']} placeholder="z. B. Rezept für Kürbissuppe" />
     </div>

@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useState } from 'react';
-import { AlertTriangle, CalendarDays, Check, ListChecks, ListPlus, RefreshCw, StickyNote, Trash2, Undo2 } from 'lucide-react';
+import { AlertTriangle, CalendarDays, Check, ListChecks, ListPlus, RefreshCw, StickyNote, Undo2 } from 'lucide-react';
 import { del, get, post, put } from '../lib/api.js';
 import { useLive } from '../lib/live.js';
 import { todayStr } from '../lib/members.js';
-import { Alert, DetailRow, EditButton, Empty, Field, Modal, Spinner } from './ui.jsx';
+import { Alert, DeleteButton, DetailRow, EditButton, Empty, Field, Modal, Spinner } from './ui.jsx';
 import { askDelete, askText, showAlert } from './Dialog.jsx';
 import { PillMenu, QuickAdd } from './QuickAdd.jsx';
 
@@ -166,7 +166,12 @@ export default function TodoList({ onCount, openId, onOpened }) {
       )}
 
       <Modal open={!!edit} onClose={() => setEdit(null)} title={edit?.view ? 'To-do' : 'To-do bearbeiten'}
-        actions={edit?.view && <EditButton onClick={() => setEdit({ ...edit, view: false })} />}>
+        actions={edit?.id && (
+          <>
+            {edit.view && <EditButton onClick={() => setEdit({ ...edit, view: false })} />}
+            <DeleteButton onClick={async () => { if (await askDelete('To-do löschen?', `„${edit.title}“ wird endgültig gelöscht.`)) { await del(`/api/todos/${edit.id}`); setEdit(null); load(); } }} />
+          </>
+        )}>
         {edit?.view && (
           <>
             <h3 className={`mb-3 break-words text-xl font-semibold leading-snug ${edit.done ? 'text-muted line-through' : ''}`}>{edit.title}</h3>
@@ -190,10 +195,7 @@ export default function TodoList({ onCount, openId, onOpened }) {
             <Field label="Notiz"><textarea className="input min-h-[90px]" maxLength={4000} value={edit.notes} onChange={(e) => setEdit({ ...edit, notes: e.target.value })} /></Field>
             {listById.get(edit.listId)?.google && <p className="flex items-center gap-1.5 text-xs text-muted"><GoogleDot /> Wird mit Google Tasks abgeglichen.</p>}
             <Alert>{error}</Alert>
-            <div className="flex gap-2">
-              <button className="btn-primary flex-1" disabled={busy}>Speichern</button>
-              <button type="button" className="btn-ghost text-danger" onClick={async () => { if (await askDelete('To-do löschen?', `„${edit.title}“ wird endgültig gelöscht.`)) { await del(`/api/todos/${edit.id}`); setEdit(null); load(); } }}><Trash2 className="h-4 w-4" /></button>
-            </div>
+            <button className="btn-primary w-full" disabled={busy}>Speichern</button>
           </form>
         )}
       </Modal>

@@ -1,12 +1,12 @@
 import { useCallback, useEffect, useState } from 'react';
-import { CalendarClock, CalendarDays, Check, CircleUserRound, Crown, Flame, Gift, Gauge, Plus, Repeat, SkipForward, SlidersHorizontal, Sparkles, Trash2, Trophy, Undo2 } from 'lucide-react';
+import { CalendarClock, CalendarDays, Check, CircleUserRound, Crown, Flame, Gift, Gauge, Plus, Repeat, SkipForward, SlidersHorizontal, Sparkles, Trophy, Undo2 } from 'lucide-react';
 import { del, get, post, put } from '../lib/api.js';
 import { useLive } from '../lib/live.js';
 import { useOpenLink } from '../lib/openLink.js';
 import { useMembers, todayStr } from '../lib/members.js';
 import { useAuth } from '../lib/auth.jsx';
 import { IconPicker, IconTile, ItemIcon, guessIcon } from '../lib/icons.jsx';
-import { Alert, Avatar, Chips, DetailRow, EditButton, Empty, Field, Modal, PageHeader, Spinner, Tabs } from '../components/ui.jsx';
+import { Alert, Avatar, Chips, DeleteButton, DetailRow, EditButton, Empty, Field, Modal, PageHeader, Spinner, Tabs } from '../components/ui.jsx';
 import { askConfirm, askDelete, showAlert } from '../components/Dialog.jsx';
 import { PillMenu, QuickAdd, ViewMenu, groupList, useViewPrefs } from '../components/QuickAdd.jsx';
 import AssistantButton from '../components/Assistant.jsx';
@@ -345,22 +345,25 @@ export default function Tasks() {
         {postpone && <DatePicker value={postpone.dueDate} onChange={async (v) => { await post(`/api/chores/${postpone.id}/postpone`, { dueDate: v }); setPostpone(null); load(); }} />}
       </Modal>
 
-      <Modal open={!!rewardEdit} onClose={() => setRewardEdit(null)} title={rewardEdit?.id ? 'Belohnung bearbeiten' : 'Neue Belohnung'}>
+      <Modal open={!!rewardEdit} onClose={() => setRewardEdit(null)} title={rewardEdit?.id ? 'Belohnung bearbeiten' : 'Neue Belohnung'}
+        actions={rewardEdit?.id && <DeleteButton onClick={async () => { await del(`/api/rewards/${rewardEdit.id}`); setRewardEdit(null); load(); }} />}>
         {rewardEdit && (
           <form className="space-y-4" onSubmit={async (e) => { e.preventDefault(); if (rewardEdit.id) await put(`/api/rewards/${rewardEdit.id}`, rewardEdit); else await post('/api/rewards', rewardEdit); setRewardEdit(null); load(); }}>
             <IconPicker set="rewards" value={rewardEdit.emoji} onChange={(v) => setRewardEdit({ ...rewardEdit, emoji: v })} />
             <Field label="Belohnung"><input className="input" required placeholder="z. B. Filmabend aussuchen" value={rewardEdit.title} onChange={(e) => setRewardEdit({ ...rewardEdit, title: e.target.value })} /></Field>
             <Field label="Kostet Punkte"><input className="input" type="number" min={1} required value={rewardEdit.cost} onChange={(e) => setRewardEdit({ ...rewardEdit, cost: Number(e.target.value) })} /></Field>
-            <div className="flex gap-2">
-              {rewardEdit.id && <button type="button" className="btn-danger" onClick={async () => { await del(`/api/rewards/${rewardEdit.id}`); setRewardEdit(null); load(); }}><Trash2 className="h-4 w-4" /></button>}
-              <button className="btn-primary flex-1">Speichern</button>
-            </div>
+            <button className="btn-primary w-full">Speichern</button>
           </form>
         )}
       </Modal>
 
       <Modal open={!!edit} onClose={() => setEdit(null)} title={edit?.view ? 'Aufgabe' : edit?.id ? 'Aufgabe bearbeiten' : 'Neue Aufgabe'}
-        actions={edit?.view && <EditButton onClick={() => setEdit({ ...edit, view: false })} />}>
+        actions={edit?.id && (
+          <>
+            {edit.view && <EditButton onClick={() => setEdit({ ...edit, view: false })} />}
+            <DeleteButton onClick={async () => { if (await askDelete('Aufgabe löschen?', `„${edit.title}“ wird endgültig gelöscht.`)) { await del(`/api/chores/${edit.id}`); setEdit(null); load(); } }} />
+          </>
+        )}>
         {edit?.view && (() => {
           const due = dueInfo(edit.dueDate);
           const who = member(edit.assignee);
@@ -425,10 +428,7 @@ export default function Tasks() {
             </Field>
             <Field label="Notiz"><textarea className="input" rows={2} value={edit.notes} onChange={(e) => setEdit({ ...edit, notes: e.target.value })} /></Field>
             <Alert>{error}</Alert>
-            <div className="flex gap-2">
-              {edit.id && <button type="button" className="btn-danger" onClick={async () => { if (await askDelete('Aufgabe löschen?', `„${edit.title}“ wird endgültig gelöscht.`)) { await del(`/api/chores/${edit.id}`); setEdit(null); load(); } }}><Trash2 className="h-4 w-4" /></button>}
-              <button className="btn-primary flex-1" disabled={busy}>{busy && <Spinner />} Speichern</button>
-            </div>
+            <button className="btn-primary w-full" disabled={busy}>{busy && <Spinner />} Speichern</button>
           </form>
         )}
       </Modal>

@@ -1,8 +1,8 @@
 import { useState } from 'react';
-import { CalendarDays, Clock, MapPin, StickyNote, Trash2, Users } from 'lucide-react';
+import { CalendarDays, Clock, MapPin, StickyNote, Users } from 'lucide-react';
 import { del, post, put } from '../lib/api.js';
 import { useMembers } from '../lib/members.js';
-import { Alert, Avatar, DetailRow, EditButton, Field, Modal, Spinner, Toggle } from './ui.jsx';
+import { Alert, Avatar, DeleteButton, DetailRow, EditButton, Field, Modal, Spinner, Toggle } from './ui.jsx';
 import { askDelete } from './Dialog.jsx';
 
 export const EVENT_CATEGORIES = [
@@ -53,10 +53,12 @@ export default function EventModal({ event, onClose, onSaved }) {
     } catch (err) { setError(err.message); } finally { setBusy(false); }
   }
 
-  if (!editing) return <EventView ev={ev} members={members} onClose={onClose} onEdit={() => setEditing(true)} />;
+  const remove = async () => { if (await askDelete('Termin löschen?', `„${ev.title}“ wird endgültig gelöscht.`)) { await del(`/api/events/${ev.id}`); onSaved?.(); onClose(); } };
+
+  if (!editing) return <EventView ev={ev} members={members} onClose={onClose} onEdit={() => setEditing(true)} onDelete={remove} />;
 
   return (
-    <Modal open onClose={onClose} title={ev.id ? 'Termin bearbeiten' : 'Neuer Termin'}>
+    <Modal open onClose={onClose} title={ev.id ? 'Termin bearbeiten' : 'Neuer Termin'} actions={ev.id && <DeleteButton onClick={remove} />}>
       <form onSubmit={save} className="space-y-4">
         <Field label="Titel"><input className="input" required autoFocus value={ev.title} onChange={(e) => setEv({ ...ev, title: e.target.value })} placeholder="z. B. Zahnarzt Lena" /></Field>
         <div className="flex flex-wrap gap-1.5">
@@ -84,10 +86,7 @@ export default function EventModal({ event, onClose, onSaved }) {
         </Field>
         <Field label="Notiz"><textarea className="input" rows={2} value={ev.description || ''} onChange={(e) => setEv({ ...ev, description: e.target.value })} /></Field>
         <Alert>{error}</Alert>
-        <div className="flex gap-2">
-          {ev.id && <button type="button" className="btn-danger" onClick={async () => { if (await askDelete('Termin löschen?', `„${ev.title}“ wird endgültig gelöscht.`)) { await del(`/api/events/${ev.id}`); onSaved?.(); onClose(); } }}><Trash2 className="h-4 w-4" /></button>}
-          <button className="btn-primary flex-1" disabled={busy}>{busy && <Spinner />} Speichern</button>
-        </div>
+        <button className="btn-primary w-full" disabled={busy}>{busy && <Spinner />} Speichern</button>
       </form>
     </Modal>
   );
@@ -97,7 +96,7 @@ const fmtDay = (d) => new Date(d).toLocaleDateString('de-DE', { weekday: 'long',
 const fmtTime = (d) => new Date(d).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' });
 
 /** Leseansicht eines Termins */
-function EventView({ ev, members, onClose, onEdit }) {
+function EventView({ ev, members, onClose, onEdit, onDelete }) {
   const cat = EVENT_CATEGORIES.find((c) => c[0] === ev.category) || EVENT_CATEGORIES[0];
   const color = ev.color || cat[2];
   const start = new Date(ev.start);
@@ -106,7 +105,7 @@ function EventView({ ev, members, onClose, onEdit }) {
   const multi = lastDay.toDateString() !== start.toDateString();
   const people = (ev.participants || []).map((id) => members.find((m) => m.id === id)).filter(Boolean);
   return (
-    <Modal open onClose={onClose} title="Termin" actions={<EditButton onClick={onEdit} />}>
+    <Modal open onClose={onClose} title="Termin" actions={<><EditButton onClick={onEdit} />{ev.id && <DeleteButton onClick={onDelete} />}</>}>
       <div className="mb-3 flex items-start gap-3">
         <span className="mt-1.5 h-3.5 w-3.5 shrink-0 rounded-full" style={{ background: color }} />
         <div className="min-w-0">

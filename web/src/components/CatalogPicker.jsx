@@ -32,7 +32,7 @@ export default function CatalogPicker({ onPick, onCustom, baseDomain }) {
   const s = search.toLowerCase();
   return (
     <div className="space-y-3">
-      <div className="flex items-center gap-2 rounded-full border border-line bg-surface-2 px-4"><Search className="h-4 w-4 text-muted" /><input className="w-full bg-transparent py-2.5 outline-none" placeholder="Dienst suchen …" value={search} onChange={(e) => setSearch(e.target.value)} /></div>
+      <div className="flex items-center gap-2 rounded-full bg-sunken px-4"><Search className="h-4 w-4 text-muted" /><input className="w-full bg-transparent py-2.5 outline-none" placeholder="Dienst suchen …" value={search} onChange={(e) => setSearch(e.target.value)} /></div>
       <div className="grid max-h-80 grid-cols-3 gap-2 overflow-y-auto sm:grid-cols-4">
         {CATALOG.filter((c) => !s || c.name.toLowerCase().includes(s)).map((c) => (
           <button type="button" key={c.name} onClick={() => setEntry(c)} className="flex flex-col items-center gap-1.5 rounded-2xl border border-line p-3 text-xs font-medium hover:bg-sunken">
