@@ -1,12 +1,13 @@
 import { useCallback, useEffect, useState } from 'react';
-import { CalendarClock, CalendarDays, Check, CircleUserRound, Crown, Flame, Gift, Gauge, Plus, Repeat, SkipForward, SlidersHorizontal, Sparkles, Trash2, Trophy, Undo2 } from 'lucide-react';
+import { CalendarClock, CalendarDays, Check, CircleUserRound, Crown, Flame, Gift, Gauge, Plus, Repeat, SkipForward, SlidersHorizontal, Sparkles, StickyNote, Trophy, Undo2 } from 'lucide-react';
 import { del, get, post, put } from '../lib/api.js';
 import { useLive } from '../lib/live.js';
 import { useOpenLink } from '../lib/openLink.js';
 import { useMembers, todayStr } from '../lib/members.js';
 import { useAuth } from '../lib/auth.jsx';
 import { IconPicker, IconTile, ItemIcon, guessIcon } from '../lib/icons.jsx';
-import { Alert, Avatar, Chips, DetailRow, EditButton, Empty, Field, Modal, PageHeader, Spinner, Tabs } from '../components/ui.jsx';
+import { Alert, Avatar, Chips, DetailRow, Empty, Field, Modal, PageHeader, Spinner, Tabs } from '../components/ui.jsx';
+import EntryPage from '../components/EntryPage.jsx';
 import { askConfirm, askDelete, showAlert } from '../components/Dialog.jsx';
 import { PillMenu, QuickAdd, ViewMenu, groupList, useViewPrefs } from '../components/QuickAdd.jsx';
 import AssistantButton from '../components/Assistant.jsx';
@@ -149,12 +150,16 @@ export default function Tasks() {
     setBusy(true); setError('');
     try {
       const body = { ...edit, rotation: edit.repeatUnit ? edit.rotation : [], assignee: edit.repeatUnit ? (edit.rotation[0] || null) : edit.assignee };
-      const { id, done, createdAt, view, ...rest } = body;
+      const { id, done, createdAt, view, orig, ...rest } = body;
       if (id) await put(`/api/chores/${id}`, rest); else await post('/api/chores', rest);
-      setEdit(null);
-      if (!id) setText('');
+      if (id) setEdit({ ...rest, id, view: true }); else { setEdit(null); setText(''); }
       load();
     } catch (err) { setError(err.message); } finally { setBusy(false); }
+  }
+
+  async function removeChore() {
+    if (!(await askDelete('Aufgabe löschen?', `„${edit.title}“ wird endgültig gelöscht.`))) return;
+    await del(`/api/chores/${edit.id}`); setEdit(null); load();
   }
 
   const visible = (chores || []).filter((c) => filter === 'all' || c.assignee === user.id);
@@ -345,33 +350,28 @@ export default function Tasks() {
         {postpone && <DatePicker value={postpone.dueDate} onChange={async (v) => { await post(`/api/chores/${postpone.id}/postpone`, { dueDate: v }); setPostpone(null); load(); }} />}
       </Modal>
 
-      <Modal open={!!rewardEdit} onClose={() => setRewardEdit(null)} title={rewardEdit?.id ? 'Belohnung bearbeiten' : 'Neue Belohnung'}>
-        {rewardEdit && (
+      {rewardEdit && (
+        <EntryPage editing title={rewardEdit.id ? 'Belohnung bearbeiten' : 'Neue Belohnung'} onClose={() => setRewardEdit(null)}
+          onDelete={rewardEdit.id && (async () => { if (await askDelete('Belohnung löschen?', `„${rewardEdit.title}“ wird endgültig gelöscht.`)) { await del(`/api/rewards/${rewardEdit.id}`); setRewardEdit(null); load(); } })}>
           <form className="space-y-4" onSubmit={async (e) => { e.preventDefault(); if (rewardEdit.id) await put(`/api/rewards/${rewardEdit.id}`, rewardEdit); else await post('/api/rewards', rewardEdit); setRewardEdit(null); load(); }}>
             <IconPicker set="rewards" value={rewardEdit.emoji} onChange={(v) => setRewardEdit({ ...rewardEdit, emoji: v })} />
             <Field label="Belohnung"><input className="input" required placeholder="z. B. Filmabend aussuchen" value={rewardEdit.title} onChange={(e) => setRewardEdit({ ...rewardEdit, title: e.target.value })} /></Field>
             <Field label="Kostet Punkte"><input className="input" type="number" min={1} required value={rewardEdit.cost} onChange={(e) => setRewardEdit({ ...rewardEdit, cost: Number(e.target.value) })} /></Field>
-            <div className="flex gap-2">
-              {rewardEdit.id && <button type="button" className="btn-danger" onClick={async () => { await del(`/api/rewards/${rewardEdit.id}`); setRewardEdit(null); load(); }}><Trash2 className="h-4 w-4" /></button>}
-              <button className="btn-primary flex-1">Speichern</button>
-            </div>
+            <button className="btn-primary w-full">Speichern</button>
           </form>
-        )}
-      </Modal>
+        </EntryPage>
+      )}
 
-      <Modal open={!!edit} onClose={() => setEdit(null)} title={edit?.view ? 'Aufgabe' : edit?.id ? 'Aufgabe bearbeiten' : 'Neue Aufgabe'}
-        actions={edit?.view && <EditButton onClick={() => setEdit({ ...edit, view: false })} />}>
-        {edit?.view && (() => {
+      {edit && (
+        <EntryPage back="Alle Aufgaben" editing={!edit.view} title={edit.view ? edit.title : edit.id ? 'Aufgabe bearbeiten' : 'Neue Aufgabe'}
+          icon={edit.view && <IconTile value={edit.emoji} fallback="clean" className="bg-sunken text-muted" />}
+          onClose={() => setEdit(edit.view || !edit.id ? null : edit.orig)} onEdit={() => { setError(''); setEdit({ ...edit, view: false, orig: edit }); }} onDelete={edit.id && removeChore}>
+        {edit.view && (() => {
           const due = dueInfo(edit.dueDate);
           const who = member(edit.assignee);
           const rot = (edit.rotation || []).map(member).filter(Boolean);
           return (
-            <>
-              <div className="mb-3 flex items-center gap-3">
-                <IconTile value={edit.emoji} fallback="clean" className="bg-sunken text-muted" />
-                <h3 className="min-w-0 break-words text-xl font-semibold leading-snug">{edit.title}</h3>
-              </div>
-              <div className="rows border-t border-line">
+              <div className="rows">
                 <DetailRow icon={CalendarDays}><span className={due.tone}>{due.date} · {due.label}</span></DetailRow>
                 <DetailRow icon={Repeat}>{repeatLabel(edit)}</DetailRow>
                 <DetailRow icon={CircleUserRound}>
@@ -380,12 +380,11 @@ export default function Tasks() {
                   ) : who ? <span className="flex items-center gap-1.5"><Avatar name={who.name} color={who.color} photo={who.photo} size="h-6 w-6 text-[10px]" />{who.name}</span> : 'Egal, wer'}
                 </DetailRow>
                 <DetailRow icon={Gauge}>{edit.points} Punkte</DetailRow>
-                <DetailRow icon={SlidersHorizontal}>{edit.notes && <p className="whitespace-pre-wrap text-muted">{edit.notes}</p>}</DetailRow>
+                <DetailRow icon={StickyNote}>{edit.notes && <p className="whitespace-pre-wrap">{edit.notes}</p>}</DetailRow>
               </div>
-            </>
           );
         })()}
-        {edit && !edit.view && (
+        {!edit.view && (
           <form onSubmit={save} className="space-y-4">
             <Field label="Was ist zu tun?"><input className="input" required autoFocus value={edit.title} onChange={(e) => setEdit({ ...edit, title: e.target.value, emoji: edit.emoji || guessIcon(e.target.value) })} placeholder="z. B. Bad putzen" /></Field>
             <Field label="Symbol"><IconPicker set="chores" value={edit.emoji} onChange={(v) => setEdit({ ...edit, emoji: v })} /></Field>
@@ -425,13 +424,11 @@ export default function Tasks() {
             </Field>
             <Field label="Notiz"><textarea className="input" rows={2} value={edit.notes} onChange={(e) => setEdit({ ...edit, notes: e.target.value })} /></Field>
             <Alert>{error}</Alert>
-            <div className="flex gap-2">
-              {edit.id && <button type="button" className="btn-danger" onClick={async () => { if (await askDelete('Aufgabe löschen?', `„${edit.title}“ wird endgültig gelöscht.`)) { await del(`/api/chores/${edit.id}`); setEdit(null); load(); } }}><Trash2 className="h-4 w-4" /></button>}
-              <button className="btn-primary flex-1" disabled={busy}>{busy && <Spinner />} Speichern</button>
-            </div>
+            <button className="btn-primary w-full" disabled={busy}>{busy && <Spinner />} Speichern</button>
           </form>
         )}
-      </Modal>
+        </EntryPage>
+      )}
 
       <AssistantButton module="aufgaben" onApplied={load} examples={['Erstelle einen fairen Putzplan für uns', 'Müll rausbringen jeden Dienstag', 'Was ist diese Woche zu tun?']} placeholder="z. B. Fenster putzen nächsten Samstag" />
     </div>

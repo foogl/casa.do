@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Check, ChevronDown, Hash, History, LayoutGrid, Lock, Pencil, PanelLeft, Plus, ShoppingCart, Tag, Trash2, UserPlus, Users, X } from 'lucide-react';
+import { Check, ChevronDown, Hash, History, LayoutGrid, Lock, Pencil, PanelLeft, Plus, ShoppingCart, Tag, UserPlus, Users, X } from 'lucide-react';
 import { useSearchParams } from 'react-router-dom';
 import { useAuth } from '../lib/auth.jsx';
 import { MAIN } from '../lib/nav.js';
@@ -8,7 +8,8 @@ import { del, get, patch, post, put } from '../lib/api.js';
 import { useLive } from '../lib/live.js';
 import { useMembers } from '../lib/members.js';
 import { CATEGORY_ICONS, IconPicker, ItemIcon, guessIcon } from '../lib/icons.jsx';
-import { Alert, Avatar, DetailRow, EditButton, Empty, Field, Modal, PageHeader, Spinner, Switch } from '../components/ui.jsx';
+import { Alert, Avatar, DetailRow, Empty, Field, PageHeader, Spinner, Switch } from '../components/ui.jsx';
+import EntryPage from '../components/EntryPage.jsx';
 import { askDelete } from '../components/Dialog.jsx';
 import { PillMenu, QuickAdd, ViewMenu, groupList, useViewPrefs } from '../components/QuickAdd.jsx';
 import AssistantButton from '../components/Assistant.jsx';
@@ -119,6 +120,15 @@ export default function Shopping() {
     loadLists();
   }
 
+  async function removeItem(it) {
+    if (!(await askDelete('Artikel löschen?', `„${it.name}“ wird von der Liste genommen.`))) return;
+    await del(`/api/shopping/items/${it.id}`); setItemEdit(null); setViewId(null); loadItems(); loadLists();
+  }
+  async function removeList() {
+    if (!(await askDelete(`Liste „${listEdit.name}“ löschen?`, 'Alle Artikel darauf werden mit gelöscht.'))) return;
+    try { await del(`/api/shopping/lists/${listEdit.id}`); setListEdit(null); loadLists(); } catch (err) { setError(err.message); }
+  }
+
   const order = data?.categories || [];
   const member = (id) => members.find((m) => m.id === id);
   const view = items.find((i) => i.id === viewId);
@@ -199,7 +209,7 @@ export default function Shopping() {
             </button>
           ))}
         </div>
-        <div className="btn-group">
+        <div className="btn-row">
           <button onClick={() => setListEdit({ name: '', emoji: 'cart', members: null, nav: false, tile: false })} className="icon-add shrink-0" title="Neue Liste"><Plus className="h-4 w-4" /></button>
           {current && <button onClick={() => setListEdit({ ...current, nav: hasNavList(ui.prefs, current.id), tile: hasTile(ui.prefs, current.id) })} className="icon-btn shrink-0" title="Liste bearbeiten"><Pencil className="h-4 w-4" /></button>}
         </div>
@@ -274,20 +284,20 @@ export default function Shopping() {
         </section>
       )}
 
-      <Modal open={!!view && !itemEdit} onClose={() => setViewId(null)} title={view?.name} actions={<EditButton onClick={() => { setItemEdit({ ...view }); setViewId(null); }} />}>
-        {view && (
-          <div className="divide-y divide-line">
+      {view && !itemEdit && (
+        <EntryPage back="Zur Einkaufsliste" title={view.name} strike={view.checked} onClose={() => setViewId(null)} onEdit={() => setItemEdit({ ...view })} onDelete={() => removeItem(view)}>
+          <div className="rows">
             {view.quantity && <DetailRow icon={Hash}>{view.quantity}</DetailRow>}
             <DetailRow icon={Tag}>{view.category}</DetailRow>
             <PersonRow icon={UserPlus} label="Eingetragen von" person={member(view.addedBy)} id={view.addedBy} at={view.createdAt} />
             {view.checked && <PersonRow icon={Check} label="Abgehakt von" person={member(view.checkedBy)} id={view.checkedBy} at={view.checkedAt} />}
           </div>
-        )}
-      </Modal>
+        </EntryPage>
+      )}
 
-      <Modal open={!!itemEdit} onClose={() => setItemEdit(null)} title="Artikel bearbeiten">
-        {itemEdit && (
-          <form className="space-y-4" onSubmit={async (e) => { e.preventDefault(); await patch(`/api/shopping/items/${itemEdit.id}`, { name: itemEdit.name, quantity: itemEdit.quantity, category: itemEdit.category }); setItemEdit(null); loadItems(); }}>
+      {itemEdit && (
+        <EntryPage editing title="Artikel bearbeiten" onClose={() => setItemEdit(null)} onDelete={() => removeItem(itemEdit)}>
+          <form className="space-y-4" onSubmit={async (e) => { e.preventDefault(); await patch(`/api/shopping/items/${itemEdit.id}`, { name: itemEdit.name, quantity: itemEdit.quantity, category: itemEdit.category }); await loadItems(); setItemEdit(null); }}>
             <Field label="Artikel"><input className="input" value={itemEdit.name} onChange={(e) => setItemEdit({ ...itemEdit, name: e.target.value })} /></Field>
             <Field label="Menge"><input className="input" value={itemEdit.quantity} onChange={(e) => setItemEdit({ ...itemEdit, quantity: e.target.value })} /></Field>
             <Field label="Kategorie">
@@ -295,16 +305,13 @@ export default function Shopping() {
                 {data.categories.map((c) => <option key={c} value={c}>{c}</option>)}
               </select>
             </Field>
-            <div className="flex gap-2">
-              <button type="button" className="btn-danger" onClick={async () => { await del(`/api/shopping/items/${itemEdit.id}`); setItemEdit(null); loadItems(); }}><Trash2 className="h-4 w-4" /></button>
-              <button className="btn-primary flex-1">Speichern</button>
-            </div>
+            <button className="btn-primary w-full">Speichern</button>
           </form>
-        )}
-      </Modal>
+        </EntryPage>
+      )}
 
-      <Modal open={!!listEdit} onClose={() => setListEdit(null)} title={listEdit?.id ? 'Liste bearbeiten' : 'Neue Liste'}>
-        {listEdit && (
+      {listEdit && (
+        <EntryPage editing title={listEdit.id ? 'Liste bearbeiten' : 'Neue Liste'} onClose={() => { setError(''); setListEdit(null); }} onDelete={listEdit.id && removeList}>
           <form className="space-y-4" onSubmit={async (e) => {
             e.preventDefault(); setError('');
             try {
@@ -357,14 +364,11 @@ export default function Shopping() {
                 </button>
               ))}
             </div>
-            <div className="flex gap-2">
-              {listEdit.id && <button type="button" className="btn-danger" onClick={async () => { if (!(await askDelete(`Liste „${listEdit.name}“ löschen?`, 'Alle Artikel darauf werden mit gelöscht.'))) return; try { await del(`/api/shopping/lists/${listEdit.id}`); setListEdit(null); loadLists(); } catch (err) { setError(err.message); } }}><Trash2 className="h-4 w-4" /></button>}
-              <button className="btn-primary flex-1">Speichern</button>
-            </div>
             <Alert>{error}</Alert>
+            <button className="btn-primary w-full">Speichern</button>
           </form>
-        )}
-      </Modal>
+        </EntryPage>
+      )}
 
       <AssistantButton module="einkauf" onApplied={loadItems} examples={['Was brauche ich für Lasagne für 4?', 'Wocheneinkauf für 2 Personen', 'Frühstück fürs Wochenende']} placeholder="z. B. Zutaten für Pfannkuchen" />
     </div>

@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react';
-import { ArrowDown, ArrowUp, Pencil, Plus, Trash2 } from 'lucide-react';
+import { ArrowDown, ArrowUp, Pencil, Plus } from 'lucide-react';
 import { useAuth } from '../lib/auth.jsx';
 import { del, get, post, put, iconUrl } from '../lib/api.js';
 import { Alert, Field, Modal, PageHeader, Spinner, Toggle } from '../components/ui.jsx';
+import EntryPage from '../components/EntryPage.jsx';
 import { askDelete } from '../components/Dialog.jsx';
 import { SystemTile } from './Home.jsx';
 import CatalogPicker from '../components/CatalogPicker.jsx';
@@ -86,7 +87,7 @@ export default function Systems() {
                 </div>
                 <div className="truncate text-xs text-muted"><a href={s.url} target="_blank" rel="noopener" className="hover:underline">{s.subdomain}.{domain?.base}</a> → {s.targetUrl}</div>
               </div>
-              <button className="rounded-full p-2 hover:bg-sunken" onClick={() => { setError(''); setEdit({ ...s }); }} aria-label="Bearbeiten"><Pencil className="h-4 w-4" /></button>
+              <button className="icon-btn" onClick={() => { setError(''); setEdit({ ...s }); }} aria-label="Bearbeiten"><Pencil className="h-[18px] w-[18px]" /></button>
             </div>
           );
         })}
@@ -97,8 +98,9 @@ export default function Systems() {
         {catalog && <CatalogPicker baseDomain={domain?.base} onPick={(sys) => { setCatalog(false); setEdit(sys); }} onCustom={() => { setCatalog(false); setEdit({ ...EMPTY }); }} />}
       </Modal>
 
-      <Modal open={!!edit} onClose={() => setEdit(null)} title={edit?.id ? `${edit.name} bearbeiten` : 'System hinzufügen'}>
-        {edit && (
+      {edit && (
+        <EntryPage editing title={edit.id ? `${edit.name} bearbeiten` : 'System hinzufügen'} onClose={() => setEdit(null)}
+          onDelete={edit.id && (async () => { if (await askDelete(`${edit.name} entfernen?`, undefined, 'Entfernen')) { await del(`/api/systems/${edit.id}`); setEdit(null); load(); } })}>
           <form onSubmit={save} className="space-y-4">
             <div className="grid grid-cols-[1fr_auto] items-end gap-3">
               <Field label="Name"><input className="input" required value={edit.name} onChange={(e) => setEdit({ ...edit, name: e.target.value })} /></Field>
@@ -124,15 +126,10 @@ export default function Systems() {
             <Toggle checked={edit.showTile} onChange={(v) => setEdit({ ...edit, showTile: v })} label="Als Kachel auf der Startseite" />
             {edit.targetUrl.startsWith('https') && <Toggle checked={edit.tlsInsecure} onChange={(v) => setEdit({ ...edit, tlsInsecure: v })} label="Selbst signiertes Zertifikat erlauben" hint="Für Proxmox, TrueNAS & Co. im Heimnetz meist nötig" />}
             <Alert>{error}</Alert>
-            <div className="flex gap-2 pt-2">
-              {edit.id && (
-                <button type="button" className="btn-danger" onClick={async () => { if (await askDelete(`${edit.name} entfernen?`, undefined, 'Entfernen')) { await del(`/api/systems/${edit.id}`); setEdit(null); load(); } }}><Trash2 className="h-4 w-4" /></button>
-              )}
-              <button className="btn-primary flex-1" disabled={busy}>{busy && <Spinner />} Speichern</button>
-            </div>
+            <button className="btn-primary w-full" disabled={busy}>{busy && <Spinner />} Speichern</button>
           </form>
-        )}
-      </Modal>
+        </EntryPage>
+      )}
     </div>
   );
 }

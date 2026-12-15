@@ -112,7 +112,7 @@ export default function Appointments() {
   return (
     <div className="mx-auto max-w-2xl">
       <PageHeader title="Termine" subtitle="Arzt, Schule, Handwerker & Co." action={
-        <div className="btn-group">
+        <div className="btn-row">
           <FilterButton open={showFilter} onClick={() => setShowFilter(!showFilter)} active={cat !== 'all' || termFilter.calendars.some((c) => filter.hidden.has(c.key))} />
           <ViewMenu prefs={prefs} setPrefs={setPrefs} sorts={[['date', 'Datum'], ['title', 'Name']]} groups={[['day', 'Tag'], ['category', 'Art']]} />
         </div>

@@ -61,6 +61,9 @@ function SearchBox({ autoFocus, onDone }) {
   const [busy, setBusy] = useState(false);
   const [open, setOpen] = useState(false);
   const ref = useRef(null);
+  const input = useRef(null);
+  const done = useRef(onDone);
+  done.current = onDone;
   useEffect(() => {
     if (q.trim().length < 2) { setRes(null); return undefined; }
     setBusy(true);
@@ -68,7 +71,7 @@ function SearchBox({ autoFocus, onDone }) {
     return () => clearTimeout(t);
   }, [q]);
   useEffect(() => {
-    const close = (e) => { if (!ref.current?.contains(e.target)) setOpen(false); };
+    const close = (e) => { if (ref.current?.contains(e.target)) return; setOpen(false); if (!input.current?.value) done.current?.(); };
     document.addEventListener('pointerdown', close);
     return () => document.removeEventListener('pointerdown', close);
   }, []);
@@ -79,9 +82,13 @@ function SearchBox({ autoFocus, onDone }) {
   return (
     <div ref={ref} className="relative w-full">
       <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" />
-      <input autoFocus={autoFocus} value={q} onChange={(e) => { setQ(e.target.value); setOpen(true); }} onFocus={() => setOpen(true)}
+      <input ref={input} autoFocus={autoFocus} value={q} onChange={(e) => { setQ(e.target.value); setOpen(true); }} onFocus={() => setOpen(true)}
         onKeyDown={(e) => { if (e.key === 'Enter' && res?.[0]) go(res[0]); if (e.key === 'Escape') { setOpen(false); onDone?.(); } }}
-        placeholder="Suchen …" className="h-10 w-full rounded-full border border-line bg-surface-2 pl-10 pr-4 text-sm outline-none transition placeholder:text-muted focus:border-accent focus:ring-4 focus:ring-accent-soft" />
+        placeholder="Suchen …" className="h-10 w-full rounded-full bg-ink/[.05] pl-10 pr-10 text-sm outline-none transition-colors placeholder:text-muted focus:bg-ink/[.08]" />
+      {(onDone || q) && (
+        <button type="button" onClick={() => { setQ(''); setOpen(false); if (onDone) onDone(); else input.current?.focus(); }} aria-label={onDone ? 'Suche schließen' : 'Suche leeren'}
+          className="absolute inset-y-0 right-0 grid w-10 place-items-center text-muted transition hover:text-ink"><X className="h-4 w-4" /></button>
+      )}
       {open && q.trim().length >= 2 && (
         <div className="absolute inset-x-0 top-12 z-50 max-h-[60vh] overflow-y-auto rounded-xl border border-line bg-surface p-1.5 shadow-xl">
           {busy && !res && <div className="p-3"><Spinner className="h-4 w-4 text-muted" /></div>}
@@ -164,20 +171,18 @@ export default function Layout() {
               <Link to="/" className="flex min-w-0 items-center gap-2.5 lg:w-[236px]">
                 <img src="/app-logo.svg" alt="casadu" className="h-8 w-8 shrink-0" />
                 <span className="hidden font-semibold lg:inline">casadu</span>
-                <span className="truncate font-semibold lg:hidden">{current?.to === '/' ? 'casadu' : current?.label || 'casadu'}</span>
+                <span className={`truncate font-semibold lg:hidden ${mobileSearch ? 'max-md:hidden' : ''}`}>{current?.to === '/' ? 'casadu' : current?.label || 'casadu'}</span>
               </Link>
               <div className="mx-auto hidden w-full max-w-md md:block"><SearchBox /></div>
-              <div className="ml-auto flex items-center gap-1.5 sm:gap-3">
-                <button className="icon-btn md:hidden" onClick={() => setMobileSearch(true)} aria-label="Suchen"><Search className="h-4 w-4" /></button>
+              {/* Handy: Suche bleibt in der Leiste und klappt vom Knopf aus nach links auf */}
+              <div className="flex flex-1 items-center justify-end gap-1.5 sm:gap-3 md:flex-none">
+                <div className={`h-10 transition-[width] duration-200 ease-out md:hidden ${mobileSearch ? 'w-full' : 'w-10'}`}>
+                  {mobileSearch ? <SearchBox autoFocus onDone={() => setMobileSearch(false)} />
+                    : <button className="icon-btn" onClick={() => setMobileSearch(true)} aria-label="Suchen"><Search className="h-[18px] w-[18px]" /></button>}
+                </div>
                 <AccountMenu />
               </div>
             </div>
-            {mobileSearch && (
-              <div className="flex items-center gap-2 border-t border-line px-4 py-2 md:hidden">
-                <SearchBox autoFocus onDone={() => setMobileSearch(false)} />
-                <button className="icon-btn" onClick={() => setMobileSearch(false)} aria-label="Schließen"><X className="h-4 w-4" /></button>
-              </div>
-            )}
           </header>
 
           <div className="flex flex-1 lg:min-h-0">
@@ -189,11 +194,15 @@ export default function Layout() {
               {extra.map((n) => <NavItem key={n.to} {...n} active={isActive(n)} />)}
             </aside>
 
+            <div className="relative flex min-w-0 flex-1">
             <main ref={mainRef} className="min-w-0 flex-1 px-4 lg:overflow-y-auto pb-28 pt-5 sm:px-6 lg:px-8 lg:pb-10 lg:pt-7">
               <InstallBanner />
               <AppUpdateBanner />
               <Outlet />
             </main>
+            {/* Hier öffnen sich einzelne Einträge als volle Seite (EntryPage) */}
+            <div id="entry-slot" />
+            </div>
           </div>
         </div>
 

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { AlertCircle, ArrowDown, ArrowUp, Check, Copy, Loader2, Pencil, X } from 'lucide-react';
+import { AlertCircle, ArrowDown, ArrowUp, Check, Copy, Loader2, X } from 'lucide-react';
 
 export function Spinner({ className = 'h-5 w-5' }) {
   return <Loader2 className={`animate-spin ${className}`} />;
@@ -53,7 +53,7 @@ export function CopyButton({ text, label = 'Kopieren' }) {
   );
 }
 
-export function Modal({ open, onClose, title, actions, children }) {
+export function Modal({ open, onClose, title, children }) {
   useEffect(() => {
     if (!open) return undefined;
     const onKey = (e) => e.key === 'Escape' && onClose?.();
@@ -64,12 +64,9 @@ export function Modal({ open, onClose, title, actions, children }) {
   return (
     <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/55 backdrop-blur-[2px] sm:items-center" onClick={onClose}>
       <div className="card max-h-[92vh] w-full max-w-lg overflow-y-auto rounded-b-none p-5 shadow-2xl sm:rounded-2xl sm:p-6" onClick={(e) => e.stopPropagation()}>
-        <div className="mb-4 flex items-center justify-between">
+        <div className="mb-4 flex items-center justify-between gap-3">
           <h2 className="min-w-0 truncate text-lg font-semibold">{title}</h2>
-          <div className="btn-group">
-            {actions}
-            <button className="icon-btn" onClick={onClose} aria-label="Schließen"><X className="h-4 w-4" /></button>
-          </div>
+          <button type="button" className="icon-btn" onClick={onClose} aria-label="Schließen"><X className="h-[18px] w-[18px]" /></button>
         </div>
         {children}
       </div>
@@ -105,7 +102,7 @@ export function PageHeader({ title, subtitle, action }) {
         <h1 className="text-xl font-semibold tracking-tight sm:text-2xl">{title}</h1>
         <p className="mt-0.5 truncate text-sm text-muted">Start <span className="mx-1">·</span> {subtitle || title}</p>
       </div>
-      {action && <div className="btn-group">{action}</div>}
+      {action && <div className="btn-row">{action}</div>}
     </div>
   );
 }
@@ -175,11 +172,6 @@ export function Chips({ value, onChange, options }) {
       {options.map(([k, l]) => <button key={k} type="button" onClick={() => onChange(k)} className={`pill ${value === k ? 'pill-on' : ''}`}>{l}</button>)}
     </div>
   );
-}
-
-/** Stift oben neben dem X: von der Leseansicht in den Bearbeiten-Modus */
-export function EditButton({ onClick }) {
-  return <button type="button" className="icon-btn" onClick={onClick} title="Bearbeiten" aria-label="Bearbeiten"><Pencil className="h-4 w-4" /></button>;
 }
 
 /** Eine Zeile in einer Leseansicht: Symbol links, Inhalt rechts */

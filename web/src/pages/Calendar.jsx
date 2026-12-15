@@ -5,7 +5,7 @@ import { get } from '../lib/api.js';
 import { useLive } from '../lib/live.js';
 import { useOpenLink } from '../lib/openLink.js';
 import { PageHeader } from '../components/ui.jsx';
-import EventModal, { fromEvent, newEventFor } from '../components/EventModal.jsx';
+import EventModal, { EventView, fromEvent, newEventFor } from '../components/EventModal.jsx';
 import CalendarConnect from '../components/CalendarConnect.jsx';
 import AssistantButton from '../components/Assistant.jsx';
 import { CalendarChips, FilterButton, useCalendarFilter } from '../components/CalendarFilter.jsx';
@@ -90,7 +90,7 @@ export default function Calendar() {
         title="Kalender"
         subtitle="Termine, Handy-Kalender & Aufgaben"
         action={(
-          <div className="btn-group">
+          <div className="btn-row">
             <FilterButton open={showFilter} onClick={() => setShowFilter(!showFilter)} active={filter.hidden.size > 0} />
             <button className="btn-ghost" onClick={() => setConnect(true)}><Link2 className="h-4 w-4" /> <span className="hidden sm:inline">Handy-Kalender</span></button>
             <button className="btn-add" onClick={() => setEdit(newEventFor(selected))}><Plus className="h-4 w-4" /> <span className="hidden sm:inline">Termin</span></button>
@@ -103,11 +103,11 @@ export default function Calendar() {
       <div className="grid gap-4 lg:grid-cols-[1fr_340px]">
         <div className="card p-3 sm:p-4">
           <div className="mb-3 flex items-center justify-between">
-            <button className="rounded-full p-2 hover:bg-sunken" onClick={() => setMonth(new Date(month.getFullYear(), month.getMonth() - 1, 1))}><ChevronLeft className="h-5 w-5" /></button>
+            <button className="icon-btn" onClick={() => setMonth(new Date(month.getFullYear(), month.getMonth() - 1, 1))}><ChevronLeft className="h-[18px] w-[18px]" /></button>
             <button className="text-lg font-semibold" onClick={() => { const d = new Date(); setMonth(new Date(d.getFullYear(), d.getMonth(), 1)); setSelected(dayStart(d)); }}>
               {month.toLocaleDateString('de-DE', { month: 'long', year: 'numeric' })}
             </button>
-            <button className="rounded-full p-2 hover:bg-sunken" onClick={() => setMonth(new Date(month.getFullYear(), month.getMonth() + 1, 1))}><ChevronRight className="h-5 w-5" /></button>
+            <button className="icon-btn" onClick={() => setMonth(new Date(month.getFullYear(), month.getMonth() + 1, 1))}><ChevronRight className="h-[18px] w-[18px]" /></button>
           </div>
           <div className="grid grid-cols-7 text-center text-xs font-medium text-muted">{WEEKDAYS.map((w) => <div key={w} className="py-1">{w}</div>)}</div>
           <div className="grid grid-cols-7 gap-1">
@@ -150,16 +150,5 @@ export default function Calendar() {
 /** Termin aus einem verbundenen Kalender (nur ansehen) */
 export function ExternalEventDetail({ detail, onClose }) {
   if (!detail) return null;
-  return (
-        <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/50 sm:items-center" onClick={onClose}>
-          <div className="card w-full max-w-md rounded-b-none p-6 sm:rounded-3xl" onClick={(e) => e.stopPropagation()}>
-            <div className="mb-1 flex items-center gap-2 text-xs text-muted"><span className="h-3 w-3 rounded-full" style={{ background: detail.color }} />{detail.sourceName}</div>
-            <h2 className="text-lg font-semibold">{detail.title}</h2>
-            <p className="mt-1 text-sm text-muted">{new Date(detail.start).toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'long' })} · {timeLabel(detail)}</p>
-            {detail.location && <p className="mt-2 flex items-center gap-1 text-sm"><MapPin className="h-4 w-4" />{detail.location}</p>}
-            {detail.description && <p className="mt-3 whitespace-pre-wrap text-sm text-muted">{detail.description}</p>}
-            <p className="mt-4 text-xs text-muted">Aus einem verbundenen Kalender – ändern im Kalender des Handys.</p>
-          </div>
-        </div>
-  );
+  return <EventView ev={detail} external onClose={onClose} />;
 }

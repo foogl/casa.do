@@ -1,11 +1,13 @@
 // Essensplan: eine Kachel je Tag (Dashboard und Seite „Essensplan“), Dialoge zum Planen und Einkaufen
 import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { CalendarDays, Check, ChefHat, Clock, CookingPot, Minus, Plus, ShoppingCart, StickyNote, Trash2, Users, X } from 'lucide-react';
+import { CalendarDays, Check, ChefHat, Clock, CookingPot, Minus, Plus, ShoppingCart, StickyNote, Users, X } from 'lucide-react';
 import { del, get, post, put } from '../lib/api.js';
 import { useLive } from '../lib/live.js';
 import { matchRecipe, scale } from '../lib/recipes.js';
-import { Alert, Chips, DetailRow, EditButton, Field, Modal, Spinner } from './ui.jsx';
+import EntryPage from './EntryPage.jsx';
+import { askDelete } from './Dialog.jsx';
+import { Alert, Chips, DetailRow, Field, Modal, Spinner } from './ui.jsx';
 
 const ymd = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 export const todayYmd = () => ymd(new Date());
@@ -22,7 +24,7 @@ function dayName(day) {
 }
 
 /** Gericht eintragen oder ändern: Rezept auswählen oder freien Text eingeben */
-export function MealForm({ initial, recipes, onSaved, onCancel }) {
+export function MealForm({ initial, recipes, onSaved }) {
   const [m, setM] = useState({ kind: 'dinner', recipeId: null, title: '', servings: null, note: '', ...initial });
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
@@ -82,10 +84,7 @@ export function MealForm({ initial, recipes, onSaved, onCancel }) {
       <Chips value={m.kind} onChange={(kind) => setM({ ...m, kind })} options={KINDS} />
       <Field label="Notiz (optional)"><input className="input" maxLength={500} value={m.note} onChange={(e) => setM({ ...m, note: e.target.value })} /></Field>
       <Alert>{error}</Alert>
-      <div className="flex gap-2">
-        <button type="button" className="btn-ghost" onClick={onCancel}>Abbrechen</button>
-        <button className="btn-primary flex-1" disabled={busy || !m.title.trim()}>{busy && <Spinner />} Speichern</button>
-      </div>
+      <button className="btn-primary w-full" disabled={busy || !m.title.trim()}>{busy && <Spinner />} Speichern</button>
     </form>
   );
 }
@@ -151,20 +150,19 @@ export function MealShoppingModal({ meals, recipes, onClose, onDone }) {
   );
 }
 
-function MealDetail({ m, onShop, onDelete }) {
+function MealDetail({ m, onShop }) {
   return (
     <div>
-      <div className="rows mb-4">
+      <div className="rows">
         <DetailRow icon={CalendarDays}>{fmt(m.day, { weekday: 'long', day: 'numeric', month: 'long' })} · {kindLabel(m.kind)}</DetailRow>
         {m.recipeId && m.servings && <DetailRow icon={Users}>{m.servings} {m.servings === 1 ? 'Person' : 'Personen'}</DetailRow>}
         {m.minutes && <DetailRow icon={Clock}>{m.minutes} Minuten</DetailRow>}
         {m.note && <DetailRow icon={StickyNote}><span className="whitespace-pre-wrap">{m.note}</span></DetailRow>}
         {m.shopped && <DetailRow icon={ShoppingCart}>Zutaten wurden auf die Einkaufsliste gesetzt</DetailRow>}
       </div>
-      <div className="flex flex-col gap-2">
+      <div className={m.recipeId ? 'flex flex-col gap-2 pb-2.5 pt-3' : 'hidden'}>
         {m.recipeId && <Link to={`/rezepte/${m.recipeId}`} className="btn-primary w-full"><ChefHat className="h-4 w-4" /> Rezept öffnen</Link>}
         {m.recipeId && <button type="button" className="btn-ghost w-full" onClick={onShop}><ShoppingCart className="h-4 w-4" /> {m.shopped ? 'Nochmal auf die Einkaufsliste' : 'Zutaten auf die Einkaufsliste'}</button>}
-        <button type="button" className="btn-remove w-full" onClick={onDelete}><Trash2 className="h-4 w-4" /> Aus dem Plan nehmen</button>
       </div>
     </div>
   );
@@ -229,6 +227,10 @@ export function MealWeek({ start, compact = false, openId, onOpened }) {
   const toShop = meals.filter((m) => m.recipeId && !m.shopped && m.day >= todayYmd());
   const close = () => setDialog(null);
   const saved = () => { close(); load(); };
+  const remove = async (m) => {
+    if (!(await askDelete('Aus dem Essensplan nehmen?', `„${m.title}“ am ${fmt(m.day, { weekday: 'long', day: 'numeric', month: 'long' })}.`, 'Entfernen'))) return;
+    try { await del(`/api/meals/${m.id}`); saved(); } catch (e) { setError(e.message); close(); }
+  };
   const days = Array.from({ length: 7 }, (_, i) => addDays(start, i));
 
   return (
@@ -244,15 +246,16 @@ export function MealWeek({ start, compact = false, openId, onOpened }) {
       )}
       {msg && <div className="mt-3"><Alert tone="success">{msg}</Alert></div>}
 
-      <Modal open={dialog?.type === 'view'} onClose={close} title={dialog?.meal?.title} actions={<EditButton onClick={() => setDialog({ type: 'form', meal: dialog.meal })} />}>
-        {dialog?.type === 'view' && (
-          <MealDetail m={dialog.meal} onShop={() => setDialog({ type: 'shop', meals: [dialog.meal] })}
-            onDelete={async () => { try { await del(`/api/meals/${dialog.meal.id}`); saved(); } catch (e) { setError(e.message); close(); } }} />
-        )}
-      </Modal>
-      <Modal open={dialog?.type === 'form'} onClose={close} title={dialog?.meal?.id ? 'Gericht ändern' : dialog?.meal ? `${dayName(dialog.meal.day)} planen` : ''}>
-        {dialog?.type === 'form' && <MealForm initial={dialog.meal} recipes={recipes} onCancel={close} onSaved={saved} />}
-      </Modal>
+      {dialog?.type === 'view' && (
+        <EntryPage title={dialog.meal.title} back="Zum Essensplan" onClose={close} onEdit={() => setDialog({ type: 'form', meal: dialog.meal })} onDelete={() => remove(dialog.meal)}>
+          <MealDetail m={dialog.meal} onShop={() => setDialog({ type: 'shop', meals: [dialog.meal] })} />
+        </EntryPage>
+      )}
+      {dialog?.type === 'form' && (
+        <EntryPage editing title={dialog.meal.id ? 'Gericht ändern' : `${dayName(dialog.meal.day)} planen`} onClose={() => (dialog.meal.id ? setDialog({ type: 'view', meal: dialog.meal }) : close())} onDelete={dialog.meal.id && (() => remove(dialog.meal))}>
+          <MealForm initial={dialog.meal} recipes={recipes} onSaved={(m) => { if (dialog.meal.id) { setDialog({ type: 'view', meal: m }); load(); } else saved(); }} />
+        </EntryPage>
+      )}
       {dialog?.type === 'shop' && <MealShoppingModal meals={dialog.meals} recipes={recipes} onClose={close} onDone={(t) => { saved(); setMsg(t); }} />}
     </div>
   );

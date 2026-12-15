@@ -1,8 +1,9 @@
 import { useState } from 'react';
-import { CalendarDays, Clock, MapPin, StickyNote, Trash2, Users } from 'lucide-react';
+import { CalendarDays, Clock, Info, MapPin, StickyNote, Users } from 'lucide-react';
 import { del, post, put } from '../lib/api.js';
 import { useMembers } from '../lib/members.js';
-import { Alert, Avatar, DetailRow, EditButton, Field, Modal, Spinner, Toggle } from './ui.jsx';
+import { Alert, Avatar, DetailRow, Field, Spinner, Toggle } from './ui.jsx';
+import EntryPage from './EntryPage.jsx';
 import { askDelete } from './Dialog.jsx';
 
 export const EVENT_CATEGORIES = [
@@ -32,6 +33,7 @@ export function fromEvent(e) {
 export default function EventModal({ event, onClose, onSaved }) {
   const members = useMembers();
   const [ev, setEv] = useState(event);
+  const [saved, setSaved] = useState(event); // Stand ohne ungespeicherte Änderungen
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   // bestehender Termin: erst ansehen, Bearbeiten über den Stift
@@ -49,14 +51,18 @@ export default function EventModal({ event, onClose, onSaved }) {
       const body = { title: ev.title, description: ev.description || '', location: ev.location || '', category: ev.category, start, end: end.toISOString(), allDay: ev.allDay, participants: ev.participants || [] };
       if (ev.id) await put(`/api/events/${ev.id}`, body); else await post('/api/events', body);
       onSaved?.();
-      onClose();
+      if (!ev.id) { onClose(); return; }
+      const next = fromEvent({ ...ev, ...body, color: ev.category === saved.category ? ev.color : undefined });
+      setEv(next); setSaved(next); setEditing(false);
     } catch (err) { setError(err.message); } finally { setBusy(false); }
   }
 
-  if (!editing) return <EventView ev={ev} members={members} onClose={onClose} onEdit={() => setEditing(true)} />;
+  const remove = async () => { if (await askDelete('Termin löschen?', `„${saved.title}“ wird endgültig gelöscht.`)) { await del(`/api/events/${ev.id}`); onSaved?.(); onClose(); } };
+  if (!editing) return <EventView ev={ev} members={members} onClose={onClose} onEdit={() => { setError(''); setEditing(true); }} onDelete={remove} />;
 
   return (
-    <Modal open onClose={onClose} title={ev.id ? 'Termin bearbeiten' : 'Neuer Termin'}>
+    <EntryPage editing title={ev.id ? 'Termin bearbeiten' : 'Neuer Termin'} onDelete={ev.id && remove}
+      onClose={() => { if (ev.id) { setEv(saved); setEditing(false); } else onClose(); }}>
       <form onSubmit={save} className="space-y-4">
         <Field label="Titel"><input className="input" required autoFocus value={ev.title} onChange={(e) => setEv({ ...ev, title: e.target.value })} placeholder="z. B. Zahnarzt Lena" /></Field>
         <div className="flex flex-wrap gap-1.5">
@@ -84,20 +90,17 @@ export default function EventModal({ event, onClose, onSaved }) {
         </Field>
         <Field label="Notiz"><textarea className="input" rows={2} value={ev.description || ''} onChange={(e) => setEv({ ...ev, description: e.target.value })} /></Field>
         <Alert>{error}</Alert>
-        <div className="flex gap-2">
-          {ev.id && <button type="button" className="btn-danger" onClick={async () => { if (await askDelete('Termin löschen?', `„${ev.title}“ wird endgültig gelöscht.`)) { await del(`/api/events/${ev.id}`); onSaved?.(); onClose(); } }}><Trash2 className="h-4 w-4" /></button>}
-          <button className="btn-primary flex-1" disabled={busy}>{busy && <Spinner />} Speichern</button>
-        </div>
+        <button className="btn-primary w-full" disabled={busy}>{busy && <Spinner />} Speichern</button>
       </form>
-    </Modal>
+    </EntryPage>
   );
 }
 
 const fmtDay = (d) => new Date(d).toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
 const fmtTime = (d) => new Date(d).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' });
 
-/** Leseansicht eines Termins */
-function EventView({ ev, members, onClose, onEdit }) {
+/** Leseansicht eines Termins; ohne onEdit/onDelete nur ansehen (verbundene Kalender) */
+export function EventView({ ev, members = [], onClose, onEdit, onDelete, external = false }) {
   const cat = EVENT_CATEGORIES.find((c) => c[0] === ev.category) || EVENT_CATEGORIES[0];
   const color = ev.color || cat[2];
   const start = new Date(ev.start);
@@ -106,26 +109,24 @@ function EventView({ ev, members, onClose, onEdit }) {
   const multi = lastDay.toDateString() !== start.toDateString();
   const people = (ev.participants || []).map((id) => members.find((m) => m.id === id)).filter(Boolean);
   return (
-    <Modal open onClose={onClose} title="Termin" actions={<EditButton onClick={onEdit} />}>
-      <div className="mb-3 flex items-start gap-3">
-        <span className="mt-1.5 h-3.5 w-3.5 shrink-0 rounded-full" style={{ background: color }} />
-        <div className="min-w-0">
-          <h3 className="break-words text-xl font-semibold leading-snug">{ev.title}</h3>
-          <div className="mt-1 flex flex-wrap gap-1.5 text-xs">
-            <span className="chip" style={{ background: `${cat[2]}22`, color: cat[2] }}>{cat[1]}</span>
-            {ev.sourceName && <span className="chip bg-sunken text-muted">{ev.sourceName}</span>}
-          </div>
+    <EntryPage back="Zurück" title={ev.title} onClose={onClose} onEdit={onEdit} onDelete={onDelete}
+      icon={<span className="mt-2.5 h-3.5 w-3.5 shrink-0 rounded-full sm:mt-3" style={{ background: color }} />}
+      below={(
+        <div className="mt-2 flex flex-wrap gap-2">
+          {!external && <span className="chip" style={{ background: `${cat[2]}22`, color: cat[2] }}>{cat[1]}</span>}
+          {ev.sourceName && <span className="chip bg-sunken text-muted">{ev.sourceName}</span>}
         </div>
-      </div>
-      <div className="rows border-t border-line">
+      )}>
+      <div className="rows">
         <DetailRow icon={CalendarDays}>{multi ? `${fmtDay(start)} – ${fmtDay(lastDay)}` : fmtDay(start)}</DetailRow>
         <DetailRow icon={Clock}>{ev.allDay ? 'ganztägig' : `${fmtTime(start)} – ${fmtTime(end)} Uhr`}</DetailRow>
         <DetailRow icon={MapPin}>{ev.location}</DetailRow>
         <DetailRow icon={Users}>{people.length > 0 && (
           <div className="flex flex-wrap gap-2">{people.map((m) => <span key={m.id} className="flex items-center gap-1.5"><Avatar name={m.name} color={m.color} photo={m.photo} size="h-6 w-6 text-[10px]" />{m.name}</span>)}</div>
         )}</DetailRow>
-        <DetailRow icon={StickyNote}>{ev.description && <p className="whitespace-pre-wrap text-muted">{ev.description}</p>}</DetailRow>
+        <DetailRow icon={StickyNote}>{ev.description && <p className="whitespace-pre-wrap">{ev.description}</p>}</DetailRow>
+        <DetailRow icon={Info}>{external && <span className="text-muted">Aus einem verbundenen Kalender. Ändern kannst du ihn im Kalender des Handys.</span>}</DetailRow>
       </div>
-    </Modal>
+    </EntryPage>
   );
 }

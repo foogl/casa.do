@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useState } from 'react';
-import { AlertTriangle, CalendarDays, Check, ListChecks, ListPlus, RefreshCw, StickyNote, Trash2, Undo2 } from 'lucide-react';
+import { AlertTriangle, CalendarDays, Check, ListChecks, ListPlus, RefreshCw, StickyNote, Undo2 } from 'lucide-react';
 import { del, get, post, put } from '../lib/api.js';
 import { useLive } from '../lib/live.js';
 import { todayStr } from '../lib/members.js';
-import { Alert, DetailRow, EditButton, Empty, Field, Modal, Spinner } from './ui.jsx';
+import { Alert, DetailRow, Empty, Field, Spinner } from './ui.jsx';
+import EntryPage from './EntryPage.jsx';
 import { askDelete, askText, showAlert } from './Dialog.jsx';
 import { PillMenu, QuickAdd } from './QuickAdd.jsx';
 
@@ -78,7 +79,8 @@ export default function TodoList({ onCount, openId, onOpened }) {
     setBusy(true); setError('');
     try {
       await put(`/api/todos/${edit.id}`, { title: edit.title, notes: edit.notes, dueDate: edit.dueDate || null });
-      setEdit(null); load();
+      const { orig, ...rest } = edit;
+      setEdit({ ...rest, view: true }); load();
     } catch (err) { setError(err.message); } finally { setBusy(false); }
   }
 
@@ -165,20 +167,18 @@ export default function TodoList({ onCount, openId, onOpened }) {
         </section>
       )}
 
-      <Modal open={!!edit} onClose={() => setEdit(null)} title={edit?.view ? 'To-do' : 'To-do bearbeiten'}
-        actions={edit?.view && <EditButton onClick={() => setEdit({ ...edit, view: false })} />}>
-        {edit?.view && (
-          <>
-            <h3 className={`mb-3 break-words text-xl font-semibold leading-snug ${edit.done ? 'text-muted line-through' : ''}`}>{edit.title}</h3>
-            <div className="rows border-t border-line">
+      {edit && (
+        <EntryPage back="Alle To-dos" editing={!edit.view} title={edit.view ? edit.title : 'To-do bearbeiten'} strike={edit.view && edit.done}
+          onClose={() => setEdit(edit.view ? null : edit.orig)} onEdit={() => { setError(''); setEdit({ ...edit, view: false, orig: edit }); }}
+          onDelete={async () => { if (await askDelete('To-do löschen?', `„${edit.title}“ wird endgültig gelöscht.`)) { await del(`/api/todos/${edit.id}`); setEdit(null); load(); } }}>
+        {edit.view ? (
+            <div className="rows">
               <DetailRow icon={CalendarDays}>{edit.dueDate ? new Date(`${edit.dueDate}T12:00`).toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'long' }) : 'Ohne Fälligkeit'}</DetailRow>
               {edit.done && <DetailRow icon={Check}>Erledigt{edit.doneAt ? ` am ${new Date(edit.doneAt).toLocaleDateString('de-DE', { day: 'numeric', month: 'long' })}` : ''}</DetailRow>}
               <DetailRow icon={ListChecks}>{listById.get(edit.listId)?.name}{listById.get(edit.listId)?.google && <span className="ml-2 inline-flex items-center gap-1 text-xs text-muted"><GoogleDot /> Google Tasks</span>}</DetailRow>
-              <DetailRow icon={StickyNote}>{edit.notes && <p className="whitespace-pre-wrap text-muted">{edit.notes}</p>}</DetailRow>
+              <DetailRow icon={StickyNote}>{edit.notes && <p className="whitespace-pre-wrap">{edit.notes}</p>}</DetailRow>
             </div>
-          </>
-        )}
-        {edit && !edit.view && (
+        ) : (
           <form onSubmit={save} className="space-y-4">
             <Field label="Titel"><input className="input" required maxLength={300} value={edit.title} onChange={(e) => setEdit({ ...edit, title: e.target.value })} /></Field>
             <Field label="Fällig">
@@ -187,16 +187,14 @@ export default function TodoList({ onCount, openId, onOpened }) {
                 <input className="input" type="date" value={edit.dueDate || ''} onChange={(e) => setEdit({ ...edit, dueDate: e.target.value || null })} />
               </div>
             </Field>
-            <Field label="Notiz"><textarea className="input min-h-[90px]" maxLength={4000} value={edit.notes} onChange={(e) => setEdit({ ...edit, notes: e.target.value })} /></Field>
+            <Field label="Notiz"><textarea className="input" maxLength={4000} value={edit.notes} onChange={(e) => setEdit({ ...edit, notes: e.target.value })} /></Field>
             {listById.get(edit.listId)?.google && <p className="flex items-center gap-1.5 text-xs text-muted"><GoogleDot /> Wird mit Google Tasks abgeglichen.</p>}
             <Alert>{error}</Alert>
-            <div className="flex gap-2">
-              <button className="btn-primary flex-1" disabled={busy}>Speichern</button>
-              <button type="button" className="btn-ghost text-danger" onClick={async () => { if (await askDelete('To-do löschen?', `„${edit.title}“ wird endgültig gelöscht.`)) { await del(`/api/todos/${edit.id}`); setEdit(null); load(); } }}><Trash2 className="h-4 w-4" /></button>
-            </div>
+            <button className="btn-primary w-full" disabled={busy}>{busy && <Spinner />} Speichern</button>
           </form>
         )}
-      </Modal>
+        </EntryPage>
+      )}
     </>
   );
 }

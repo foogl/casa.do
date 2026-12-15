@@ -80,7 +80,7 @@ body {
 }
 
 @utility input {
-  @apply w-full rounded-[22px] border border-line bg-surface-2 px-4 py-2.5 text-[15px] text-ink outline-none transition placeholder:text-muted focus:border-accent focus:ring-4 focus:ring-accent-soft;
+  @apply w-full rounded-[22px] bg-ink/[.05] px-4 py-2.5 text-[15px] text-ink outline-none transition-colors placeholder:text-muted focus:bg-ink/[.08];
 }
 
 @utility label {
@@ -89,7 +89,7 @@ body {
 
 @utility btn {
   @apply inline-flex items-center justify-center gap-2 px-4 py-2.5 text-sm font-semibold transition active:scale-[.98] disabled:pointer-events-none disabled:opacity-50;
-  border-radius: var(--rl, 20px) var(--rr, 20px) var(--rr, 20px) var(--rl, 20px);
+  border-radius: 20px;
 }
 
 @utility btn-primary {
@@ -106,7 +106,7 @@ body {
 
 @utility icon-btn {
   @apply grid h-10 w-10 shrink-0 place-items-center bg-ink/[.07] text-ink/75 transition hover:bg-ink/[.11] hover:text-ink active:scale-95;
-  border-radius: var(--rl, 20px) var(--rr, 20px) var(--rr, 20px) var(--rl, 20px);
+  border-radius: 20px;
 }
 
 /* Leichte Farbknöpfe: Hinzufügen (grün) und Entfernen (rot) – zarter Farbton statt Vollfarbe */
@@ -120,20 +120,17 @@ body {
 
 @utility icon-add {
   @apply grid h-10 w-10 shrink-0 place-items-center bg-success/15 text-success transition hover:bg-success/20 active:scale-95;
-  border-radius: var(--rl, 20px) var(--rr, 20px) var(--rr, 20px) var(--rl, 20px);
+  border-radius: 20px;
 }
 
 @utility icon-remove {
   @apply grid h-10 w-10 shrink-0 place-items-center bg-danger/15 text-danger transition hover:bg-danger/20 active:scale-95;
-  border-radius: var(--rl, 20px) var(--rr, 20px) var(--rr, 20px) var(--rl, 20px);
+  border-radius: 20px;
 }
 
-/* Knöpfe nebeneinander als gemeinsame Pille: außen rund, innen nur leicht, schmaler Spalt.
-   Die Radien wandern als Variablen auch in verschachtelte Knöpfe (z. B. Menüs). */
-@utility btn-group {
-  @apply flex shrink-0 items-stretch gap-[3px];
-  & > :not(:first-child) { --rl: 8px; }
-  & > :not(:last-child) { --rr: 8px; }
+/* Knöpfe nebeneinander: immer einzelne volle Kreise bzw. Pillen mit Abstand, nie zusammengeschoben */
+@utility btn-row {
+  @apply flex shrink-0 items-center gap-2;
 }
 
 @utility chip {
@@ -179,4 +176,12 @@ select.input {
   background-repeat: no-repeat;
   background-position: right 1rem center;
   background-size: 1.1rem;
+}
+
+/* Mehrzeilige Felder wachsen mit dem Text; der Ziehgriff des Browsers läge sonst außerhalb der runden Ecke */
+textarea.input {
+  border-radius: 16px;
+  min-height: 5.5rem;
+  resize: none;
+  field-sizing: content;
 }

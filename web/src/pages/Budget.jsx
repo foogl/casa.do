@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useState } from 'react';
-import { ArrowDownLeft, ArrowUpRight, CalendarDays, ChevronLeft, ChevronRight, CircleUserRound, Plus, Settings2, SlidersHorizontal, Tag, Trash2, Wallet } from 'lucide-react';
+import { ArrowDownLeft, ArrowUpRight, CalendarDays, ChevronLeft, ChevronRight, CircleUserRound, Plus, Settings2, SlidersHorizontal, Tag, Wallet } from 'lucide-react';
 import { del, get, post, put } from '../lib/api.js';
 import { useLive } from '../lib/live.js';
 import { euro, todayStr, useMembers } from '../lib/members.js';
 import { useAuth } from '../lib/auth.jsx';
 import { IconPicker, IconTile, ItemIcon, guessIcon } from '../lib/icons.jsx';
-import { Alert, Avatar, Field, Modal, PageHeader, Spinner } from '../components/ui.jsx';
+import { Alert, Avatar, DetailRow, Field, PageHeader, Spinner } from '../components/ui.jsx';
+import EntryPage from '../components/EntryPage.jsx';
 import { askDelete, showAlert } from '../components/Dialog.jsx';
 import { Donut, Progress } from '../components/Charts.jsx';
 import { PillMenu, QuickAdd, ViewMenu, groupList, useViewPrefs } from '../components/QuickAdd.jsx';
@@ -35,11 +36,26 @@ function guessCategory(text, cats) {
   return (icon && cats.find((c) => c.emoji === icon)?.id) || null;
 }
 
-function CategoryManager({ cats, onChanged }) {
+function CategoryManager({ cats, onChanged, onClose }) {
   const [edit, setEdit] = useState(null);
+  if (edit) {
+    return (
+      <EntryPage editing title={edit.id ? 'Kategorie bearbeiten' : 'Neue Kategorie'} onClose={() => setEdit(null)}
+        onDelete={edit.id && (async () => { if (!(await askDelete(`Kategorie „${edit.name}“ löschen?`))) return; await del(`/api/budget/categories/${edit.id}`); setEdit(null); onChanged(); })}>
+        <form className="space-y-4" onSubmit={async (e) => { e.preventDefault(); if (edit.id) await put(`/api/budget/categories/${edit.id}`, edit); else await post('/api/budget/categories', edit); setEdit(null); onChanged(); }}>
+          <Field label="Name"><input className="input" required placeholder="z. B. Lebensmittel" value={edit.name} onChange={(e) => setEdit({ ...edit, name: e.target.value, emoji: edit.id ? edit.emoji : guessIcon(e.target.value, 'budget', 'money') })} /></Field>
+          <IconPicker set="budget" value={edit.emoji} onChange={(v) => setEdit({ ...edit, emoji: v })} />
+          <div className="flex flex-wrap gap-1.5">{COLORS.map((c) => <button type="button" key={c} onClick={() => setEdit({ ...edit, color: c })} className={`h-7 w-7 rounded-full ${edit.color === c ? 'ring-2 ring-ink ring-offset-2 ring-offset-surface' : ''}`} style={{ background: c }} aria-label={c} />)}</div>
+          <Field label="Monatliches Limit (€)"><input className="input" type="number" min={0} step="1" value={edit.monthlyLimit ?? ''} onChange={(e) => setEdit({ ...edit, monthlyLimit: e.target.value === '' ? null : Number(e.target.value) })} /></Field>
+          <button className="btn-primary w-full">Speichern</button>
+        </form>
+      </EntryPage>
+    );
+  }
   return (
-    <div className="space-y-2">
-      <div className="card rows overflow-hidden">
+    <EntryPage title="Kategorien & Limits" back="Zum Budget" onClose={onClose}>
+    <div className="space-y-3 py-2.5">
+      <div className="rows -mx-3 overflow-hidden">
         {cats.map((c) => (
           <button key={c.id} onClick={() => setEdit({ ...c })} className="flex w-full items-center gap-3 p-3 text-left hover:bg-sunken">
             <IconTile value={c.emoji} fallback="money" color={c.color} size="h-9 w-9" /><span className="flex-1 font-medium">{c.name}</span>
@@ -48,20 +64,8 @@ function CategoryManager({ cats, onChanged }) {
         ))}
       </div>
       <button className="btn-add w-full" onClick={() => setEdit({ name: '', emoji: 'money', color: COLORS[cats.length % COLORS.length], monthlyLimit: null })}><Plus className="h-4 w-4" /> Kategorie</button>
-      {edit && (
-        <form className="space-y-3 rounded-2xl border border-line bg-surface-2 p-4" onSubmit={async (e) => { e.preventDefault(); if (edit.id) await put(`/api/budget/categories/${edit.id}`, edit); else await post('/api/budget/categories', edit); setEdit(null); onChanged(); }}>
-          <input className="input" required placeholder="Name, z. B. Lebensmittel" value={edit.name} onChange={(e) => setEdit({ ...edit, name: e.target.value, emoji: edit.id ? edit.emoji : guessIcon(e.target.value, 'budget', 'money') })} />
-          <IconPicker set="budget" value={edit.emoji} onChange={(v) => setEdit({ ...edit, emoji: v })} />
-          <div className="flex flex-wrap gap-1.5">{COLORS.map((c) => <button type="button" key={c} onClick={() => setEdit({ ...edit, color: c })} className={`h-7 w-7 rounded-full ${edit.color === c ? 'ring-2 ring-ink ring-offset-2 ring-offset-surface-2' : ''}`} style={{ background: c }} aria-label={c} />)}</div>
-          <Field label="Monatliches Limit (€)"><input className="input" type="number" min={0} step="1" value={edit.monthlyLimit ?? ''} onChange={(e) => setEdit({ ...edit, monthlyLimit: e.target.value === '' ? null : Number(e.target.value) })} /></Field>
-          <div className="flex gap-2">
-            {edit.id && <button type="button" className="btn-danger" onClick={async () => { if (!(await askDelete(`Kategorie „${edit.name}“ löschen?`))) return; await del(`/api/budget/categories/${edit.id}`); setEdit(null); onChanged(); }}><Trash2 className="h-4 w-4" /></button>}
-            <button type="button" className="btn-ghost" onClick={() => setEdit(null)}>Abbrechen</button>
-            <button className="btn-primary flex-1">Speichern</button>
-          </div>
-        </form>
-      )}
     </div>
+    </EntryPage>
   );
 }
 
@@ -98,8 +102,8 @@ export default function Budget() {
       const amount = Math.abs(Number(String(edit.amountText).replace(',', '.'))) * (edit.type === 'expense' ? -1 : 1);
       const body = { amount, description: edit.description, categoryId: edit.type === 'expense' ? edit.categoryId : null, bookedOn: edit.bookedOn, paidBy: edit.paidBy };
       if (edit.id) await put(`/api/budget/transactions/${edit.id}`, body); else await post('/api/budget/transactions', body);
-      if (!edit.id) setText('');
-      setEdit(null); load();
+      if (edit.id) setEdit({ ...edit, ...body, orig: undefined, view: true }); else { setText(''); setEdit(null); }
+      load();
     } catch (err) { setError(err.message); }
   }
 
@@ -245,7 +249,7 @@ export default function Budget() {
                     const c = cat(t.categoryId);
                     const who = member(t.paidBy);
                     return (
-                      <button key={t.id} onClick={() => { setError(''); setEdit({ ...t, type: t.amount < 0 ? 'expense' : 'income', amountText: String(Math.abs(t.amount)).replace('.', ',') }); }} className="flex w-full items-center gap-3 p-3 text-left hover:bg-sunken">
+                      <button key={t.id} onClick={() => { setError(''); setEdit({ ...t, view: true, type: t.amount < 0 ? 'expense' : 'income', amountText: String(Math.abs(t.amount)).replace('.', ',') }); }} className="flex w-full items-center gap-3 p-3 text-left hover:bg-sunken">
                         {t.amount > 0 ? <IconTile value="coins" color="var(--success)" /> : <IconTile value={c?.emoji} fallback="money" color={c?.color || 'var(--muted)'} />}
                         <div className="min-w-0 flex-1">
                           <div className="truncate font-medium">{t.description || c?.name || (t.amount > 0 ? 'Einnahme' : 'Ausgabe')}</div>
@@ -262,8 +266,19 @@ export default function Budget() {
         </>
       )}
 
-      <Modal open={!!edit} onClose={() => setEdit(null)} title={edit?.id ? 'Buchung bearbeiten' : edit?.type === 'income' ? 'Neue Einnahme' : 'Neue Ausgabe'}>
-        {edit && (
+      {edit && (
+        <EntryPage back="Alle Buchungen" editing={!edit.view} title={edit.view ? edit.description || cat(edit.categoryId)?.name || (edit.type === 'income' ? 'Einnahme' : 'Ausgabe') : edit.id ? 'Buchung bearbeiten' : edit.type === 'income' ? 'Neue Einnahme' : 'Neue Ausgabe'}
+          icon={edit.view && (edit.type === 'income' ? <IconTile value="coins" color="var(--success)" /> : <IconTile value={cat(edit.categoryId)?.emoji} fallback="money" color={cat(edit.categoryId)?.color || 'var(--muted)'} />)}
+          onClose={() => setEdit(edit.view || !edit.id ? null : edit.orig)} onEdit={() => { setError(''); setEdit({ ...edit, view: false, orig: edit }); }}
+          onDelete={edit.id && (async () => { if (await askDelete('Buchung löschen?', `${euro(edit.amount)} vom ${dayLabel(edit.bookedOn)} wird endgültig gelöscht.`)) { await del(`/api/budget/transactions/${edit.id}`); setEdit(null); load(); } })}>
+        {edit.view ? (
+          <div className="rows">
+            <DetailRow icon={Wallet}><span className={`text-lg font-semibold ${edit.amount > 0 ? 'text-success' : ''}`}>{edit.amount > 0 ? '+' : ''}{euro(edit.amount)}</span></DetailRow>
+            <DetailRow icon={CalendarDays}>{new Date(`${edit.bookedOn}T12:00`).toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}</DetailRow>
+            {edit.type === 'expense' && <DetailRow icon={Tag}>{cat(edit.categoryId)?.name || 'Ohne Kategorie'}</DetailRow>}
+            <DetailRow icon={CircleUserRound}>{member(edit.paidBy) && <span className="flex items-center gap-1.5"><Avatar name={member(edit.paidBy).name} color={member(edit.paidBy).color} photo={member(edit.paidBy).photo} size="h-6 w-6 text-[10px]" />{edit.type === 'income' ? 'Von' : 'Bezahlt von'} {member(edit.paidBy).name}</span>}</DetailRow>
+          </div>
+        ) : (
           <form onSubmit={save} className="space-y-4">
             <div className="grid grid-cols-2 gap-1 rounded-full border border-line p-1 text-sm">
               {[['expense', 'Ausgabe'], ['income', 'Einnahme']].map(([k, l]) => <button type="button" key={k} onClick={() => setEdit({ ...edit, type: k })} className={`rounded-full py-2 font-medium ${edit.type === k ? (k === 'expense' ? 'bg-danger/10 text-danger' : 'bg-success/10 text-success') : 'text-muted'}`}>{l}</button>)}
@@ -286,14 +301,12 @@ export default function Budget() {
               </Field>
             </div>
             <Alert>{error}</Alert>
-            <div className="flex gap-2">
-              {edit.id && <button type="button" className="btn-danger" onClick={async () => { await del(`/api/budget/transactions/${edit.id}`); setEdit(null); load(); }}><Trash2 className="h-4 w-4" /></button>}
-              <button className="btn-primary flex-1">Speichern</button>
-            </div>
+            <button className="btn-primary w-full">Speichern</button>
           </form>
         )}
-      </Modal>
-      <Modal open={manage} onClose={() => setManage(false)} title="Kategorien & Limits"><CategoryManager cats={cats} onChanged={load} /></Modal>
+        </EntryPage>
+      )}
+      {manage && <CategoryManager cats={cats} onChanged={load} onClose={() => setManage(false)} />}
       <AssistantButton module="budget" onApplied={load} examples={['47,80 € bei Rewe für Lebensmittel', 'Tankfüllung 65 € gestern', 'Wie viel haben wir diesen Monat ausgegeben?']} placeholder="z. B. 12 € Apotheke" />
     </div>
   );

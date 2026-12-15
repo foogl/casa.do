@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { ArrowLeft, CalendarPlus, Check, Camera, ChefHat, Clock, CookingPot, ExternalLink, Heart, Link2, Minus, Pencil, Plus, ShoppingCart, Tag, Trash2, Type, Users } from 'lucide-react';
+import { ArrowLeft, CalendarPlus, Check, Camera, ChefHat, Clock, CookingPot, ExternalLink, Heart, Link2, Minus, Plus, ShoppingCart, Tag, Type, Users } from 'lucide-react';
 import { del, get, post, put } from '../lib/api.js';
 import { useLive } from '../lib/live.js';
 import { matchRecipe, scale, scaleText } from '../lib/recipes.js';
 import { MealForm, todayYmd } from '../components/Meals.jsx';
 import { Alert, Empty, Field, Modal, PageHeader, Spinner } from '../components/ui.jsx';
+import EntryPage, { CloseButton, DeleteButton, EditButton, EntryHead } from '../components/EntryPage.jsx';
 import { askDelete } from '../components/Dialog.jsx';
 import { PromptButton, PromptSend, PromptShell, promptInput } from '../components/PromptBar.jsx';
 import AiIcon from '../components/AiIcon.jsx';
@@ -17,7 +18,7 @@ const EMPTY = { title: '', description: '', imageUrl: '', servings: 2, prepMinut
 /** Schnell-Wünsche für die KI-Bearbeitung */
 const AI_EDIT_IDEAS = ['Vegetarisch machen', 'Weniger Zucker', 'Laktosefrei', 'Schneller zubereiten', 'Für Kinder anpassen'];
 
-function RecipeForm({ initial, onSaved, onCancel }) {
+function RecipeForm({ initial, onSaved }) {
   const [r, setR] = useState(initial);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
@@ -68,10 +69,7 @@ function RecipeForm({ initial, onSaved, onCancel }) {
       </div>
       <Field label="Schlagworte" hint="Mit Komma trennen"><input className="input" value={r.tags.join(', ')} onChange={(e) => setR({ ...r, tags: e.target.value.split(',').map((t) => t.trim()).filter(Boolean) })} /></Field>
       <Alert>{error}</Alert>
-      <div className="flex gap-2">
-        <button type="button" className="btn-ghost" onClick={onCancel}>Abbrechen</button>
-        <button className="btn-primary flex-1" disabled={busy}>{busy && <Spinner />} Speichern</button>
-      </div>
+      <button className="btn-primary w-full" disabled={busy}>{busy && <Spinner />} Speichern</button>
     </form>
   );
 }
@@ -193,13 +191,17 @@ function RecipeDetail({ id }) {
   const load = useCallback(() => get(`/api/recipes/${id}`).then((d) => { setR(d); setServings(d.servings); }), [id]);
   useEffect(() => { load(); }, [load]);
   if (!r) return <Spinner className="h-6 w-6" />;
+  const remove = async () => { if (await askDelete('Rezept löschen?', `„${r.title}“ wird endgültig gelöscht.`)) { await del(`/api/recipes/${r.id}`); nav('/rezepte'); } };
   if (editing) {
     const fromAi = editing !== true;
     return (
       <div className="mx-auto max-w-2xl">
-        <PageHeader title={fromAi ? 'KI-Vorschlag prüfen' : 'Rezept bearbeiten'} subtitle={r.title} />
-        {fromAi && <div className="mb-3"><Alert tone="info">Die KI hat das Rezept nach deinem Wunsch „{editing.wish}“ angepasst. Prüfe die Änderungen und speichere, oder brich ab, dann bleibt alles wie es war.</Alert></div>}
-        <div className="card p-5"><RecipeForm initial={fromAi ? editing.recipe : r} onCancel={() => setEditing(false)} onSaved={(x) => { setR(x); setServings(x.servings); setEditing(false); }} /></div>
+        <EntryHead title={fromAi ? 'KI-Vorschlag prüfen' : 'Rezept bearbeiten'}>
+          <DeleteButton onClick={remove} />
+          <CloseButton onClick={() => setEditing(false)} />
+        </EntryHead>
+        {fromAi && <div className="mb-3"><Alert tone="info">Die KI hat das Rezept nach deinem Wunsch „{editing.wish}“ angepasst. Prüfe die Änderungen und speichere, oder schließe mit dem X, dann bleibt alles wie es war.</Alert></div>}
+        <div className="card p-5"><RecipeForm initial={fromAi ? editing.recipe : r} onSaved={(x) => { setR(x); setServings(x.servings); setEditing(false); }} /></div>
       </div>
     );
   }
@@ -221,22 +223,20 @@ function RecipeDetail({ id }) {
     <div className="mx-auto max-w-3xl">
       <Link to="/rezepte" className="mb-4 inline-flex items-center gap-1 text-sm text-muted"><ArrowLeft className="h-4 w-4" /> Alle Rezepte</Link>
       {r.imageUrl && <img src={r.imageUrl} alt="" className="mb-5 h-56 w-full rounded-3xl object-cover sm:h-72" onError={(e) => { e.currentTarget.style.display = 'none'; }} />}
-      <div className="mb-4 flex items-start justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-bold sm:text-3xl">{r.title}</h1>
+      <EntryHead title={r.title} below={(
+        <>
           {r.description && <p className="mt-1 text-muted">{r.description}</p>}
           <div className="mt-2 flex flex-wrap gap-2">
             {(r.prepMinutes || r.cookMinutes) && <span className="chip bg-accent-soft text-accent"><Clock className="h-3 w-3" /> {(r.prepMinutes || 0) + (r.cookMinutes || 0)} Min</span>}
             {r.tags.map((t) => <span key={t} className="chip bg-sunken">{t}</span>)}
             {r.sourceUrl && <a href={r.sourceUrl} target="_blank" rel="noopener" className="chip bg-sunken"><ExternalLink className="h-3 w-3" /> Quelle</a>}
           </div>
-        </div>
-        <div className="btn-group">
-          <button className="icon-btn" aria-label="Favorit" onClick={async () => { const x = await post(`/api/recipes/${r.id}/favorite`); setR({ ...r, favorite: x.favorite }); }}><Heart className={`h-5 w-5 ${r.favorite ? 'fill-danger text-danger' : ''}`} /></button>
-          <button className="icon-btn" aria-label="Bearbeiten" onClick={() => setEditing(true)}><Pencil className="h-5 w-5" /></button>
-          <button className="icon-btn !text-danger" aria-label="Löschen" onClick={async () => { if (await askDelete('Rezept löschen?', `„${r.title}“ wird endgültig gelöscht.`)) { await del(`/api/recipes/${r.id}`); nav('/rezepte'); } }}><Trash2 className="h-5 w-5" /></button>
-        </div>
-      </div>
+        </>
+      )}>
+        <button className="icon-btn" aria-label="Favorit" onClick={async () => { const x = await post(`/api/recipes/${r.id}/favorite`); setR({ ...r, favorite: x.favorite }); }}><Heart className={`h-[18px] w-[18px] ${r.favorite ? 'fill-danger text-danger' : ''}`} /></button>
+        <EditButton onClick={() => setEditing(true)} />
+        <DeleteButton onClick={remove} />
+      </EntryHead>
 
       {ai?.enabled && (
         <div className="mb-4">
@@ -276,7 +276,7 @@ function RecipeDetail({ id }) {
           <button className="btn-primary mt-4 w-full" onClick={() => { setMsg(''); setToShop(true); }}><ShoppingCart className="h-4 w-4" /> Auf die Einkaufsliste</button>
           <button className="btn-ghost mt-2 w-full" onClick={() => { setMsg(''); setToPlan(true); }}><CalendarPlus className="h-4 w-4" /> In den Essensplan</button>
           <Modal open={toPlan} onClose={() => setToPlan(false)} title="In den Essensplan">
-            <MealForm initial={{ day: todayYmd(), recipeId: r.id, title: r.title, servings }} recipes={[r]} onCancel={() => setToPlan(false)}
+            <MealForm initial={{ day: todayYmd(), recipeId: r.id, title: r.title, servings }} recipes={[r]}
               onSaved={(m) => { setToPlan(false); setMsg(`Für ${new Date(`${m.day}T12:00`).toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'long' })} eingeplant`); }} />
           </Modal>
           <ToShoppingModal recipe={{ ...r }} open={toShop} onClose={() => setToShop(false)} onDone={(m) => { setToShop(false); setMsg(m); }} />
@@ -381,9 +381,11 @@ export default function Recipes() {
         </section>
       ))}
       <ImportModal open={!!importOpen} initial={importOpen} onClose={() => setImportOpen(null)} onImported={(r) => { setImportOpen(null); setText(''); setDraft(r); }} />
-      <Modal open={!!draft} onClose={() => setDraft(null)} title={draft?.id ? 'Rezept bearbeiten' : draft?.sourceUrl || draft?.ingredients?.[0]?.name ? 'Rezept prüfen & speichern' : 'Neues Rezept'}>
-        {draft && <RecipeForm initial={draft} onCancel={() => setDraft(null)} onSaved={(r) => { setDraft(null); setText(''); nav(`/rezepte/${r.id}`); }} />}
-      </Modal>
+      {draft && (
+        <EntryPage editing title={draft.sourceUrl || draft.ingredients?.[0]?.name ? 'Rezept prüfen & speichern' : 'Neues Rezept'} onClose={() => setDraft(null)}>
+          <RecipeForm initial={draft} onSaved={(r) => { setDraft(null); setText(''); nav(`/rezepte/${r.id}`); }} />
+        </EntryPage>
+      )}
       <AssistantButton module="rezepte" onApplied={load} examples={['Schnelles vegetarisches Abendessen', 'Was kann ich mit Zucchini und Feta kochen?', 'Wochenplan mit 5 Gerichten']} placeholder="z. B. Rezept für Kürbissuppe" />
     </div>
   );
