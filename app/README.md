@@ -8,6 +8,9 @@ Capacitor-Hülle um die casadu-Weboberfläche plus natives **Timeline-Widget** f
   (sichtbar und löschbar unter Einstellungen → KI & Verbindungen).
 - Widget-Einstellungen: lange auf das Widget tippen → Einstellungen, oder lange auf das App-Symbol.
 - Daten kommen von `GET /api/app/timeline`, Abhaken über `/api/chores/:id/complete` bzw. `/api/todos/:id/done`.
+- Updates: casadu zeigt in der App einen Hinweis, sobald der Server eine neuere Version bereitstellt
+  (`GET /api/app/android`). Aus dem Play Store installierte Apps öffnen den Play Store, alle anderen laden die APK
+  vom eigenen casadu und starten die Installation (`AppUpdater.kt`, `web/src/lib/appUpdate.js`).
 
 ## Bauen
 

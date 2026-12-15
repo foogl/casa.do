@@ -9,4 +9,10 @@ for cls in CompleteAction RefreshAction; do
   echo "$out"
   grep -q "widget/$cls;-><init>" <<<"$out" || { echo "FEHLER: $cls ohne Konstruktor im APK"; fail=1; }
 done
+# Update aus der App: die Weboberfläche ruft diese Methoden per Reflection auf
+out=$(for f in "$tmp"/classes*.dex; do python3 -I "$(dirname "$0")/dexcls.py" "$f" "android/AppUpdatePlugin;"; done)
+echo "$out"
+for m in getState start; do
+  grep -q "AppUpdatePlugin;->$m\$" <<<"$out" || { echo "FEHLER: AppUpdatePlugin.$m fehlt im APK"; fail=1; }
+done
 exit $fail

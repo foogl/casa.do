@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useNoAutofill } from '../lib/noAutofill.js';
 import { useTheme } from '../lib/theme.js';
 import InstallBanner from './InstallBanner.jsx';
+import AppUpdateBanner from './AppUpdateBanner.jsx';
 import { Link, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import {
   CalendarClock, CheckSquare, ChefHat, ChevronDown, LogOut, Menu, Search, Server,
@@ -190,6 +191,7 @@ export default function Layout() {
 
             <main ref={mainRef} className="min-w-0 flex-1 px-4 lg:overflow-y-auto pb-28 pt-5 sm:px-6 lg:px-8 lg:pb-10 lg:pt-7">
               <InstallBanner />
+              <AppUpdateBanner />
               <Outlet />
             </main>
           </div>
