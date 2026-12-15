@@ -4,7 +4,7 @@ import { MAIN, BOTTOM_COUNT } from '../lib/nav.js';
 import { hasTile, orderedNav, toggleTile, useUiPrefs } from '../lib/uiPrefs.jsx';
 import { ItemIcon } from '../lib/icons.jsx';
 import { Link, useNavigate } from 'react-router-dom';
-import { Bell, Heart, Info, Lock, Server, ChevronRight, LogOut, Mail, Monitor, Palette, ShieldCheck, Sparkles, Users, Home as HomeIcon, KeyRound, Plug, X, EyeOff, Bot, BellRing, Sun, Moon, UserRound, SunMoon, Check, ArrowUp, ArrowDown, Eye, EyeOff as EyeClosed, Navigation, Plus, LayoutGrid, Smartphone } from 'lucide-react';
+import { Bell, Coffee, Info, Lock, Server, ChevronRight, LogOut, Mail, Monitor, Palette, ShieldCheck, Sparkles, Users, Home as HomeIcon, KeyRound, Plug, X, EyeOff, Bot, BellRing, Sun, Moon, UserRound, SunMoon, Check, ArrowUp, ArrowDown, Eye, EyeOff as EyeClosed, Navigation, Plus, LayoutGrid, Smartphone } from 'lucide-react';
 import { useAuth } from '../lib/auth.jsx';
 import { del, get, patch, post, put } from '../lib/api.js';
 import { Alert, Avatar, Field, Modal, PageHeader, Spinner } from '../components/ui.jsx';
@@ -26,7 +26,7 @@ function About() {
       <p>Freie Software unter der <a className="text-accent hover:underline" href={LICENSE_URL} target="_blank" rel="noreferrer">GNU Affero General Public License v3</a>. Du darfst sie nutzen, verändern und weitergeben, Veränderungen müssen ebenfalls offen bleiben.</p>
       <div className="flex flex-wrap gap-2">
         {SOURCE_URL && <a className="btn-ghost !py-2" href={SOURCE_URL} target="_blank" rel="noreferrer">Quellcode</a>}
-        {DONATE_URL && <a className="btn-primary !py-2" href={DONATE_URL} target="_blank" rel="noreferrer"><Heart className="h-4 w-4" /> Projekt unterstützen</a>}
+        {DONATE_URL && <a className="btn-ghost !py-2" href={DONATE_URL} target="_blank" rel="noreferrer"><Coffee className="h-4 w-4" /> Buy me a coffee</a>}
       </div>
     </div>
   );

@@ -2,6 +2,8 @@
 
 # casadu
 
+[![Buy me a coffee](https://img.shields.io/badge/Buy%20me%20a%20coffee-foogl-FFDD00?logo=buymeacoffee&logoColor=black)](https://buymeacoffee.com/foogl)
+
 Die selbst gehostete Haushalts-App für Familien, WGs und Homelabs – als installierbare PWA.
 
 - **Ein Login für alles:** Passwort + TOTP (Authenticator-App), Mitglieder per E-Mail oder Link einladen
@@ -56,6 +58,10 @@ Oberfläche gibt es dann nicht, dafür `pg_dump` per Cron.
 - Schutz gegen Durchprobieren (pro IP und Konto), Wiederverwendung von TOTP-Codes wird abgelehnt
 - Sitzungs-Cookies `HttpOnly`, `Secure`, `SameSite=Lax`; zusätzlicher CSRF-Header für alle Änderungen
 - Die App sollte nur über HTTPS hinter einem Reverse-Proxy erreichbar sein
+
+## Unterstützen
+
+casadu ist kostenlos und quelloffen. Wenn dir die App gefällt, kannst du das Projekt mit einem Kaffee unterstützen: [buymeacoffee.com/foogl](https://buymeacoffee.com/foogl)
 
 ## Lizenz
 
