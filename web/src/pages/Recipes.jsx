@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { ArrowLeft, CalendarPlus, Check, Camera, ChefHat, Clock, CookingPot, ExternalLink, Heart, Link2, Minus, Plus, ShoppingCart, Tag, Type, Users } from 'lucide-react';
+import { CalendarPlus, Check, Camera, ChefHat, Clock, CookingPot, ExternalLink, Heart, Link2, Minus, Plus, ShoppingCart, Tag, Type, Users } from 'lucide-react';
 import { del, get, post, put } from '../lib/api.js';
 import { useLive } from '../lib/live.js';
 import { matchRecipe, scale, scaleText } from '../lib/recipes.js';
@@ -221,22 +221,21 @@ function RecipeDetail({ id }) {
 
   return (
     <div className="mx-auto max-w-3xl">
-      <Link to="/rezepte" className="mb-4 inline-flex items-center gap-1 text-sm text-muted"><ArrowLeft className="h-4 w-4" /> Alle Rezepte</Link>
-      {r.imageUrl && <img src={r.imageUrl} alt="" className="mb-5 h-56 w-full rounded-3xl object-cover sm:h-72" onError={(e) => { e.currentTarget.style.display = 'none'; }} />}
-      <EntryHead title={r.title} below={(
-        <>
-          {r.description && <p className="mt-1 text-muted">{r.description}</p>}
-          <div className="mt-2 flex flex-wrap gap-2">
-            {(r.prepMinutes || r.cookMinutes) && <span className="chip bg-accent-soft text-accent"><Clock className="h-3 w-3" /> {(r.prepMinutes || 0) + (r.cookMinutes || 0)} Min</span>}
-            {r.tags.map((t) => <span key={t} className="chip bg-sunken">{t}</span>)}
-            {r.sourceUrl && <a href={r.sourceUrl} target="_blank" rel="noopener" className="chip bg-sunken"><ExternalLink className="h-3 w-3" /> Quelle</a>}
-          </div>
-        </>
-      )}>
+      <EntryHead onBack={() => nav('/rezepte')} back="Alle Rezepte">
         <button className="icon-btn" aria-label="Favorit" onClick={async () => { const x = await post(`/api/recipes/${r.id}/favorite`); setR({ ...r, favorite: x.favorite }); }}><Heart className={`h-[18px] w-[18px] ${r.favorite ? 'fill-danger text-danger' : ''}`} /></button>
         <EditButton onClick={() => setEditing(true)} />
         <DeleteButton onClick={remove} />
       </EntryHead>
+      {r.imageUrl && <img src={r.imageUrl} alt="" className="mb-5 h-56 w-full rounded-3xl object-cover sm:h-72" onError={(e) => { e.currentTarget.style.display = 'none'; }} />}
+      <div className="mb-4">
+        <h1 className="text-2xl font-bold [overflow-wrap:anywhere] sm:text-3xl">{r.title}</h1>
+        {r.description && <p className="mt-1 text-muted">{r.description}</p>}
+        <div className="mt-2 flex flex-wrap gap-2">
+          {(r.prepMinutes || r.cookMinutes) && <span className="chip bg-accent-soft text-accent"><Clock className="h-3 w-3" /> {(r.prepMinutes || 0) + (r.cookMinutes || 0)} Min</span>}
+          {r.tags.map((t) => <span key={t} className="chip bg-sunken">{t}</span>)}
+          {r.sourceUrl && <a href={r.sourceUrl} target="_blank" rel="noopener" className="chip bg-sunken"><ExternalLink className="h-3 w-3" /> Quelle</a>}
+        </div>
+      </div>
 
       {ai?.enabled && (
         <div className="mb-4">
@@ -352,7 +351,7 @@ export default function Recipes() {
 
   return (
     <div>
-      <PageHeader title="Rezepte" subtitle="Eure Lieblingsgerichte" action={
+      <PageHeader title="Rezepte" action={
         <ViewMenu prefs={prefs} setPrefs={setPrefs} sorts={[['title', 'Name'], ['new', 'Zuletzt hinzugefügt'], ['time', 'Zubereitungszeit']]} groups={[['tag', 'Schlagwort'], ['fav', 'Favoriten']]} />
       } />
       <QuickAdd value={text} onChange={setText} onSubmit={submit} options={options} alwaysShowOptions

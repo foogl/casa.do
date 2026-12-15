@@ -247,7 +247,7 @@ export function MealWeek({ start, compact = false, openId, onOpened }) {
       {msg && <div className="mt-3"><Alert tone="success">{msg}</Alert></div>}
 
       {dialog?.type === 'view' && (
-        <EntryPage title={dialog.meal.title} back="Zum Essensplan" onClose={close} onEdit={() => setDialog({ type: 'form', meal: dialog.meal })} onDelete={() => remove(dialog.meal)}>
+        <EntryPage title={dialog.meal.title} back="Zum Essensplan" icon={<CookingPot className="h-4 w-4" />} onClose={close} onEdit={() => setDialog({ type: 'form', meal: dialog.meal })} onDelete={() => remove(dialog.meal)}>
           <MealDetail m={dialog.meal} onShop={() => setDialog({ type: 'shop', meals: [dialog.meal] })} />
         </EntryPage>
       )}

@@ -14,10 +14,9 @@ export default function MealPlan() {
     setOpenId(id);
   });
   const start = addDays(todayYmd(), week * 7);
-  const short = (d) => new Date(`${d}T12:00`).toLocaleDateString('de-DE', { day: 'numeric', month: 'short' });
   return (
     <div>
-      <PageHeader title="Essensplan" subtitle={`${short(start)} bis ${short(addDays(start, 6))}`} action={
+      <PageHeader title="Essensplan" action={
         <>
           {week !== 0 && <button type="button" className="btn-ghost !px-3.5" onClick={() => setWeek(0)}>Heute</button>}
           <button type="button" className="icon-btn" onClick={() => setWeek(week - 1)} aria-label="Woche zurück"><ChevronLeft className="h-4 w-4" /></button>

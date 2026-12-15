@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { Apple, ArrowLeft, Lock, Users, Check, Cloud, CloudDownload, Mail, Link2, RefreshCw, Smartphone, Trash2, AlertTriangle } from 'lucide-react';
+import { Apple, Lock, Users, Check, Cloud, CloudDownload, Mail, Link2, RefreshCw, Smartphone, Trash2, AlertTriangle } from 'lucide-react';
+import { BackButton } from './EntryPage.jsx';
 import { del, get, patch, post } from '../lib/api.js';
 import { Alert, CopyButton, Field, Modal, Spinner, Toggle } from './ui.jsx';
 import { askDelete } from './Dialog.jsx';
@@ -88,7 +89,7 @@ function AddSource({ onDone, onBack }) {
   if (!prov) {
     return (
       <div className="space-y-2">
-        <button className="mb-2 flex items-center gap-1 text-sm text-muted" onClick={onBack}><ArrowLeft className="h-4 w-4" /> Zurück</button>
+        <BackButton onClick={onBack} />
         {PROVIDERS.map((p) => (
           <button key={p.id} onClick={() => { setProv(p); setForm({ ...form, name: p.id === 'ics' ? '' : `Kalender (${p.name.split(' ')[0]})`, url: p.url || '' }); }} className="flex w-full items-center gap-3 rounded-2xl border border-line p-4 text-left font-medium hover:bg-sunken">
             <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-sunken text-muted"><p.icon className="h-[18px] w-[18px]" /></span> {p.name}
@@ -110,7 +111,7 @@ function AddSource({ onDone, onBack }) {
 
   return (
     <form onSubmit={save} className="space-y-4">
-      <button type="button" className="flex items-center gap-1 text-sm text-muted" onClick={() => setProv(null)}><ArrowLeft className="h-4 w-4" /> {prov.name}</button>
+      <div className="flex items-center gap-3 font-medium"><BackButton onClick={() => setProv(null)} /> {prov.name}</div>
       <ol className="list-decimal space-y-1 rounded-2xl bg-surface-2 p-4 pl-8 text-sm">
         {prov.steps.map((s) => <li key={s}>{s}</li>)}
       </ol>

@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { ArrowLeft, Search } from 'lucide-react';
+import { Search } from 'lucide-react';
+import { BackButton } from './EntryPage.jsx';
 import { CATALOG, targetFor } from '../lib/catalog.js';
 import { iconUrl } from '../lib/api.js';
 import { Field } from './ui.jsx';
@@ -18,7 +19,7 @@ export default function CatalogPicker({ onPick, onCustom, baseDomain }) {
         const p = Number(port) || entry.port;
         onPick({ name: entry.name, icon: entry.icon, subdomain: entry.subdomain, description: entry.description, access: entry.access, targetUrl: targetFor({ ...entry, port: p }, host.trim()), tlsInsecure: true, showTile: true });
       }}>
-        <button type="button" className="flex items-center gap-2 text-sm text-muted" onClick={() => setEntry(null)}><ArrowLeft className="h-4 w-4" /> <img src={iconUrl(entry.icon)} alt="" className="h-5 w-5" /> {entry.name}</button>
+        <div className="flex items-center gap-3 font-medium"><BackButton onClick={() => setEntry(null)} /> <img src={iconUrl(entry.icon)} alt="" className="h-5 w-5" /> {entry.name}</div>
         <div className="grid grid-cols-[1fr_100px] gap-3">
           <Field label="IP-Adresse oder Hostname im Heimnetz"><input className="input" required autoFocus placeholder="192.168.1.10" value={host} onChange={(e) => setHost(e.target.value)} /></Field>
           <Field label="Port"><input className="input" inputMode="numeric" placeholder={String(entry.port)} value={port} onChange={(e) => setPort(e.target.value.replace(/\D/g, ''))} /></Field>

@@ -168,7 +168,7 @@ export default function TodoList({ onCount, openId, onOpened }) {
       )}
 
       {edit && (
-        <EntryPage back="Alle To-dos" editing={!edit.view} title={edit.view ? edit.title : 'To-do bearbeiten'} strike={edit.view && edit.done}
+        <EntryPage back="Alle To-dos" icon={<Check className="h-4 w-4" />} editing={!edit.view} title={edit.view ? edit.title : 'To-do bearbeiten'} strike={edit.view && edit.done}
           onClose={() => setEdit(edit.view ? null : edit.orig)} onEdit={() => { setError(''); setEdit({ ...edit, view: false, orig: edit }); }}
           onDelete={async () => { if (await askDelete('To-do löschen?', `„${edit.title}“ wird endgültig gelöscht.`)) { await del(`/api/todos/${edit.id}`); setEdit(null); load(); } }}>
         {edit.view ? (

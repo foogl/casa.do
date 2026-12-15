@@ -53,7 +53,7 @@ function CategoryManager({ cats, onChanged, onClose }) {
     );
   }
   return (
-    <EntryPage title="Kategorien & Limits" back="Zum Budget" onClose={onClose}>
+    <EntryPage heading title="Kategorien & Limits" back="Zum Budget" onClose={onClose}>
     <div className="space-y-3 py-2.5">
       <div className="rows -mx-3 overflow-hidden">
         {cats.map((c) => (
@@ -157,7 +157,7 @@ export default function Budget() {
 
   return (
     <div className="mx-auto max-w-4xl">
-      <PageHeader title="Budget" subtitle="Haushaltskasse" action={<>
+      <PageHeader title="Budget" action={<>
         <ViewMenu prefs={prefs} setPrefs={setPrefs} sorts={[['date', 'Datum'], ['amount', 'Betrag']]} groups={[['day', 'Tag'], ['category', 'Kategorie'], ['person', 'Person']]} />
         <button className="icon-btn" onClick={() => setManage(true)} title="Kategorien & Limits"><Settings2 className="h-4 w-4" /></button>
       </>} />
@@ -268,7 +268,7 @@ export default function Budget() {
 
       {edit && (
         <EntryPage back="Alle Buchungen" editing={!edit.view} title={edit.view ? edit.description || cat(edit.categoryId)?.name || (edit.type === 'income' ? 'Einnahme' : 'Ausgabe') : edit.id ? 'Buchung bearbeiten' : edit.type === 'income' ? 'Neue Einnahme' : 'Neue Ausgabe'}
-          icon={edit.view && (edit.type === 'income' ? <IconTile value="coins" color="var(--success)" /> : <IconTile value={cat(edit.categoryId)?.emoji} fallback="money" color={cat(edit.categoryId)?.color || 'var(--muted)'} />)}
+          icon={<ItemIcon value={edit.type === 'income' ? 'coins' : cat(edit.categoryId)?.emoji} fallback="money" className="h-4 w-4" />}
           onClose={() => setEdit(edit.view || !edit.id ? null : edit.orig)} onEdit={() => { setError(''); setEdit({ ...edit, view: false, orig: edit }); }}
           onDelete={edit.id && (async () => { if (await askDelete('Buchung löschen?', `${euro(edit.amount)} vom ${dayLabel(edit.bookedOn)} wird endgültig gelöscht.`)) { await del(`/api/budget/transactions/${edit.id}`); setEdit(null); load(); } })}>
         {edit.view ? (

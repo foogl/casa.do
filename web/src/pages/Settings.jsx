@@ -344,7 +344,7 @@ export default function Settings() {
 
   return (
     <div className="mx-auto max-w-5xl">
-      <PageHeader title="Einstellungen" subtitle={tabs.find((t) => t.id === tab)?.label} />
+      <PageHeader title="Einstellungen" />
       <div className="lg:flex lg:items-start lg:gap-6">
         {/* Bereiche: am Handy waagerecht wischbar, am Desktop links als Liste */}
         <nav className="no-scrollbar -mx-4 mb-4 flex gap-1.5 overflow-x-auto px-4 sm:mx-0 sm:px-0 lg:sticky lg:top-0 lg:mb-0 lg:w-56 lg:shrink-0 lg:flex-col lg:overflow-visible">

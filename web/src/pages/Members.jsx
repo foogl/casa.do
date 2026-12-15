@@ -59,7 +59,7 @@ export default function Members() {
 
   return (
     <div>
-      <PageHeader title="Mitglieder" subtitle="Wer gehört zum Haushalt?" action={<button className="btn-primary" onClick={() => { setForm({ email: '', role: 'member' }); setResult(null); setError(''); setInviteOpen(true); }}><UserPlus className="h-4 w-4" /> <span className="hidden sm:inline">Einladen</span></button>} />
+      <PageHeader title="Mitglieder" action={<button className="icon-add" title="Einladen" aria-label="Einladen" onClick={() => { setForm({ email: '', role: 'member' }); setResult(null); setError(''); setInviteOpen(true); }}><UserPlus className="h-[18px] w-[18px]" /></button>} />
       <Alert>{!inviteOpen && !menu ? error : ''}</Alert>
 
       <div className="space-y-2">

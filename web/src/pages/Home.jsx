@@ -87,7 +87,6 @@ function ModuleTile({ m, badge }) {
         <m.icon className="h-[22px] w-[22px]" strokeWidth={1.8} />
       </span>
       <span className="font-semibold">{m.title}</span>
-      <span className="text-xs text-muted">{m.subtitle}</span>
       {badge > 0 && <span className="absolute right-3 top-3 grid h-6 min-w-6 place-items-center rounded-full px-1.5 text-xs font-semibold" style={{ background: `${m.color}1f`, color: m.color }}>{badge}</span>}
     </Link>
   );
@@ -102,7 +101,6 @@ function ListTile({ l }) {
         <ItemIcon value={l.emoji} fallback="cart" className="h-[22px] w-[22px]" />
       </span>
       <span className="truncate font-semibold">{l.name}</span>
-      <span className="text-xs text-muted">{l.open ? `${l.open} offen` : 'Alles besorgt'}</span>
       {l.open > 0 && <span className="absolute right-3 top-3 grid h-6 min-w-6 place-items-center rounded-full px-1.5 text-xs font-semibold" style={{ background: `${color}1f`, color }}>{l.open}</span>}
     </Link>
   );

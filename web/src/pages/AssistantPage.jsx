@@ -38,7 +38,7 @@ export default function AssistantPage() {
   if (!status) return <Spinner className="h-6 w-6" />;
   return (
     <div className="mx-auto max-w-2xl">
-      <PageHeader title="KI-Assistent" subtitle="Einkauf, Aufgaben, Termine, Rezepte und Budget – einfach sagen" />
+      <PageHeader title="KI-Assistent" />
       {!status.enabled ? (
         <div className="card p-8 text-center">
           <AiIcon className="mx-auto h-12 w-12" />

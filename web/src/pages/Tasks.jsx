@@ -193,7 +193,7 @@ export default function Tasks() {
 
   return (
     <div className="mx-auto max-w-3xl">
-      <PageHeader title="Aufgaben" subtitle="Putzplan & To-dos" action={tab === 'open' && (
+      <PageHeader title="Aufgaben" action={tab === 'open' && (
         <ViewMenu prefs={prefs} setPrefs={setPrefs} sorts={[['due', 'Fälligkeit'], ['title', 'Name'], ['points', 'Punkte']]} groups={[['due', 'Fälligkeit'], ['person', 'Person']]} />
       )} />
 
@@ -364,7 +364,7 @@ export default function Tasks() {
 
       {edit && (
         <EntryPage back="Alle Aufgaben" editing={!edit.view} title={edit.view ? edit.title : edit.id ? 'Aufgabe bearbeiten' : 'Neue Aufgabe'}
-          icon={edit.view && <IconTile value={edit.emoji} fallback="clean" className="bg-sunken text-muted" />}
+          icon={<ItemIcon value={edit.emoji} fallback="clean" className="h-4 w-4" />}
           onClose={() => setEdit(edit.view || !edit.id ? null : edit.orig)} onEdit={() => { setError(''); setEdit({ ...edit, view: false, orig: edit }); }} onDelete={edit.id && removeChore}>
         {edit.view && (() => {
           const due = dueInfo(edit.dueDate);

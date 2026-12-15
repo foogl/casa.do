@@ -88,12 +88,11 @@ export default function Calendar() {
     <div className="mx-auto max-w-4xl">
       <PageHeader
         title="Kalender"
-        subtitle="Termine, Handy-Kalender & Aufgaben"
         action={(
           <div className="btn-row">
             <FilterButton open={showFilter} onClick={() => setShowFilter(!showFilter)} active={filter.hidden.size > 0} />
-            <button className="btn-ghost" onClick={() => setConnect(true)}><Link2 className="h-4 w-4" /> <span className="hidden sm:inline">Handy-Kalender</span></button>
-            <button className="btn-add" onClick={() => setEdit(newEventFor(selected))}><Plus className="h-4 w-4" /> <span className="hidden sm:inline">Termin</span></button>
+            <button className="icon-btn" title="Handy-Kalender verbinden" aria-label="Handy-Kalender verbinden" onClick={() => setConnect(true)}><Link2 className="h-[18px] w-[18px]" /></button>
+            <button className="icon-add" title="Neuer Termin" aria-label="Neuer Termin" onClick={() => setEdit(newEventFor(selected))}><Plus className="h-[18px] w-[18px]" /></button>
           </div>
         )}
       />
@@ -133,7 +132,7 @@ export default function Calendar() {
         <div className="card p-3 sm:p-4">
           <div className="mb-2 flex items-center justify-between px-2">
             <h2 className="font-semibold">{selected.toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'long' })}</h2>
-            <button className="icon-add" onClick={() => setEdit(newEventFor(selected))}><Plus className="h-4 w-4" /></button>
+            <button className="icon-add" title="Termin an diesem Tag" aria-label="Termin an diesem Tag" onClick={() => setEdit(newEventFor(selected))}><Plus className="h-[18px] w-[18px]" /></button>
           </div>
           {dayItems.length === 0 ? <p className="px-2 py-6 text-center text-sm text-muted">Keine Termine</p> : dayItems.map((it) => <AgendaItem key={it.id} it={it} onOpen={open} />)}
         </div>

@@ -194,7 +194,7 @@ export default function Shopping() {
 
   return (
     <div className="mx-auto max-w-2xl">
-      <PageHeader title="Einkauf" subtitle="Einkaufslisten" action={
+      <PageHeader title="Einkauf" action={
         <ViewMenu prefs={prefs} setPrefs={setPrefs} sorts={[['store', 'Ladenweg (Kategorie)'], ['name', 'Name'], ['new', 'Zuletzt hinzugefügt']]} groups={[['category', 'Kategorie'], ['person', 'Person']]} />
       } />
 
@@ -285,7 +285,7 @@ export default function Shopping() {
       )}
 
       {view && !itemEdit && (
-        <EntryPage back="Zur Einkaufsliste" title={view.name} strike={view.checked} onClose={() => setViewId(null)} onEdit={() => setItemEdit({ ...view })} onDelete={() => removeItem(view)}>
+        <EntryPage back="Zur Einkaufsliste" icon={<CatIcon cat={view.category} className="h-4 w-4" />} title={view.name} strike={view.checked} onClose={() => setViewId(null)} onEdit={() => setItemEdit({ ...view })} onDelete={() => removeItem(view)}>
           <div className="rows">
             {view.quantity && <DetailRow icon={Hash}>{view.quantity}</DetailRow>}
             <DetailRow icon={Tag}>{view.category}</DetailRow>

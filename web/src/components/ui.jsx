@@ -95,13 +95,11 @@ export function Switch({ checked }) {
 }
 
 /** Seitenkopf wie im Dashboard: Titel, Pfad darunter, Aktionen rechts */
-export function PageHeader({ title, subtitle, action }) {
+/** Kopf eines Bereichs: Titel links, Knöpfe rechts auf einer Linie (bewusst ohne Beschreibungstext) */
+export function PageHeader({ title, action }) {
   return (
-    <div className="mb-5 flex items-end justify-between gap-4">
-      <div className="min-w-0">
-        <h1 className="text-xl font-semibold tracking-tight sm:text-2xl">{title}</h1>
-        <p className="mt-0.5 truncate text-sm text-muted">Start <span className="mx-1">·</span> {subtitle || title}</p>
-      </div>
+    <div className="mb-4 flex min-h-10 items-center justify-between gap-4">
+      <h1 className="min-w-0 truncate text-xl font-semibold tracking-tight sm:text-2xl">{title}</h1>
       {action && <div className="btn-row">{action}</div>}
     </div>
   );

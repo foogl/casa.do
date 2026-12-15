@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { CalendarDays, Clock, Info, MapPin, StickyNote, Users } from 'lucide-react';
+import { CalendarCheck, CalendarDays, Clock, Info, MapPin, StickyNote, Tag, Users } from 'lucide-react';
 import { del, post, put } from '../lib/api.js';
 import { useMembers } from '../lib/members.js';
 import { Alert, Avatar, DetailRow, Field, Spinner, Toggle } from './ui.jsx';
@@ -110,13 +110,7 @@ export function EventView({ ev, members = [], onClose, onEdit, onDelete, externa
   const people = (ev.participants || []).map((id) => members.find((m) => m.id === id)).filter(Boolean);
   return (
     <EntryPage back="Zurück" title={ev.title} onClose={onClose} onEdit={onEdit} onDelete={onDelete}
-      icon={<span className="mt-2.5 h-3.5 w-3.5 shrink-0 rounded-full sm:mt-3" style={{ background: color }} />}
-      below={(
-        <div className="mt-2 flex flex-wrap gap-2">
-          {!external && <span className="chip" style={{ background: `${cat[2]}22`, color: cat[2] }}>{cat[1]}</span>}
-          {ev.sourceName && <span className="chip bg-sunken text-muted">{ev.sourceName}</span>}
-        </div>
-      )}>
+      icon={<span className="h-3 w-3 rounded-full" style={{ background: color }} />}>
       <div className="rows">
         <DetailRow icon={CalendarDays}>{multi ? `${fmtDay(start)} – ${fmtDay(lastDay)}` : fmtDay(start)}</DetailRow>
         <DetailRow icon={Clock}>{ev.allDay ? 'ganztägig' : `${fmtTime(start)} – ${fmtTime(end)} Uhr`}</DetailRow>
@@ -124,6 +118,8 @@ export function EventView({ ev, members = [], onClose, onEdit, onDelete, externa
         <DetailRow icon={Users}>{people.length > 0 && (
           <div className="flex flex-wrap gap-2">{people.map((m) => <span key={m.id} className="flex items-center gap-1.5"><Avatar name={m.name} color={m.color} photo={m.photo} size="h-6 w-6 text-[10px]" />{m.name}</span>)}</div>
         )}</DetailRow>
+        <DetailRow icon={Tag}>{!external && cat[1]}</DetailRow>
+        <DetailRow icon={CalendarCheck}>{ev.sourceName}</DetailRow>
         <DetailRow icon={StickyNote}>{ev.description && <p className="whitespace-pre-wrap">{ev.description}</p>}</DetailRow>
         <DetailRow icon={Info}>{external && <span className="text-muted">Aus einem verbundenen Kalender. Ändern kannst du ihn im Kalender des Handys.</span>}</DetailRow>
       </div>

@@ -53,7 +53,7 @@ export default function Systems() {
   if (!isAdmin) {
     return (
       <div>
-        <PageHeader title="Systeme" subtitle="Deine Dienste im Heimnetz" />
+        <PageHeader title="Systeme" />
         <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">{list.map((s) => <SystemTile key={s.id} s={s} status={status} />)}</div>
       </div>
     );
@@ -63,8 +63,7 @@ export default function Systems() {
     <div>
       <PageHeader
         title="Systeme"
-        subtitle={`Weiterleitungen auf *.${domain?.base}, geschützt durch deinen Login`}
-        action={<button className="btn-add" onClick={() => { setError(''); setCatalog(true); }}><Plus className="h-4 w-4" /> <span className="hidden sm:inline">Hinzufügen</span></button>}
+        action={<button className="icon-add" title="System hinzufügen" aria-label="System hinzufügen" onClick={() => { setError(''); setCatalog(true); }}><Plus className="h-[18px] w-[18px]" /></button>}
       />
       <div className="space-y-2">
         {list.map((s, i) => {

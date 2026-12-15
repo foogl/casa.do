@@ -1,10 +1,11 @@
 import { useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { useLocation } from 'react-router-dom';
-import { ArrowLeft, Pencil, Trash2, X } from 'lucide-react';
+import { ArrowLeft, FileText, Pencil, Trash2, X } from 'lucide-react';
 
 // Ein Eintrag (Aufgabe, Termin, Artikel, Buchung …) als volle Seite, überall gleich aufgebaut wie ein Rezept:
-//   Ansehen:    oben rechts Bearbeiten und Löschen, oben links zurück
+//   Ansehen:    oben eine Zeile runder Knöpfe (links Zurück, rechts Bearbeiten und Löschen), darunter die Karte:
+//               erste Zeile ist der Name des Eintrags, danach die Details (DetailRow)
 //   Bearbeiten: oben rechts Löschen und X, unten Speichern (im Formular)
 
 /* Zurück-Taste: ein offener Eintrag verhält sich wie eine eigene Seite. Dafür liegt genau ein Schritt im Verlauf. */
@@ -25,23 +26,23 @@ export const EditButton = (p) => <button type="button" className="icon-btn" titl
 export const DeleteButton = (p) => <button type="button" className="icon-btn !text-danger" title="Löschen" aria-label="Löschen" {...p}><Trash2 className="h-[18px] w-[18px]" /></button>;
 export const CloseButton = (p) => <button type="button" className="icon-btn" title="Schließen" aria-label="Schließen" {...p}><X className="h-[18px] w-[18px]" /></button>;
 
-/** Kopf eines Eintrags: Titel links, Kreisknöpfe rechts */
-export function EntryHead({ title, icon, below, strike, children }) {
+export const BackButton = ({ label = 'Zurück', ...p }) => <button type="button" className="icon-btn" title={label} aria-label={label} {...p}><ArrowLeft className="h-[18px] w-[18px]" /></button>;
+
+/** Kopfzeile: links Zurück und/oder Überschrift, rechts Kreisknöpfe, alles auf einer Linie */
+export function EntryHead({ title, onBack, back, children }) {
   return (
-    <div className="mb-4 flex items-start justify-between gap-3">
-      <div className="flex min-w-0 items-start gap-3">
-        {icon}
-        <div className="min-w-0">
-          <h1 className={`text-2xl font-bold [overflow-wrap:anywhere] sm:text-3xl ${strike ? 'text-muted line-through' : ''}`}>{title}</h1>
-          {below}
-        </div>
+    <div className="mb-4 flex min-h-10 items-center justify-between gap-3">
+      <div className="flex min-w-0 items-center gap-3">
+        {onBack && <BackButton onClick={onBack} label={back} />}
+        {title && <h1 className="min-w-0 text-xl font-semibold tracking-tight [overflow-wrap:anywhere] sm:text-2xl">{title}</h1>}
       </div>
       <div className="btn-row">{children}</div>
     </div>
   );
 }
 
-export default function EntryPage({ title, icon, below, strike, back = 'Zurück', editing = false, onClose, onEdit, onDelete, children }) {
+/** heading: der Titel ist eine Überschrift (z. B. „Kategorien & Limits“) und kein Name eines Eintrags */
+export default function EntryPage({ title, icon, strike, heading = false, back = 'Zurück', editing = false, onClose, onEdit, onDelete, children }) {
   const loc = useLocation();
   const box = useRef(null);
   const close = useRef(onClose);
@@ -74,18 +75,28 @@ export default function EntryPage({ title, icon, below, strike, back = 'Zurück'
     if (loc.key !== key.current.key) leave.current();
   }, [loc.key]);
 
+  const inCard = !editing && !heading;
   const slot = document.getElementById('entry-slot');
   if (!slot) return null;
   return createPortal(
     <div ref={box} data-entry className="fixed inset-x-0 bottom-0 top-[calc(3.5rem+env(safe-area-inset-top,0px))] z-20 overflow-y-auto overscroll-contain bg-canvas px-4 pb-28 pt-5 sm:px-6 lg:absolute lg:inset-0 lg:z-10 lg:px-8 lg:pb-10 lg:pt-7">
       <div className="mx-auto max-w-2xl">
-        {!editing && <button type="button" onClick={onClose} className="mb-4 inline-flex items-center gap-1 text-sm text-muted hover:text-ink"><ArrowLeft className="h-4 w-4" /> {back}</button>}
-        <EntryHead title={title} icon={icon} below={below} strike={strike}>
+        <EntryHead title={inCard ? null : title} onBack={!editing && onClose} back={back}>
           {!editing && onEdit && <EditButton onClick={onEdit} />}
           {onDelete && <DeleteButton onClick={onDelete} />}
           {editing && <CloseButton onClick={onClose} />}
         </EntryHead>
-        <div className={`card ${editing ? 'p-5' : 'px-5 py-2.5'}`}>{children}</div>
+        <div className={`card ${editing ? 'p-5' : 'px-5 py-2.5'}`}>
+          {inCard ? (
+            <div className="rows">
+              <div className="flex items-start gap-3 py-2.5">
+                <span className="mt-1 grid h-4 w-4 shrink-0 place-items-center text-muted">{icon || <FileText className="h-4 w-4" />}</span>
+                <h1 className={`min-w-0 flex-1 text-base font-semibold [overflow-wrap:anywhere] ${strike ? 'text-muted line-through' : ''}`}>{title}</h1>
+              </div>
+              <div>{children}</div>
+            </div>
+          ) : children}
+        </div>
       </div>
     </div>,
     slot,
