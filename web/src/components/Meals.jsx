@@ -180,7 +180,7 @@ function DayTile({ day, meals, compact, onAdd, onOpen }) {
           <div className={`truncate text-sm font-semibold ${today ? 'text-accent' : ''}`}>{dayName(day)}</div>
           <div className="text-xs text-muted">{fmt(day, { day: 'numeric', month: 'short' })}</div>
         </div>
-        {meals.length > 0 && <button type="button" className="icon-add !h-7 !w-7 !rounded-lg" onClick={onAdd} aria-label={`Gericht für ${dayName(day)} hinzufügen`}><Plus className="h-4 w-4" /></button>}
+        {meals.length > 0 && <button type="button" className="icon-add !h-7 !w-7" onClick={onAdd} aria-label={`Gericht für ${dayName(day)} hinzufügen`}><Plus className="h-4 w-4" /></button>}
       </div>
       {meals.length === 0 ? (
         <button type="button" onClick={onAdd} className="flex flex-1 items-center justify-center gap-1.5 rounded-xl border border-dashed border-line text-xs text-muted transition hover:border-accent/50 hover:text-accent" aria-label={`Gericht für ${dayName(day)} planen`}><Plus className="h-4 w-4" /> Planen</button>

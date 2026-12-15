@@ -10,9 +10,9 @@ export default function TotpEnroll({ totp, code, setCode }) {
   const pretty = totp.secret.replace(/(.{4})/g, '$1 ').trim();
   return (
     <div className="space-y-4">
-      <div className="flex gap-2 rounded-2xl bg-sunken p-1 text-sm">
-        <button type="button" onClick={() => setShowQr(true)} className={`flex-1 rounded-xl py-2 font-medium transition ${showQr ? 'bg-surface shadow' : 'opacity-60'}`}>QR-Code scannen</button>
-        <button type="button" onClick={() => setShowQr(false)} className={`flex-1 rounded-xl py-2 font-medium transition ${!showQr ? 'bg-surface shadow' : 'opacity-60'}`}>Auf diesem Handy</button>
+      <div className="flex gap-1 rounded-full bg-sunken p-1 text-sm">
+        <button type="button" onClick={() => setShowQr(true)} className={`flex-1 rounded-full py-2 font-medium transition ${showQr ? 'bg-surface shadow' : 'opacity-60'}`}>QR-Code scannen</button>
+        <button type="button" onClick={() => setShowQr(false)} className={`flex-1 rounded-full py-2 font-medium transition ${!showQr ? 'bg-surface shadow' : 'opacity-60'}`}>Auf diesem Handy</button>
       </div>
 
       {showQr ? (

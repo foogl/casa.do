@@ -265,8 +265,8 @@ export default function Budget() {
       <Modal open={!!edit} onClose={() => setEdit(null)} title={edit?.id ? 'Buchung bearbeiten' : edit?.type === 'income' ? 'Neue Einnahme' : 'Neue Ausgabe'}>
         {edit && (
           <form onSubmit={save} className="space-y-4">
-            <div className="grid grid-cols-2 gap-1 rounded-xl border border-line p-1 text-sm">
-              {[['expense', 'Ausgabe'], ['income', 'Einnahme']].map(([k, l]) => <button type="button" key={k} onClick={() => setEdit({ ...edit, type: k })} className={`rounded-lg py-2 font-medium ${edit.type === k ? (k === 'expense' ? 'bg-danger/10 text-danger' : 'bg-success/10 text-success') : 'text-muted'}`}>{l}</button>)}
+            <div className="grid grid-cols-2 gap-1 rounded-full border border-line p-1 text-sm">
+              {[['expense', 'Ausgabe'], ['income', 'Einnahme']].map(([k, l]) => <button type="button" key={k} onClick={() => setEdit({ ...edit, type: k })} className={`rounded-full py-2 font-medium ${edit.type === k ? (k === 'expense' ? 'bg-danger/10 text-danger' : 'bg-success/10 text-success') : 'text-muted'}`}>{l}</button>)}
             </div>
             <div className="relative"><input className="input !py-5 text-center text-3xl font-semibold" inputMode="decimal" required autoFocus placeholder="0,00" value={edit.amountText} onChange={(e) => setEdit({ ...edit, amountText: e.target.value.replace(/[^\d.,]/g, '') })} /><span className="absolute right-5 top-1/2 -translate-y-1/2 text-xl text-muted">€</span></div>
             <Field label="Wofür?"><input className="input" value={edit.description} onChange={(e) => setEdit({ ...edit, description: e.target.value })} placeholder={edit.type === 'income' ? 'z. B. Gehalt' : 'z. B. Wocheneinkauf Rewe'} /></Field>

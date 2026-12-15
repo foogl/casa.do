@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { ArrowUpRight, Bell, CalendarClock, CheckSquare, MoreHorizontal, Send, ShoppingCart, Sparkles, X } from 'lucide-react';
+import { ArrowUpRight, Bell, CalendarClock, Check, MoreHorizontal, ShoppingCart, X } from 'lucide-react';
 import { useAuth } from '../lib/auth.jsx';
 import { MODULES } from '../lib/modules.js';
 import { get, iconUrl, post } from '../lib/api.js';
@@ -8,6 +8,8 @@ import { useLive } from '../lib/live.js';
 import EventModal, { fromEvent } from '../components/EventModal.jsx';
 import { ExternalEventDetail } from './Calendar.jsx';
 import { Spinner } from '../components/ui.jsx';
+import { PromptButton, PromptSend, PromptShell, promptInput } from '../components/PromptBar.jsx';
+import AiIcon from '../components/AiIcon.jsx';
 import { MealWeek, todayYmd } from '../components/Meals.jsx';
 import { ItemIcon } from '../lib/icons.jsx';
 import { useUiPrefs } from '../lib/uiPrefs.jsx';
@@ -35,7 +37,7 @@ function AskBar() {
   if (!ai.enabled) {
     return user.role === 'admin' ? (
       <Link to="/einstellungen" className="card mb-5 flex items-center gap-3 p-3.5 transition hover:border-accent/40">
-        <span className="grid h-9 w-9 place-items-center rounded-xl bg-accent-soft text-accent"><Sparkles className="h-[18px] w-[18px]" /></span>
+        <span className="grid h-9 w-9 place-items-center rounded-xl bg-ai-soft text-ai"><AiIcon className="h-5 w-5" /></span>
         <span className="flex-1 text-sm"><b>KI-Assistent einrichten</b><span className="text-muted"> – dann kannst du hier mit allen Bereichen schreiben.</span></span>
         <ArrowUpRight className="h-4 w-4 text-muted" />
       </Link>
@@ -43,14 +45,14 @@ function AskBar() {
   }
   return (
     <div className="mb-5">
-      <form className="card flex items-center gap-1.5 p-1.5" onSubmit={(e) => { e.preventDefault(); if (text.trim()) { openAssistant(text.trim()); setText(''); } }}>
-        <span className="grid h-9 w-9 shrink-0 place-items-center text-accent"><Sparkles className="h-5 w-5" /></span>
-        <input value={text} onChange={(e) => setText(e.target.value)} className="min-w-0 flex-1 bg-transparent py-2 text-[15px] outline-none placeholder:text-muted" placeholder="Was kann ich für euch tun? z. B. „Milch ist alle“" />
-        <button className="btn-primary h-9 !px-3" disabled={!text.trim()}><Send className="h-4 w-4" /><span className="hidden sm:inline">Fragen</span></button>
+      <form onSubmit={(e) => { e.preventDefault(); if (text.trim()) { openAssistant(text.trim()); setText(''); } }}>
+        <PromptShell left={<PromptButton><AiIcon className="h-[22px] w-[22px]" /></PromptButton>} right={<PromptSend ready={!!text.trim()} label="Fragen" />}>
+          <input value={text} onChange={(e) => setText(e.target.value)} className={promptInput} placeholder="Was kann ich für euch tun? z. B. „Milch ist alle“" />
+        </PromptShell>
       </form>
       {sugg.length > 0 && (
-        <div className="mt-2 flex gap-1.5 overflow-x-auto pb-1">
-          {sugg.map((s) => <button key={s.text} onClick={() => openAssistant(s.text)} className="pill">{s.text}</button>)}
+        <div className="no-scrollbar mt-3 flex gap-2 overflow-x-auto">
+          {sugg.map((s) => <button key={s.text} onClick={() => openAssistant(s.text)} className="ai-chip">{s.text}</button>)}
         </div>
       )}
     </div>
@@ -123,7 +125,7 @@ export function SystemTile({ s, status }) {
   );
 }
 
-const TABS = [['tasks', 'Aufgaben', CheckSquare], ['events', 'Termine', CalendarClock], ['shopping', 'Einkauf', ShoppingCart]];
+const TABS = [['tasks', 'Aufgaben', Check], ['events', 'Termine', CalendarClock], ['shopping', 'Einkauf', ShoppingCart]];
 
 function WeekPanel({ d, onDone }) {
   const nav = useNavigate();

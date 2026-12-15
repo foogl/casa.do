@@ -75,7 +75,7 @@ export default function Members() {
               </div>
               <div className="truncate text-xs text-muted">{u.email}{u.lastSeen ? ` · zuletzt ${new Date(u.lastSeen).toLocaleDateString('de-DE')}` : ''}</div>
             </div>
-            {u.id !== user.id && <button className="rounded-xl p-2 hover:bg-sunken" onClick={() => { setMenu(u); setResult(null); setError(''); }}><MoreHorizontal className="h-5 w-5" /></button>}
+            {u.id !== user.id && <button className="rounded-full p-2 hover:bg-sunken" onClick={() => { setMenu(u); setResult(null); setError(''); }}><MoreHorizontal className="h-5 w-5" /></button>}
           </div>
         ))}
       </div>
@@ -91,7 +91,7 @@ export default function Members() {
                   <div className="truncate font-medium">{i.email}</div>
                   <div className="text-xs text-muted">gültig bis {new Date(i.expiresAt).toLocaleDateString('de-DE')}</div>
                 </div>
-                <button className="rounded-xl p-2 hover:bg-sunken" title="Zurückziehen" onClick={() => act(() => del(`/api/invites/${i.id}`))}><X className="h-5 w-5" /></button>
+                <button className="rounded-full p-2 hover:bg-sunken" title="Zurückziehen" onClick={() => act(() => del(`/api/invites/${i.id}`))}><X className="h-5 w-5" /></button>
               </div>
             ))}
           </div>

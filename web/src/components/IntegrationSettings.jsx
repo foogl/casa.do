@@ -107,9 +107,9 @@ function AccountCalendars({ account, onChanged }) {
                 <div className="truncate text-sm font-medium">{c.name}{c.primary && <span className="ml-1.5 text-xs text-muted">Hauptkalender</span>}</div>
                 {a && <div className="text-xs text-muted">{mode === 'sync' ? 'Zwei-Wege-Abgleich' : 'wird angezeigt'}{a.lastSync ? ` · ${new Date(a.lastSync).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' })}` : ''}</div>}
               </div>
-              <div className="ml-auto flex rounded-xl bg-sunken p-0.5 text-xs">
+              <div className="ml-auto flex rounded-full bg-sunken p-0.5 text-xs">
                 {MODES.filter(([m]) => m !== 'sync' || c.writable).map(([m, label]) => (
-                  <button key={m} disabled={busy === c.id} onClick={() => mode !== m && setMode(c, m)} className={`rounded-lg px-2.5 py-1.5 font-medium transition ${mode === m ? 'bg-surface shadow' : 'opacity-60 hover:opacity-100'}`}>{busy === c.id && mode !== m ? '…' : label}</button>
+                  <button key={m} disabled={busy === c.id} onClick={() => mode !== m && setMode(c, m)} className={`rounded-full px-2.5 py-1.5 font-medium transition ${mode === m ? 'bg-surface shadow' : 'opacity-60 hover:opacity-100'}`}>{busy === c.id && mode !== m ? '…' : label}</button>
                 ))}
               </div>
             </div>
@@ -161,9 +161,9 @@ function AccountTaskLists({ account, onChanged, onReconnect }) {
                 <div className="truncate text-sm font-medium">{l.name}</div>
                 {a && <div className="text-xs text-muted">Abgleich mit „To-dos“{a.lastSync ? ` · ${new Date(a.lastSync).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' })}` : ''}</div>}
               </div>
-              <div className="ml-auto flex rounded-xl bg-sunken p-0.5 text-xs">
+              <div className="ml-auto flex rounded-full bg-sunken p-0.5 text-xs">
                 {[[false, 'Aus'], [true, 'Abgleichen']].map(([on, label]) => (
-                  <button key={label} disabled={busy === l.id} onClick={() => !!a !== on && toggle(l, on)} className={`rounded-lg px-2.5 py-1.5 font-medium transition ${!!a === on ? 'bg-surface shadow' : 'opacity-60 hover:opacity-100'}`}>{busy === l.id && !!a !== on ? '…' : label}</button>
+                  <button key={label} disabled={busy === l.id} onClick={() => !!a !== on && toggle(l, on)} className={`rounded-full px-2.5 py-1.5 font-medium transition ${!!a === on ? 'bg-surface shadow' : 'opacity-60 hover:opacity-100'}`}>{busy === l.id && !!a !== on ? '…' : label}</button>
                 ))}
               </div>
             </div>
@@ -219,7 +219,7 @@ export default function IntegrationSettings() {
         <div className="flex items-center gap-2">
           <span className="grid h-8 w-8 place-items-center rounded-xl bg-sunken"><GoogleMark /></span>
           <h3 className="flex-1 text-sm font-semibold">Google Kalender & Tasks</h3>
-          {hasCalendars && <button className="rounded-xl p-2 hover:bg-sunken" title="Jetzt abgleichen" onClick={syncNow}><RefreshCw className={`h-4 w-4 ${syncing ? 'animate-spin' : ''}`} /></button>}
+          {hasCalendars && <button className="rounded-full p-2 hover:bg-sunken" title="Jetzt abgleichen" onClick={syncNow}><RefreshCw className={`h-4 w-4 ${syncing ? 'animate-spin' : ''}`} /></button>}
         </div>
         <p className="text-sm text-muted">„Anzeigen“ zeigt die Termine im casadu-Kalender. „Abgleichen“ hält einen Google-Kalender und die casadu-Termine in beide Richtungen gleich, etwa euren Familienkalender. Google-Tasks-Listen erscheinen unter Aufgaben → To-dos (nur für dich) und werden in beide Richtungen abgeglichen.</p>
         <Alert>{notice.error}</Alert><Alert tone="success">{notice.ok}</Alert>
@@ -228,7 +228,7 @@ export default function IntegrationSettings() {
           <div key={a.id} className="space-y-2 rounded-2xl border border-line p-3">
             <div className="flex items-center gap-2">
               <div className="min-w-0 flex-1 truncate text-sm font-semibold">{a.account}</div>
-              <button className="rounded-xl p-2 text-danger hover:bg-danger/10" title="Trennen" onClick={async () => { if (await askDelete(`${a.account} trennen?`, 'Bereits abgeglichene Termine bleiben in casadu und in Google erhalten.', 'Trennen')) { await del(`/api/integrations/${a.id}`); load(); } }}><Trash2 className="h-4 w-4" /></button>
+              <button className="rounded-full p-2 text-danger hover:bg-danger/10" title="Trennen" onClick={async () => { if (await askDelete(`${a.account} trennen?`, 'Bereits abgeglichene Termine bleiben in casadu und in Google erhalten.', 'Trennen')) { await del(`/api/integrations/${a.id}`); load(); } }}><Trash2 className="h-4 w-4" /></button>
             </div>
             {a.error && <Alert>{a.error}</Alert>}
             <div className="text-xs font-semibold uppercase tracking-wide text-muted">Kalender</div>

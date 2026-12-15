@@ -1,12 +1,14 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { ArrowLeft, CalendarPlus, Check, Camera, ChefHat, Clock, CookingPot, ExternalLink, Heart, Link2, Minus, Pencil, Plus, ShoppingCart, Sparkles, Tag, Trash2, Type, Users } from 'lucide-react';
+import { ArrowLeft, CalendarPlus, Check, Camera, ChefHat, Clock, CookingPot, ExternalLink, Heart, Link2, Minus, Pencil, Plus, ShoppingCart, Tag, Trash2, Type, Users } from 'lucide-react';
 import { del, get, post, put } from '../lib/api.js';
 import { useLive } from '../lib/live.js';
 import { matchRecipe, scale, scaleText } from '../lib/recipes.js';
 import { MealForm, todayYmd } from '../components/Meals.jsx';
 import { Alert, Empty, Field, Modal, PageHeader, Spinner } from '../components/ui.jsx';
 import { askDelete } from '../components/Dialog.jsx';
+import { PromptButton, PromptSend, PromptShell, promptInput } from '../components/PromptBar.jsx';
+import AiIcon from '../components/AiIcon.jsx';
 import { PillMenu, QuickAdd, ViewMenu, groupList, useViewPrefs } from '../components/QuickAdd.jsx';
 import AssistantButton, { resizeImage, useAiStatus } from '../components/Assistant.jsx';
 
@@ -114,7 +116,7 @@ function ImportModal({ open, onClose, onImported, initial }) {
         )}
         {mode !== 'url' && !ai?.enabled && <Alert tone="info">Dafür muss in den Einstellungen eine KI eingerichtet sein.</Alert>}
         <Alert>{error}</Alert>
-        <button className="btn-primary w-full" disabled={busy || (mode === 'url' ? !url : mode === 'text' ? !text : !image)} onClick={run}>{busy ? <><Spinner /> Lese Rezept …</> : <><Sparkles className="h-4 w-4" /> Importieren</>}</button>
+        <button className="btn-primary w-full" disabled={busy || (mode === 'url' ? !url : mode === 'text' ? !text : !image)} onClick={run}>{busy ? <><Spinner /> Lese Rezept …</> : <><AiIcon mono className="h-4 w-4" /> Importieren</>}</button>
       </div>
     </Modal>
   );
@@ -229,23 +231,23 @@ function RecipeDetail({ id }) {
             {r.sourceUrl && <a href={r.sourceUrl} target="_blank" rel="noopener" className="chip bg-sunken"><ExternalLink className="h-3 w-3" /> Quelle</a>}
           </div>
         </div>
-        <div className="flex shrink-0 gap-1">
-          <button className="rounded-xl p-2 hover:bg-sunken" onClick={async () => { const x = await post(`/api/recipes/${r.id}/favorite`); setR({ ...r, favorite: x.favorite }); }}><Heart className={`h-5 w-5 ${r.favorite ? 'fill-danger text-danger' : ''}`} /></button>
-          <button className="rounded-xl p-2 hover:bg-sunken" onClick={() => setEditing(true)}><Pencil className="h-5 w-5" /></button>
-          <button className="rounded-xl p-2 text-danger hover:bg-danger/10" onClick={async () => { if (await askDelete('Rezept löschen?', `„${r.title}“ wird endgültig gelöscht.`)) { await del(`/api/recipes/${r.id}`); nav('/rezepte'); } }}><Trash2 className="h-5 w-5" /></button>
+        <div className="btn-group">
+          <button className="icon-btn" aria-label="Favorit" onClick={async () => { const x = await post(`/api/recipes/${r.id}/favorite`); setR({ ...r, favorite: x.favorite }); }}><Heart className={`h-5 w-5 ${r.favorite ? 'fill-danger text-danger' : ''}`} /></button>
+          <button className="icon-btn" aria-label="Bearbeiten" onClick={() => setEditing(true)}><Pencil className="h-5 w-5" /></button>
+          <button className="icon-btn !text-danger" aria-label="Löschen" onClick={async () => { if (await askDelete('Rezept löschen?', `„${r.title}“ wird endgültig gelöscht.`)) { await del(`/api/recipes/${r.id}`); nav('/rezepte'); } }}><Trash2 className="h-5 w-5" /></button>
         </div>
       </div>
 
       {ai?.enabled && (
         <div className="mb-4">
-          <form className="card flex items-center gap-1.5 p-1.5" onSubmit={(e) => { e.preventDefault(); aiEdit(); }}>
-            <span className="grid h-9 w-9 shrink-0 place-items-center text-accent"><Sparkles className="h-5 w-5" /></span>
-            <input className="min-w-0 flex-1 bg-transparent py-2 text-[15px] outline-none placeholder:text-muted" value={wish} onChange={(e) => setWish(e.target.value)} disabled={aiBusy}
-              placeholder="Mit KI ändern, z. B. „ohne Pilze“ oder „mit Hähnchen statt Rind“" />
-            <button className="btn-primary h-9 !px-3" disabled={!wish.trim() || aiBusy}>{aiBusy ? <Spinner className="h-4 w-4" /> : <Sparkles className="h-4 w-4" />}<span className="hidden sm:inline">{aiBusy ? 'Ändere …' : 'Ändern'}</span></button>
+          <form onSubmit={(e) => { e.preventDefault(); aiEdit(); }}>
+            <PromptShell left={<PromptButton><AiIcon className="h-[22px] w-[22px]" /></PromptButton>} right={<PromptSend ready={!!wish.trim()} busy={aiBusy} label="Ändern" />}>
+              <input className={promptInput} value={wish} onChange={(e) => setWish(e.target.value)} disabled={aiBusy}
+                placeholder="Mit KI ändern, z. B. „ohne Pilze“ oder „mit Hähnchen statt Rind“" />
+            </PromptShell>
           </form>
-          <div className="mt-2 flex gap-1.5 overflow-x-auto pb-1">
-            {AI_EDIT_IDEAS.map((t) => <button key={t} type="button" disabled={aiBusy} onClick={() => aiEdit(t)} className="pill">{t}</button>)}
+          <div className="no-scrollbar mt-3 flex gap-2 overflow-x-auto">
+            {AI_EDIT_IDEAS.map((t) => <button key={t} type="button" disabled={aiBusy} onClick={() => aiEdit(t)} className="ai-chip">{t}</button>)}
           </div>
           {aiError && <div className="mt-2"><Alert>{aiError}</Alert></div>}
         </div>
@@ -255,10 +257,10 @@ function RecipeDetail({ id }) {
         <section className="card h-fit p-5">
           <div className="mb-3 flex items-center justify-between">
             <h2 className="font-semibold">Zutaten</h2>
-            <div className="flex items-center gap-2 rounded-xl bg-sunken p-1">
-              <button className="icon-remove !h-7 !w-7 !rounded-lg" onClick={() => setServings(Math.max(1, servings - 1))}><Minus className="h-4 w-4" /></button>
+            <div className="flex items-center gap-2 rounded-full bg-sunken p-1">
+              <button className="icon-remove !h-7 !w-7" onClick={() => setServings(Math.max(1, servings - 1))}><Minus className="h-4 w-4" /></button>
               <span className="flex items-center gap-1 text-sm font-semibold"><Users className="h-3.5 w-3.5" />{servings}</span>
-              <button className="icon-add !h-7 !w-7 !rounded-lg" onClick={() => setServings(servings + 1)}><Plus className="h-4 w-4" /></button>
+              <button className="icon-add !h-7 !w-7" onClick={() => setServings(servings + 1)}><Plus className="h-4 w-4" /></button>
             </div>
           </div>
           <ul className="space-y-2 text-sm">

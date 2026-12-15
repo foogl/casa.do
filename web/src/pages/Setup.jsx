@@ -187,7 +187,7 @@ export default function Setup() {
                     <option value="members">Alle Mitglieder</option>
                     <option value="public">Ohne Login</option>
                   </select>
-                  <button type="button" className="rounded-xl p-2 hover:bg-sunken" onClick={() => setSystems(systems.filter((_, j) => j !== i))}>
+                  <button type="button" className="rounded-full p-2 hover:bg-sunken" onClick={() => setSystems(systems.filter((_, j) => j !== i))}>
                     <Trash2 className="h-4 w-4" />
                   </button>
                 </div>

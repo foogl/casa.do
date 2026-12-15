@@ -1,8 +1,10 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { CalendarDays, Camera, Check, CheckSquare, ChefHat, ListChecks, Send, ShoppingCart, Sparkles, Wallet, X } from 'lucide-react';
+import { CalendarDays, Camera, Check, ChefHat, ListChecks, ShoppingCart, Wallet, X } from 'lucide-react';
 import { get, post } from '../lib/api.js';
 import { Spinner } from './ui.jsx';
+import { PromptButton, PromptSend, PromptShell, promptInput } from './PromptBar.jsx';
+import AiIcon from './AiIcon.jsx';
 
 let statusCache = null;
 export function useAiStatus() {
@@ -32,7 +34,7 @@ function ActionPreview({ actions }) {
   return (
     <div className="space-y-2 text-sm">
       {a.shopping_items?.length > 0 && <Block icon={ShoppingCart} title="Einkauf">{a.shopping_items.map((i) => `${i.quantity ? `${i.quantity} ` : ''}${i.name}`).join(', ')}</Block>}
-      {a.tasks?.length > 0 && <Block icon={CheckSquare} title="Aufgaben">{a.tasks.map((t, i) => <div key={i}>{t.title}{t.assignee ? ` · ${t.assignee}` : ''}{t.due_date ? ` · fällig ${new Date(`${t.due_date}T12:00`).toLocaleDateString('de-DE')}` : ''}{t.repeat_unit ? ` · alle ${t.repeat_every || 1} ${{ day: 'Tag(e)', week: 'Woche(n)', month: 'Monat(e)' }[t.repeat_unit]}` : ''}</div>)}</Block>}
+      {a.tasks?.length > 0 && <Block icon={Check} title="Aufgaben">{a.tasks.map((t, i) => <div key={i}>{t.title}{t.assignee ? ` · ${t.assignee}` : ''}{t.due_date ? ` · fällig ${new Date(`${t.due_date}T12:00`).toLocaleDateString('de-DE')}` : ''}{t.repeat_unit ? ` · alle ${t.repeat_every || 1} ${{ day: 'Tag(e)', week: 'Woche(n)', month: 'Monat(e)' }[t.repeat_unit]}` : ''}</div>)}</Block>}
       {a.events?.length > 0 && <Block icon={CalendarDays} title="Termine">{a.events.map((e, i) => <div key={i}>{e.title} · {e.all_day ? new Date(e.start).toLocaleDateString('de-DE') : fmtDate(e.start)}</div>)}</Block>}
       {a.transactions?.length > 0 && <Block icon={Wallet} title="Budget">{a.transactions.map((t, i) => <div key={i}>{t.description}: {Number(t.amount).toLocaleString('de-DE', { style: 'currency', currency: 'EUR' })}</div>)}</Block>}
       {a.complete_tasks?.length > 0 && <Block icon={ListChecks} title="Als erledigt abhaken">{a.complete_tasks.join(', ')}</Block>}
@@ -109,15 +111,15 @@ export function AssistantChat({ module = 'start', placeholder = 'Frag mich etwas
       <div ref={scrollRef} className={`min-h-0 space-y-3 overflow-y-auto overscroll-contain ${inline ? `max-h-[55vh] ${messages.length ? 'pb-3' : ''}` : 'flex-1 pb-3'}`}>
         {messages.length === 0 && inline && examples.length > 0 && (
           <div className="no-scrollbar flex flex-nowrap gap-2 overflow-x-auto pb-3">
-            {examples.map((ex) => { const t = typeof ex === 'string' ? ex : ex.text; return <button key={t} onClick={() => send(t)} className="shrink-0 whitespace-nowrap rounded-lg border border-line bg-surface-2 px-3 py-1.5 text-left text-xs text-muted hover:text-ink">{t}</button>; })}
+            {examples.map((ex) => { const t = typeof ex === 'string' ? ex : ex.text; return <button key={t} onClick={() => send(t)} className="ai-chip">{t}</button>; })}
           </div>
         )}
         {messages.length === 0 && !inline && (
           <div className="space-y-3 py-4 text-center">
-            <div className="mx-auto grid h-12 w-12 place-items-center rounded-2xl bg-accent-soft text-accent"><Sparkles className="h-6 w-6" /></div>
+            <div className="mx-auto grid h-12 w-12 place-items-center rounded-2xl bg-ai-soft text-ai"><AiIcon className="h-7 w-7" /></div>
             <p className="text-sm text-muted">Sag mir, was ich erledigen soll. Ich bereite alles vor, du bestätigst.</p>
             <div className="flex flex-wrap justify-center gap-2">
-              {examples.map((ex) => <button key={ex} onClick={() => send(ex)} className="rounded-lg border border-line bg-surface-2 px-3 py-1.5 text-xs text-muted hover:text-ink">{ex}</button>)}
+              {examples.map((ex) => <button key={ex} onClick={() => send(ex)} className="ai-chip !shrink !whitespace-normal">{ex}</button>)}
             </div>
           </div>
         )}
@@ -139,7 +141,7 @@ export function AssistantChat({ module = 'start', placeholder = 'Frag mich etwas
               )}
               {m.suggestions?.length > 0 && i === messages.length - 1 && !busy && (
                 <div className="mt-3 flex flex-wrap gap-1.5">
-                  {m.suggestions.map((x) => <button key={x} onClick={() => send(x)} className="rounded-lg border border-line bg-surface px-3 py-1 text-left text-xs text-accent hover:bg-surface-2">{x}</button>)}
+                  {m.suggestions.map((x) => <button key={x} onClick={() => send(x)} className="ai-chip !shrink !whitespace-normal text-left !text-accent">{x}</button>)}
                 </div>
               )}
             </div>
@@ -151,11 +153,12 @@ export function AssistantChat({ module = 'start', placeholder = 'Frag mich etwas
       {image && (
         <div className="mb-2 flex items-center gap-2"><img src={image.preview} alt="" className="h-14 rounded-xl" /><button onClick={() => setImage(null)} className="rounded-full p-1 hover:bg-sunken"><X className="h-4 w-4" /></button></div>
       )}
-      <form onSubmit={(e) => { e.preventDefault(); send(); }} className="flex items-end gap-2">
+      <form onSubmit={(e) => { e.preventDefault(); send(); }}>
         <input ref={fileRef} type="file" accept="image/*" hidden onChange={async (e) => { const f = e.target.files?.[0]; if (f) setImage(await resizeImage(f)); e.target.value = ''; }} />
-        <button type="button" onClick={() => fileRef.current?.click()} className="btn-ghost !p-2.5" title="Foto anhängen"><Camera className="h-5 w-5" /></button>
-        <textarea rows={1} className="input max-h-32 min-h-[44px] resize-none" placeholder={placeholder} value={text} onChange={(e) => setText(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send(); } }} />
-        <button className="btn-primary !p-2.5" disabled={busy || !text.trim()}><Send className="h-5 w-5" /></button>
+        <PromptShell left={<PromptButton title="Foto anhängen" onClick={() => fileRef.current?.click()}><Camera className="h-5 w-5" /></PromptButton>}
+          right={<PromptSend ready={!!text.trim()} busy={busy} label="Senden" />}>
+        <textarea rows={1} className="max-h-32 min-h-10 min-w-0 flex-1 resize-none bg-transparent px-2 py-2 text-[15px] leading-6 outline-none [field-sizing:content] placeholder:text-muted" placeholder={placeholder} value={text} onChange={(e) => setText(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send(); } }} />
+        </PromptShell>
       </form>
       {inline && messages.length > 0 && <button onClick={() => setMessages([])} className="mt-2 self-end text-xs text-muted hover:text-ink">Neues Gespräch</button>}
     </div>
@@ -177,7 +180,7 @@ export function AssistantProvider({ children }) {
         <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/55 backdrop-blur-[2px] sm:items-center" onClick={() => setOpen(null)}>
           <div className="card w-full max-w-lg rounded-b-none p-4 shadow-2xl sm:rounded-2xl sm:p-5" onClick={(e) => e.stopPropagation()}>
             <div className="mb-3 flex items-center justify-between">
-              <h2 className="flex items-center gap-2 font-semibold"><span className="grid h-8 w-8 place-items-center rounded-lg bg-accent-soft text-accent"><Sparkles className="h-4 w-4" /></span> KI-Assistent</h2>
+              <h2 className="flex items-center gap-2 font-semibold"><span className="grid h-8 w-8 place-items-center rounded-lg bg-ai-soft text-ai"><AiIcon className="h-5 w-5" /></span> KI-Assistent</h2>
               <button className="icon-btn" onClick={() => setOpen(null)} aria-label="Schließen"><X className="h-4 w-4" /></button>
             </div>
             <AssistantChat key={open.key} module={cfg.module || 'start'} examples={cfg.examples || []} placeholder={cfg.placeholder} onApplied={cfg.onApplied} initial={open.text} />

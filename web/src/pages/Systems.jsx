@@ -71,8 +71,8 @@ export default function Systems() {
           return (
             <div key={s.id} className="card flex items-center gap-3 p-3 sm:p-4">
               <div className="flex flex-col">
-                <button className="rounded-lg p-1 text-muted hover:bg-sunken disabled:opacity-20" disabled={i === 0} onClick={() => move(i, -1)} aria-label="Nach oben"><ArrowUp className="h-4 w-4" /></button>
-                <button className="rounded-lg p-1 text-muted hover:bg-sunken disabled:opacity-20" disabled={i === list.length - 1} onClick={() => move(i, 1)} aria-label="Nach unten"><ArrowDown className="h-4 w-4" /></button>
+                <button className="rounded-full p-1 text-muted hover:bg-sunken disabled:opacity-20" disabled={i === 0} onClick={() => move(i, -1)} aria-label="Nach oben"><ArrowUp className="h-4 w-4" /></button>
+                <button className="rounded-full p-1 text-muted hover:bg-sunken disabled:opacity-20" disabled={i === list.length - 1} onClick={() => move(i, 1)} aria-label="Nach unten"><ArrowDown className="h-4 w-4" /></button>
               </div>
               <div className="relative grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-sunken">
                 {s.icon && <img src={iconUrl(s.icon)} alt="" className="h-7 w-7" />}
@@ -86,7 +86,7 @@ export default function Systems() {
                 </div>
                 <div className="truncate text-xs text-muted"><a href={s.url} target="_blank" rel="noopener" className="hover:underline">{s.subdomain}.{domain?.base}</a> → {s.targetUrl}</div>
               </div>
-              <button className="rounded-xl p-2 hover:bg-sunken" onClick={() => { setError(''); setEdit({ ...s }); }} aria-label="Bearbeiten"><Pencil className="h-4 w-4" /></button>
+              <button className="rounded-full p-2 hover:bg-sunken" onClick={() => { setError(''); setEdit({ ...s }); }} aria-label="Bearbeiten"><Pencil className="h-4 w-4" /></button>
             </div>
           );
         })}

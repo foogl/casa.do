@@ -114,9 +114,9 @@ export default function SystemSettings() {
                 <div className="font-medium">{new Date(b.date).toLocaleString('de-DE', { weekday: 'short', day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' })}</div>
                 <div className="text-xs text-muted">{KIND[b.kind] || b.kind} · v{b.version} · {size(b.size)}</div>
               </div>
-              <a className="rounded-lg p-2 text-muted hover:bg-sunken" href={`/api/system/backups/${encodeURIComponent(b.id)}/download`} title="Herunterladen"><Download className="h-4 w-4" /></a>
-              <button className="rounded-lg p-2 text-muted hover:bg-sunken" disabled={running} title="Wiederherstellen" onClick={async () => (await askConfirm({ title: 'Diesen Stand wiederherstellen?', text: 'Alle Änderungen danach gehen verloren. Vorher wird automatisch noch einmal gesichert.', ok: 'Wiederherstellen', danger: true, icon: RotateCcw })) && act(() => post(`/api/system/backups/${encodeURIComponent(b.id)}/restore`), 'Wiederherstellung läuft …')}><RotateCcw className="h-4 w-4" /></button>
-              <button className="rounded-lg p-2 text-muted hover:text-danger" title="Löschen" onClick={async () => (await askDelete('Sicherung löschen?', 'Dieser Stand lässt sich danach nicht mehr wiederherstellen.')) && act(() => del(`/api/system/backups/${encodeURIComponent(b.id)}`))}><Trash2 className="h-4 w-4" /></button>
+              <a className="rounded-full p-2 text-muted hover:bg-sunken" href={`/api/system/backups/${encodeURIComponent(b.id)}/download`} title="Herunterladen"><Download className="h-4 w-4" /></a>
+              <button className="rounded-full p-2 text-muted hover:bg-sunken" disabled={running} title="Wiederherstellen" onClick={async () => (await askConfirm({ title: 'Diesen Stand wiederherstellen?', text: 'Alle Änderungen danach gehen verloren. Vorher wird automatisch noch einmal gesichert.', ok: 'Wiederherstellen', danger: true, icon: RotateCcw })) && act(() => post(`/api/system/backups/${encodeURIComponent(b.id)}/restore`), 'Wiederherstellung läuft …')}><RotateCcw className="h-4 w-4" /></button>
+              <button className="rounded-full p-2 text-muted hover:text-danger" title="Löschen" onClick={async () => (await askDelete('Sicherung löschen?', 'Dieser Stand lässt sich danach nicht mehr wiederherstellen.')) && act(() => del(`/api/system/backups/${encodeURIComponent(b.id)}`))}><Trash2 className="h-4 w-4" /></button>
             </div>
           ))}
         </div>

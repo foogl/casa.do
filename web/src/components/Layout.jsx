@@ -5,7 +5,7 @@ import InstallBanner from './InstallBanner.jsx';
 import AppUpdateBanner from './AppUpdateBanner.jsx';
 import { Link, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import {
-  CalendarClock, CheckSquare, ChefHat, ChevronDown, LogOut, Menu, Search, Server,
+  CalendarClock, Check, ChefHat, ChevronDown, LogOut, Menu, Search, Server,
   Settings, ShoppingCart, Users, Wallet, X,
 } from 'lucide-react';
 import { useAuth } from '../lib/auth.jsx';
@@ -45,13 +45,13 @@ function useIsActive(linkedIds) {
 
 function NavItem({ to, label, icon: Icon, onClick, active }) {
   return (
-    <Link to={to} onClick={onClick} className={`flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition ${active ? 'bg-accent-soft text-accent' : 'text-ink/80 hover:bg-sunken hover:text-ink'}`}>
+    <Link to={to} onClick={onClick} className={`flex items-center gap-3 rounded-full px-3.5 py-2.5 text-sm font-medium transition ${active ? 'bg-accent-soft text-accent' : 'text-ink/80 hover:bg-sunken hover:text-ink'}`}>
       <Icon className="h-[18px] w-[18px]" strokeWidth={1.8} /> <span className="truncate">{label}</span>
     </Link>
   );
 }
 
-const TYPE_ICON = { task: CheckSquare, shopping: ShoppingCart, recipe: ChefHat, event: CalendarClock, budget: Wallet, system: Server };
+const TYPE_ICON = { task: Check, shopping: ShoppingCart, recipe: ChefHat, event: CalendarClock, budget: Wallet, system: Server };
 const TYPE_LABEL = { task: 'Aufgaben', shopping: 'Einkauf', recipe: 'Rezepte', event: 'Termine', budget: 'Budget', system: 'Systeme' };
 
 function SearchBox({ autoFocus, onDone }) {

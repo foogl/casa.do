@@ -78,7 +78,7 @@ export default function NotificationSettings() {
                 <Smartphone className="h-4 w-4 text-muted" />
                 <span className="flex-1">{d.device || 'Gerät'}</span>
                 <span className="text-xs text-muted">{d.lastUsed ? `zuletzt ${new Date(d.lastUsed).toLocaleDateString('de-DE')}` : 'neu'}</span>
-                <button className="rounded-lg p-1.5 text-muted hover:text-danger" onClick={() => act(() => del(`/api/push/devices/${d.id}`))}><Trash2 className="h-4 w-4" /></button>
+                <button className="rounded-full p-1.5 text-muted hover:text-danger" onClick={() => act(() => del(`/api/push/devices/${d.id}`))}><Trash2 className="h-4 w-4" /></button>
               </div>
             ))}
           </div>

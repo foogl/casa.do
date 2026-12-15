@@ -4,9 +4,10 @@ import { MAIN, BOTTOM_COUNT } from '../lib/nav.js';
 import { hasTile, orderedNav, toggleTile, useUiPrefs } from '../lib/uiPrefs.jsx';
 import { ItemIcon } from '../lib/icons.jsx';
 import { Link, useNavigate } from 'react-router-dom';
-import { Bell, Coffee, Info, Lock, Server, ChevronRight, LogOut, Mail, Monitor, Palette, ShieldCheck, Sparkles, Users, Home as HomeIcon, KeyRound, Plug, X, EyeOff, Bot, BellRing, Sun, Moon, UserRound, SunMoon, Check, ArrowUp, ArrowDown, Eye, EyeOff as EyeClosed, Navigation, Plus, LayoutGrid, Smartphone } from 'lucide-react';
+import { Bell, Coffee, Info, Lock, Server, ChevronRight, LogOut, Mail, Monitor, Palette, ShieldCheck, Users, Home as HomeIcon, KeyRound, Plug, X, EyeOff, Bot, BellRing, Sun, Moon, UserRound, SunMoon, Check, ArrowUp, ArrowDown, Eye, EyeOff as EyeClosed, Navigation, Plus, LayoutGrid, Smartphone } from 'lucide-react';
 import { useAuth } from '../lib/auth.jsx';
 import { del, get, patch, post, put } from '../lib/api.js';
+import AiIcon from '../components/AiIcon.jsx';
 import { Alert, Avatar, Field, Modal, PageHeader, Spinner } from '../components/ui.jsx';
 import TotpEnroll from '../components/TotpEnroll.jsx';
 import TokenSettings from '../components/TokenSettings.jsx';
@@ -112,11 +113,11 @@ function NavSettings() {
                 {n.list && <span className="ml-1.5 text-xs font-normal text-muted">Liste</span>}
                 {bottom && <span className="chip ml-1.5 bg-sunken text-[10px] text-muted">Handy-Leiste</span>}
               </span>
-              <button type="button" className="rounded-lg p-1.5 text-muted hover:bg-sunken hover:text-ink disabled:opacity-30" disabled={i === 0} onClick={() => move(i, -1)} aria-label="Nach oben"><ArrowUp className="h-4 w-4" /></button>
-              <button type="button" className="rounded-lg p-1.5 text-muted hover:bg-sunken hover:text-ink disabled:opacity-30" disabled={i === items.length - 1} onClick={() => move(i, 1)} aria-label="Nach unten"><ArrowDown className="h-4 w-4" /></button>
+              <button type="button" className="rounded-full p-1.5 text-muted hover:bg-sunken hover:text-ink disabled:opacity-30" disabled={i === 0} onClick={() => move(i, -1)} aria-label="Nach oben"><ArrowUp className="h-4 w-4" /></button>
+              <button type="button" className="rounded-full p-1.5 text-muted hover:bg-sunken hover:text-ink disabled:opacity-30" disabled={i === items.length - 1} onClick={() => move(i, 1)} aria-label="Nach unten"><ArrowDown className="h-4 w-4" /></button>
               {n.list
-                ? <button type="button" className="rounded-lg p-1.5 text-muted hover:bg-sunken hover:text-danger" onClick={() => store(items.filter((x) => x.key !== n.key))} title="Verknüpfung entfernen"><X className="h-4 w-4" /></button>
-                : <button type="button" className="rounded-lg p-1.5 text-muted hover:bg-sunken hover:text-ink" onClick={() => store(items.map((x) => (x.key === n.key ? { ...x, hidden: !x.hidden } : x)))} title={n.hidden ? 'Einblenden' : 'Ausblenden'}>{n.hidden ? <EyeClosed className="h-4 w-4" /> : <Eye className="h-4 w-4" />}</button>}
+                ? <button type="button" className="rounded-full p-1.5 text-muted hover:bg-sunken hover:text-danger" onClick={() => store(items.filter((x) => x.key !== n.key))} title="Verknüpfung entfernen"><X className="h-4 w-4" /></button>
+                : <button type="button" className="rounded-full p-1.5 text-muted hover:bg-sunken hover:text-ink" onClick={() => store(items.map((x) => (x.key === n.key ? { ...x, hidden: !x.hidden } : x)))} title={n.hidden ? 'Einblenden' : 'Ausblenden'}>{n.hidden ? <EyeClosed className="h-4 w-4" /> : <Eye className="h-4 w-4" />}</button>}
             </div>
           );
         })}
@@ -232,7 +233,7 @@ function Security() {
               <div className="truncate text-sm">{deviceName(s.userAgent)} {s.current && <span className="chip ml-1 bg-success/15 text-success">dieses Gerät</span>}</div>
               <div className="text-xs text-muted">{s.ip} · zuletzt {new Date(s.lastSeen).toLocaleString('de-DE', { dateStyle: 'short', timeStyle: 'short' })}</div>
             </div>
-            {!s.current && <button className="rounded-xl p-2 hover:bg-sunken" title="Abmelden" onClick={async () => { await del(`/api/me/sessions/${s.id}`); loadSessions(); }}><X className="h-4 w-4" /></button>}
+            {!s.current && <button className="rounded-full p-2 hover:bg-sunken" title="Abmelden" onClick={async () => { await del(`/api/me/sessions/${s.id}`); loadSessions(); }}><X className="h-4 w-4" /></button>}
           </div>
         ))}
       </div>
@@ -280,7 +281,7 @@ function AdminSettings({ part }) {
   );
 
   if (part === 'ai') return (
-      <Section title="KI" icon={Sparkles} desc="Welcher KI-Dienst für Assistent, Vorschläge und Rezept-Import genutzt wird.">
+      <Section title="KI" icon={AiIcon} desc="Welcher KI-Dienst für Assistent, Vorschläge und Rezept-Import genutzt wird.">
         {aiForm}
       </Section>
   );
@@ -349,7 +350,7 @@ export default function Settings() {
         <nav className="no-scrollbar -mx-4 mb-4 flex gap-1.5 overflow-x-auto px-4 sm:mx-0 sm:px-0 lg:sticky lg:top-0 lg:mb-0 lg:w-56 lg:shrink-0 lg:flex-col lg:overflow-visible">
           {tabs.map(({ id, label, icon: I }) => (
             <button key={id} type="button" onClick={() => setTab(id)}
-              className={`flex shrink-0 items-center gap-2 whitespace-nowrap rounded-xl px-3 py-2 text-sm font-medium transition lg:py-2.5 ${tab === id ? 'bg-accent-soft text-accent' : 'text-muted hover:bg-sunken hover:text-ink'}`}>
+              className={`flex shrink-0 items-center gap-2 whitespace-nowrap rounded-full px-4 py-2 text-sm font-medium transition lg:py-2.5 ${tab === id ? 'bg-accent-soft text-accent' : 'text-muted hover:bg-sunken hover:text-ink'}`}>
               <I className="h-4 w-4" />{label}
             </button>
           ))}

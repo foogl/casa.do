@@ -289,7 +289,7 @@ export default function Tasks() {
                     <div className="min-w-0 flex-1"><div className="truncate">{r.title}</div>{r.reasons?.length > 0 && <div className="text-[11px] text-success">Bonus: {r.reasons.join(', ')}</div>}</div>
                     <span className="text-xs text-muted">{new Date(r.doneAt).toLocaleDateString('de-DE', { day: 'numeric', month: 'short' })}</span>
                     <span className="chip bg-success/15 text-success">+{r.points}</span>
-                    {undo && <button title="Rückgängig (Punkte abziehen)" className="rounded-lg p-1 text-muted hover:text-danger" onClick={async () => { if (await askConfirm({ title: 'Rückgängig machen?', text: 'Die Punkte für diesen Eintrag werden wieder abgezogen.', ok: 'Abziehen', icon: Undo2 })) { await del(`/api/chores/completions/${r.id}`); load(); } }}><Undo2 className="h-4 w-4" /></button>}
+                    {undo && <button title="Rückgängig (Punkte abziehen)" className="rounded-full p-1 text-muted hover:text-danger" onClick={async () => { if (await askConfirm({ title: 'Rückgängig machen?', text: 'Die Punkte für diesen Eintrag werden wieder abgezogen.', ok: 'Abziehen', icon: Undo2 })) { await del(`/api/chores/completions/${r.id}`); load(); } }}><Undo2 className="h-4 w-4" /></button>}
                   </div>
                 );
               })}
@@ -393,7 +393,7 @@ export default function Tasks() {
             <Field label="Wiederholung">
               <div className="grid grid-cols-3 gap-2">
                 {REPEAT.map((r) => (
-                  <button type="button" key={r.label} onClick={() => setEdit({ ...edit, repeatEvery: r.every, repeatUnit: r.unit })} className={`rounded-xl border p-2 text-xs font-medium ${sel(edit.repeatUnit === r.unit && edit.repeatEvery === r.every)}`}>{r.label}</button>
+                  <button type="button" key={r.label} onClick={() => setEdit({ ...edit, repeatEvery: r.every, repeatUnit: r.unit })} className={`rounded-full border p-2 text-xs font-medium ${sel(edit.repeatUnit === r.unit && edit.repeatEvery === r.every)}`}>{r.label}</button>
                 ))}
               </div>
             </Field>

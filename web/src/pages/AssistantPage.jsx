@@ -1,6 +1,6 @@
 import { useLayoutEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Sparkles } from 'lucide-react';
+import AiIcon from '../components/AiIcon.jsx';
 import { AssistantChat, useAiStatus } from '../components/Assistant.jsx';
 import { useAuth } from '../lib/auth.jsx';
 import { PageHeader, Spinner } from '../components/ui.jsx';
@@ -41,7 +41,7 @@ export default function AssistantPage() {
       <PageHeader title="KI-Assistent" subtitle="Einkauf, Aufgaben, Termine, Rezepte und Budget – einfach sagen" />
       {!status.enabled ? (
         <div className="card p-8 text-center">
-          <Sparkles className="mx-auto h-10 w-10 text-accent" />
+          <AiIcon className="mx-auto h-12 w-12" />
           <p className="mt-3 font-semibold">Noch keine KI eingerichtet</p>
           <p className="mt-1 text-sm text-muted">Wähle Claude, ChatGPT, Gemini, Mistral oder ein lokales Modell (Ollama).</p>
           {user.role === 'admin' ? <Link to="/einstellungen" className="btn-primary mt-4">Zu den Einstellungen</Link> : <p className="mt-3 text-sm text-muted">Ein Admin kann das in den Einstellungen tun.</p>}

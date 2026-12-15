@@ -140,8 +140,8 @@ export default function CalendarConnect({ open, onClose, onChanged }) {
 
   return (
     <Modal open={open} onClose={onClose} title="Handy-Kalender">
-      <div className="mb-4 flex gap-2 rounded-2xl bg-sunken p-1 text-sm">
-        {[['show', 'In der App anzeigen'], ['sub', 'Aufs Handy holen']].map(([k, l]) => <button key={k} onClick={() => setTab(k)} className={`flex-1 rounded-xl py-2 font-medium transition ${tab === k ? 'bg-surface shadow' : 'opacity-60'}`}>{l}</button>)}
+      <div className="mb-4 flex gap-1 rounded-full bg-sunken p-1 text-sm">
+        {[['show', 'In der App anzeigen'], ['sub', 'Aufs Handy holen']].map(([k, l]) => <button key={k} onClick={() => setTab(k)} className={`flex-1 rounded-full py-2 font-medium transition ${tab === k ? 'bg-surface shadow' : 'opacity-60'}`}>{l}</button>)}
       </div>
       {tab === 'sub' ? <SubscribeFeed /> : adding ? (
         <AddSource onBack={() => setAdding(false)} onDone={() => { setAdding(false); load(); onChanged?.(); }} />
@@ -156,11 +156,11 @@ export default function CalendarConnect({ open, onClose, onChanged }) {
                 <div className="text-xs text-muted">{s.mine ? (s.shared ? 'für alle sichtbar' : 'nur für dich') : `von ${s.owner}`}{s.lastSync ? ` · ${new Date(s.lastSync).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' })}` : ''}</div>
                 {s.lastError && <div className="mt-0.5 flex items-center gap-1 text-xs text-danger"><AlertTriangle className="h-3 w-3" /> {s.lastError}</div>}
               </div>
-              <button className="rounded-xl p-2 hover:bg-sunken" title="Jetzt abgleichen" onClick={async () => { setSyncing(s.id); await post(`/api/calendar/sources/${s.id}/sync`); setSyncing(null); load(); onChanged?.(); }}>
+              <button className="rounded-full p-2 hover:bg-sunken" title="Jetzt abgleichen" onClick={async () => { setSyncing(s.id); await post(`/api/calendar/sources/${s.id}/sync`); setSyncing(null); load(); onChanged?.(); }}>
                 <RefreshCw className={`h-4 w-4 ${syncing === s.id ? 'animate-spin' : ''}`} />
               </button>
-              {s.mine && <button className="rounded-xl p-2 hover:bg-sunken" title={s.shared ? 'Nur für mich' : 'Für alle'} onClick={async () => { await patch(`/api/calendar/sources/${s.id}`, { shared: !s.shared }); load(); onChanged?.(); }}>{s.shared ? <Users className="h-4 w-4" /> : <Lock className="h-4 w-4" />}</button>}
-              {s.mine && <button className="rounded-xl p-2 text-danger hover:bg-danger/10" onClick={async () => { if (await askDelete(`${s.name} trennen?`, undefined, 'Trennen')) { await del(`/api/calendar/sources/${s.id}`); load(); onChanged?.(); } }}><Trash2 className="h-4 w-4" /></button>}
+              {s.mine && <button className="rounded-full p-2 hover:bg-sunken" title={s.shared ? 'Nur für mich' : 'Für alle'} onClick={async () => { await patch(`/api/calendar/sources/${s.id}`, { shared: !s.shared }); load(); onChanged?.(); }}>{s.shared ? <Users className="h-4 w-4" /> : <Lock className="h-4 w-4" />}</button>}
+              {s.mine && <button className="rounded-full p-2 text-danger hover:bg-danger/10" onClick={async () => { if (await askDelete(`${s.name} trennen?`, undefined, 'Trennen')) { await del(`/api/calendar/sources/${s.id}`); load(); onChanged?.(); } }}><Trash2 className="h-4 w-4" /></button>}
             </div>
           ))}
           <button className="btn-primary w-full" onClick={() => setAdding(true)}><CloudDownload className="h-4 w-4" /> Kalender verbinden</button>

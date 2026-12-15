@@ -66,7 +66,7 @@ export function Modal({ open, onClose, title, actions, children }) {
       <div className="card max-h-[92vh] w-full max-w-lg overflow-y-auto rounded-b-none p-5 shadow-2xl sm:rounded-2xl sm:p-6" onClick={(e) => e.stopPropagation()}>
         <div className="mb-4 flex items-center justify-between">
           <h2 className="min-w-0 truncate text-lg font-semibold">{title}</h2>
-          <div className="flex shrink-0 items-center gap-2">
+          <div className="btn-group">
             {actions}
             <button className="icon-btn" onClick={onClose} aria-label="Schließen"><X className="h-4 w-4" /></button>
           </div>
@@ -105,7 +105,7 @@ export function PageHeader({ title, subtitle, action }) {
         <h1 className="text-xl font-semibold tracking-tight sm:text-2xl">{title}</h1>
         <p className="mt-0.5 truncate text-sm text-muted">Start <span className="mx-1">·</span> {subtitle || title}</p>
       </div>
-      {action && <div className="flex shrink-0 items-center gap-2">{action}</div>}
+      {action && <div className="btn-group">{action}</div>}
     </div>
   );
 }
@@ -158,9 +158,9 @@ export function squarePhoto(file, px = 320) {
 /** Reiter wie im Dashboard (segmentiert) */
 export function Tabs({ value, onChange, tabs, className = 'mb-5' }) {
   return (
-    <div className={`flex gap-1 rounded-xl border border-line bg-surface p-1 text-sm ${className}`}>
+    <div className={`flex gap-1 rounded-full border border-line bg-surface p-1 text-sm ${className}`}>
       {tabs.map(([k, l, badge]) => (
-        <button key={k} type="button" onClick={() => onChange(k)} className={`flex flex-1 items-center justify-center gap-1.5 rounded-lg py-2 font-medium transition ${value === k ? 'bg-accent-soft text-accent' : 'text-muted hover:text-ink'}`}>
+        <button key={k} type="button" onClick={() => onChange(k)} className={`flex flex-auto items-center justify-center gap-1.5 whitespace-nowrap rounded-full px-2 py-2 font-medium transition ${value === k ? 'bg-accent-soft text-accent' : 'text-muted hover:text-ink'}`}>
           {l}{badge ? <span className="rounded-md bg-danger/15 px-1.5 text-[11px] font-semibold text-danger">{badge}</span> : null}
         </button>
       ))}

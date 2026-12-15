@@ -159,7 +159,7 @@ export default function Shopping() {
 
   // Vorschläge beim Tippen: eine einzige Zeile (waagerecht wischbar), ersetzt solange die Optionszeile – nichts verschiebt sich
   const dropdown = matches.length > 0 && (
-    <div className="no-scrollbar mt-1.5 flex flex-nowrap items-center gap-1.5 overflow-x-auto border-t border-line px-1.5 pb-1 pt-2">
+    <div className="no-scrollbar mt-3 flex flex-nowrap items-center gap-1.5 overflow-x-auto px-1.5">
       {matches.map((m, i) => {
         const onList = openNames.has(m.name.toLowerCase());
         const c = m.category || catOf(m.name);
@@ -192,15 +192,17 @@ export default function Shopping() {
       <div className="mb-4 flex items-center gap-2">
         <div className="no-scrollbar flex min-w-0 flex-1 items-center gap-2 overflow-x-auto pr-6 [mask-image:linear-gradient(to_right,black_calc(100%-28px),transparent)]">
           {data.lists.map((l) => (
-            <button key={l.id} onClick={() => setListId(l.id)} onDoubleClick={() => setListEdit({ ...l, nav: hasNavList(ui.prefs, l.id), tile: hasTile(ui.prefs, l.id) })} className={`flex shrink-0 items-center gap-2 whitespace-nowrap rounded-xl border px-3.5 py-2 text-sm font-medium transition ${l.id === listId ? 'border-accent bg-accent-soft text-accent' : 'border-line bg-surface text-muted hover:text-ink'}`}>
+            <button key={l.id} onClick={() => setListId(l.id)} onDoubleClick={() => setListEdit({ ...l, nav: hasNavList(ui.prefs, l.id), tile: hasTile(ui.prefs, l.id) })} className={`flex shrink-0 items-center gap-2 whitespace-nowrap rounded-full border px-4 py-2 text-sm font-medium transition ${l.id === listId ? 'border-accent bg-accent-soft text-accent' : 'border-line bg-surface text-muted hover:text-ink'}`}>
               <ItemIcon value={l.emoji} fallback="cart" className="h-4 w-4" />{l.name}
               {l.members && <Lock className="h-3 w-3 opacity-60" />}
               {l.open > 0 && <span className={`chip !px-1.5 ${l.id === listId ? 'bg-accent text-white' : 'bg-sunken'}`}>{l.open}</span>}
             </button>
           ))}
         </div>
-        <button onClick={() => setListEdit({ name: '', emoji: 'cart', members: null, nav: false, tile: false })} className="icon-add shrink-0" title="Neue Liste"><Plus className="h-4 w-4" /></button>
-        {current && <button onClick={() => setListEdit({ ...current, nav: hasNavList(ui.prefs, current.id), tile: hasTile(ui.prefs, current.id) })} className="icon-btn shrink-0" title="Liste bearbeiten"><Pencil className="h-4 w-4" /></button>}
+        <div className="btn-group">
+          <button onClick={() => setListEdit({ name: '', emoji: 'cart', members: null, nav: false, tile: false })} className="icon-add shrink-0" title="Neue Liste"><Plus className="h-4 w-4" /></button>
+          {current && <button onClick={() => setListEdit({ ...current, nav: hasNavList(ui.prefs, current.id), tile: hasTile(ui.prefs, current.id) })} className="icon-btn shrink-0" title="Liste bearbeiten"><Pencil className="h-4 w-4" /></button>}
+        </div>
       </div>
 
       <QuickAdd value={text} onChange={(v) => { setText(v); setHi(0); setDismissed(false); }} onSubmit={submit} busy={busy} inputRef={inputRef}
@@ -230,8 +232,7 @@ export default function Shopping() {
               {list.map((it) => {
                 const who = member(it.addedBy);
                 return (
-                  <div key={it.id} className="relative flex items-center gap-3 py-2.5 pl-4 pr-3">
-                    {who && <span className="absolute inset-y-0 left-0 w-1.5" style={{ background: who.color }} aria-hidden="true" />}
+                  <div key={it.id} className="flex items-center gap-3 px-3 py-2.5">
                     <button onClick={() => toggle(it)} className="grid h-6 w-6 shrink-0 place-items-center rounded-full border-2 border-line text-transparent transition hover:border-success hover:text-success" aria-label="Abhaken"><Check className="h-3.5 w-3.5" strokeWidth={3} /></button>
                     {(!prefs.group || prefs.groupBy === 'person') && <span className="text-muted"><CatIcon cat={it.category} className="h-4 w-4" /></span>}
                     <button className="min-w-0 flex-1 text-left" onClick={() => setViewId(it.id)}>
@@ -256,11 +257,9 @@ export default function Shopping() {
           {showDone && (
             <div className="card rows overflow-hidden opacity-70">
               {done.map((it) => {
-                const who = member(it.addedBy);
                 const by = member(it.checkedBy);
                 return (
-                <div key={it.id} className="relative flex items-center gap-3 py-2.5 pl-4 pr-3">
-                  {who && <span className="absolute inset-y-0 left-0 w-1.5" style={{ background: who.color }} aria-hidden="true" />}
+                <div key={it.id} className="flex items-center gap-3 px-3 py-2.5">
                   <button onClick={() => toggle(it)} className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-success text-white" aria-label="Zurück auf die Liste"><Check className="h-3.5 w-3.5" strokeWidth={3} /></button>
                   <button className="min-w-0 flex-1 text-left text-muted" onClick={() => setViewId(it.id)}>
                     <span className="line-through">{it.name} {it.quantity && <span className="text-sm">{it.quantity}</span>}</span>
@@ -329,7 +328,7 @@ export default function Shopping() {
               <div className="grid grid-cols-2 gap-2">
                 {[[false, 'Alle im Haushalt', Users], [true, 'Nur ausgewählte', Lock]].map(([restricted, l, I]) => (
                   <button key={l} type="button" onClick={() => setListEdit({ ...listEdit, members: restricted ? [user.id] : null })}
-                    className={`flex items-center justify-center gap-2 rounded-xl border px-3 py-2.5 text-sm font-medium transition ${!!listEdit.members === restricted ? 'border-accent bg-accent-soft text-accent' : 'border-line text-muted hover:text-ink'}`}>
+                    className={`flex items-center justify-center gap-2 rounded-full border px-3 py-2.5 text-sm font-medium transition ${!!listEdit.members === restricted ? 'border-accent bg-accent-soft text-accent' : 'border-line text-muted hover:text-ink'}`}>
                     <I className="h-4 w-4" />{l}
                   </button>
                 ))}

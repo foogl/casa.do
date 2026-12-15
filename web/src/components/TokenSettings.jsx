@@ -51,7 +51,7 @@ export default function TokenSettings() {
                     {' · '}{expired ? <span className="text-danger">abgelaufen</span> : t.expiresAt ? `gültig bis ${fmt(t.expiresAt)}` : 'unbegrenzt gültig'}
                   </div>
                 </div>
-                <button className="rounded-lg p-2 text-muted hover:bg-danger/10 hover:text-danger" title="Widerrufen" onClick={async () => { if (await askDelete(`Schlüssel „${t.name}“ widerrufen?`, 'Programme, die ihn nutzen, verlieren sofort den Zugriff.', 'Widerrufen')) { await del(`/api/tokens/${t.id}`); load(); } }}><Trash2 className="h-4 w-4" /></button>
+                <button className="rounded-full p-2 text-muted hover:bg-danger/10 hover:text-danger" title="Widerrufen" onClick={async () => { if (await askDelete(`Schlüssel „${t.name}“ widerrufen?`, 'Programme, die ihn nutzen, verlieren sofort den Zugriff.', 'Widerrufen')) { await del(`/api/tokens/${t.id}`); load(); } }}><Trash2 className="h-4 w-4" /></button>
               </div>
             );
           })}
@@ -65,7 +65,7 @@ export default function TokenSettings() {
             <Field label="Wofür?" hint="Nur zur Wiedererkennung, z. B. das Gerät oder Programm."><input className="input" required autoFocus maxLength={60} value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} placeholder="z. B. Claude Desktop Laptop" /></Field>
             <Field label="Gültig für">
               <div className="grid grid-cols-4 gap-2">
-                {EXPIRY.map(([d, l]) => <button type="button" key={d} onClick={() => setForm({ ...form, days: d })} className={`rounded-xl border py-2 text-xs font-medium ${form.days === d ? 'border-accent bg-accent-soft text-accent' : 'border-line text-muted'}`}>{l}</button>)}
+                {EXPIRY.map(([d, l]) => <button type="button" key={d} onClick={() => setForm({ ...form, days: d })} className={`rounded-full border py-2 text-xs font-medium ${form.days === d ? 'border-accent bg-accent-soft text-accent' : 'border-line text-muted'}`}>{l}</button>)}
               </div>
             </Field>
             <Alert>{error}</Alert>

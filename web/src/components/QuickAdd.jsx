@@ -1,8 +1,10 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { ArrowDownUp, Check, ChevronDown, Plus, Sparkles } from 'lucide-react';
+import { ArrowDownUp, Check, ChevronDown, Plus } from 'lucide-react';
 import { useAssistant, useAiStatus } from './Assistant.jsx';
-import { Spinner, Switch } from './ui.jsx';
+import { Switch } from './ui.jsx';
+import { PromptButton, PromptSend, PromptShell, promptInput } from './PromptBar.jsx';
+import AiIcon from './AiIcon.jsx';
 
 /** Aufklappmenü, schließt bei Klick daneben */
 export function Popover({ trigger, children, align = 'left', width = 'w-56', open: controlled, onOpenChange }) {
@@ -98,20 +100,16 @@ export function QuickAdd({ value, onChange, onSubmit, placeholder, options, drop
   const ref = inputRef || localRef;
   const showOptions = options && (alwaysShowOptions || focus || value.trim());
   return (
-    <form onSubmit={(e) => { e.preventDefault(); if (value.trim()) onSubmit(); }} className="card mb-4 p-1.5" onFocus={() => setFocus(true)} onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget) && !e.relatedTarget?.closest?.('[data-popover]')) setTimeout(() => setFocus(false), 120); }}>
-      <div className="flex items-center gap-1.5">
-        <span className="grid h-9 w-9 shrink-0 place-items-center text-success"><Plus className="h-5 w-5" /></span>
-        <input ref={ref} className="min-w-0 flex-1 bg-transparent py-2 text-[15px] outline-none placeholder:text-muted" placeholder={placeholder} value={value} autoComplete="off"
+    <form onSubmit={(e) => { e.preventDefault(); if (value.trim()) onSubmit(); }} className="mb-4" onFocus={() => setFocus(true)} onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget) && !e.relatedTarget?.closest?.('[data-popover]')) setTimeout(() => setFocus(false), 120); }}>
+      <PromptShell
+        left={ai?.enabled ? (
+          <PromptButton title={aiHint || 'Mit KI ausfüllen'} onMouseDown={(e) => e.preventDefault()} onClick={() => { openAssistant(value.trim()); onChange(''); }}><AiIcon className="h-[22px] w-[22px]" /></PromptButton>
+        ) : <PromptButton><Plus className="h-5 w-5" /></PromptButton>}
+        right={<PromptSend ready={!!value.trim()} busy={busy} label="Hinzufügen" />}>
+        <input ref={ref} className={promptInput} placeholder={placeholder} value={value} autoComplete="off"
           onChange={(e) => onChange(e.target.value)} onKeyDown={onKeyDown} enterKeyHint="done" />
-        {ai?.enabled && (
-          <button type="button" title={aiHint || 'Mit KI ausfüllen'} onMouseDown={(e) => e.preventDefault()} onClick={() => { openAssistant(value.trim()); onChange(''); }}
-            className="flex h-9 shrink-0 items-center gap-1.5 rounded-lg px-2.5 text-xs font-semibold text-accent transition hover:bg-accent-soft">
-            <Sparkles className="h-4 w-4" /><span className="hidden sm:inline">KI</span>
-          </button>
-        )}
-        <button className="btn-add h-8 w-8 shrink-0 !rounded-lg !p-0 sm:h-9 sm:w-auto sm:!px-3" disabled={!value.trim() || busy} aria-label="Hinzufügen">{busy ? <Spinner className="h-4 w-4" /> : <Plus className="h-4 w-4" />}<span className="hidden sm:inline">Hinzufügen</span></button>
-      </div>
-      {dropdown || (showOptions && <div className="no-scrollbar mt-1.5 flex flex-nowrap items-center gap-1.5 overflow-x-auto border-t border-line px-1.5 pb-1 pt-2">{options}</div>)}
+      </PromptShell>
+      {dropdown || (showOptions && <div className="no-scrollbar mt-3 flex flex-nowrap items-center gap-1.5 overflow-x-auto px-1.5">{options}</div>)}
     </form>
   );
 }

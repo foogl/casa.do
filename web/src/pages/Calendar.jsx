@@ -90,7 +90,7 @@ export default function Calendar() {
         title="Kalender"
         subtitle="Termine, Handy-Kalender & Aufgaben"
         action={(
-          <div className="flex items-center gap-2">
+          <div className="btn-group">
             <FilterButton open={showFilter} onClick={() => setShowFilter(!showFilter)} active={filter.hidden.size > 0} />
             <button className="btn-ghost" onClick={() => setConnect(true)}><Link2 className="h-4 w-4" /> <span className="hidden sm:inline">Handy-Kalender</span></button>
             <button className="btn-add" onClick={() => setEdit(newEventFor(selected))}><Plus className="h-4 w-4" /> <span className="hidden sm:inline">Termin</span></button>
@@ -103,11 +103,11 @@ export default function Calendar() {
       <div className="grid gap-4 lg:grid-cols-[1fr_340px]">
         <div className="card p-3 sm:p-4">
           <div className="mb-3 flex items-center justify-between">
-            <button className="rounded-xl p-2 hover:bg-sunken" onClick={() => setMonth(new Date(month.getFullYear(), month.getMonth() - 1, 1))}><ChevronLeft className="h-5 w-5" /></button>
+            <button className="rounded-full p-2 hover:bg-sunken" onClick={() => setMonth(new Date(month.getFullYear(), month.getMonth() - 1, 1))}><ChevronLeft className="h-5 w-5" /></button>
             <button className="text-lg font-semibold" onClick={() => { const d = new Date(); setMonth(new Date(d.getFullYear(), d.getMonth(), 1)); setSelected(dayStart(d)); }}>
               {month.toLocaleDateString('de-DE', { month: 'long', year: 'numeric' })}
             </button>
-            <button className="rounded-xl p-2 hover:bg-sunken" onClick={() => setMonth(new Date(month.getFullYear(), month.getMonth() + 1, 1))}><ChevronRight className="h-5 w-5" /></button>
+            <button className="rounded-full p-2 hover:bg-sunken" onClick={() => setMonth(new Date(month.getFullYear(), month.getMonth() + 1, 1))}><ChevronRight className="h-5 w-5" /></button>
           </div>
           <div className="grid grid-cols-7 text-center text-xs font-medium text-muted">{WEEKDAYS.map((w) => <div key={w} className="py-1">{w}</div>)}</div>
           <div className="grid grid-cols-7 gap-1">
