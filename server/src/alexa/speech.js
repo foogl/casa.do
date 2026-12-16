@@ -64,7 +64,7 @@ function readQuantity(t) {
 export function parseItems(spoken) {
   const out = [];
   for (const part of String(spoken || '').toLowerCase().split(/\s*,\s*|\s+(?:und|sowie|plus)\s+/)) {
-    const t = part.replace(/^(?:(?:bitte|noch|mal|auch|und)\s+)+/, '').replace(/\s+bitte$/, '').split(/\s+/).filter(Boolean);
+    const t = part.replace(/^(?:(?:bitte|noch|mal|auch|und|in casadu)\s+)+/, '').replace(/\s+bitte$/, '').split(/\s+/).filter(Boolean);
     if (!t.length) continue;
     const found = [];
     for (let i = 0; i < t.length;) {
@@ -87,11 +87,27 @@ const FILL = new Set(['der', 'die', 'das', 'den', 'dem', 'ein', 'eine', 'einen',
 const words = (s) => String(s || '').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim().split(' ').filter(Boolean);
 const core = (s) => { const w = words(s); const c = w.filter((x) => !FILL.has(x)); return c.length ? c : w; };
 
-/** Beste Treffer zu etwas Gesprochenem: genau gleich, sonst alle gesprochenen Wörter kommen (als Wortanfang) im Titel vor */
+/** Anzahl abweichender Buchstaben (Levenshtein) */
+function distance(a, b) {
+  let prev = Array.from({ length: b.length + 1 }, (_, i) => i);
+  for (let i = 1; i <= a.length; i++) {
+    const cur = [i];
+    for (let j = 1; j <= b.length; j++) cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+    prev = cur;
+  }
+  return prev[b.length];
+}
+
+/** Beste Treffer zu etwas Gesprochenem: genau gleich, sonst alle gesprochenen Wörter kommen (als Wortanfang) im Titel vor, sonst kleine Hörfehler ("staub saugen" → Staubsaugen) */
 export function findMatches(spoken, list, title) {
   const s = core(spoken);
   if (!s.length) return [];
   const exact = list.filter((x) => core(title(x)).join(' ') === s.join(' '));
   if (exact.length) return exact;
-  return list.filter((x) => { const w = core(title(x)); return s.every((a) => w.some((b) => b.startsWith(a) || (b.length >= 4 && a.startsWith(b)))); });
+  const part = list.filter((x) => { const w = core(title(x)); return s.every((a) => w.some((b) => b.startsWith(a) || (b.length >= 4 && a.startsWith(b)))); });
+  if (part.length) return part;
+  const joined = s.join('');
+  const near = list.map((x) => ({ x, d: distance(joined, core(title(x)).join('')) })).filter(({ d }) => d <= Math.floor(joined.length / 5));
+  const best = Math.min(...near.map((n) => n.d));
+  return near.filter((n) => n.d === best).map((n) => n.x);
 }

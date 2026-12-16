@@ -17,15 +17,18 @@ let wrong = { n: 0, reset: 0 };
 const NOT_LINKED = 'Dieses Alexa-Konto ist noch nicht mit casadu verbunden. Öffne in casadu die Einstellungen, dann KI und Verbindungen, und erzeuge dort einen Alexa-Code. Sag danach: Verbinde mit Code, und die sechs Ziffern.';
 
 /** Antwort im Alexa-Format. Ohne ask/elicit endet das Gespräch, außer der Skill wurde mit "öffne" gestartet. */
-function speak({ say, ask, elicit, end }, body) {
+function speak({ say, ask, elicit, end, more }, body) {
   const open = !end && (!!ask || !!elicit || body.session?.new === false);
   const followUp = open && !ask && !elicit;
+  // Im laufenden Gespräch direkt auf den nächsten Wert warten: Nach "Noch etwas?" reicht "Eier"
+  const next = followUp && more;
+  const fresh = next && { name: body.request.intent.name, confirmationStatus: 'NONE', slots: { [more]: { name: more, confirmationStatus: 'NONE' } } };
   return {
     version: '1.0',
     response: {
       outputSpeech: { type: 'PlainText', text: `${say}${followUp ? ' Noch etwas?' : ''}`.slice(0, 6000) },
       ...(open ? { reprompt: { outputSpeech: { type: 'PlainText', text: ask || (elicit ? say : 'Noch etwas?') } } } : {}),
-      ...(elicit ? { directives: [{ type: 'Dialog.ElicitSlot', slotToElicit: elicit, updatedIntent: body.request.intent }] } : {}),
+      ...(elicit || next ? { directives: [{ type: 'Dialog.ElicitSlot', slotToElicit: elicit || more, updatedIntent: fresh || body.request.intent }] } : {}),
       shouldEndSession: !open,
     },
   };
@@ -68,7 +71,7 @@ export default async function alexaRoutes(app) {
         const name = body.request.intent?.name;
         if (name === 'LinkIntent') return speak(await link(body.request.intent.slots?.Code?.value, account), body);
         const l = await one('SELECT l.id, l.user_id FROM alexa_links l JOIN users u ON u.id = l.user_id WHERE l.account = $1 AND NOT u.disabled', [account]);
-        if (!l) return speak(/Stop|Cancel/.test(name || '') ? { say: 'Okay.', end: true } : { say: NOT_LINKED, ask: 'Sag: Verbinde mit Code, und dann die sechs Ziffern.' }, body);
+        if (!l) return speak(/Stop|Cancel|No/.test(name || '') ? { say: 'Okay.', end: true } : { say: NOT_LINKED, ask: 'Sag: Verbinde mit Code, und dann die sechs Ziffern.' }, body);
         await q('UPDATE alexa_links SET last_used = now() WHERE id = $1', [l.id]);
         return speak(await withInternalToken(l.user_id, (token) => answer(body.request, {
           api: async (method, url, data) => {

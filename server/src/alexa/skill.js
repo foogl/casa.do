@@ -2,6 +2,7 @@
 import { cap, enumerate, findMatches, localDay, parseDate, parseItems, plusDays, sayDay, sayTime, today } from './speech.js';
 
 const HELP = 'Du kannst zum Beispiel sagen: Setz Milch auf die Einkaufsliste. Was steht heute an? Was gibt es morgen zu essen? Oder: Müll ist erledigt.';
+const DONE = /^(?:nein|nee|nö|danke|nein danke|nichts|nichts mehr|fertig|das wars|das war's|das war alles|stopp?|ende|genug)$/i;
 const KINDS = { breakfast: 'zum Frühstück', lunch: 'mittags', dinner: 'abends' };
 const DAYTIME = { MO: '09:00', AF: '15:00', EV: '19:00', NI: '21:00' };
 
@@ -17,22 +18,25 @@ export async function answer(request, ctx) {
 const INTENTS = {
   'AMAZON.HelpIntent': async () => ({ say: HELP, ask: 'Was kann ich tun?' }),
   'AMAZON.StopIntent': async () => ({ say: 'Bis bald.', end: true }),
+  'AMAZON.NoIntent': async () => ({ say: 'Alles klar.', end: true }),
+  'AMAZON.YesIntent': async () => ({ say: 'Was denn?', ask: 'Was kann ich tun?' }),
   'AMAZON.CancelIntent': async () => ({ say: 'Okay.', end: true }),
   'AMAZON.NavigateHomeIntent': async () => ({ say: 'Okay.', end: true }),
 
   // ---- Einkauf ----
   async AddShoppingIntent(slot, { api }) {
+    if (DONE.test(slot('Artikel'))) return { say: 'Alles klar.', end: true };
     const items = parseItems(slot('Artikel'));
-    if (!items.length) return { say: 'Was soll auf die Einkaufsliste?', ask: 'Sag zum Beispiel: Setz Milch auf die Einkaufsliste.' };
+    if (!items.length) return { say: 'Was soll auf die Einkaufsliste?', elicit: 'Artikel' };
     const list = await firstList(api);
     const before = await openItems(api, list.id);
     const has = (i) => before.some((b) => b.name.toLowerCase() === i.name.toLowerCase() && (!i.quantity || i.quantity === b.quantity));
     const fresh = items.filter((i) => !has(i)); const there = items.filter(has);
     if (fresh.length) await api('POST', `/api/shopping/lists/${list.id}/items`, { items: fresh });
     const say = [];
-    if (fresh.length) say.push(`${enumerate(fresh.map(sayItem))} ${fresh.length > 1 ? 'stehen' : 'steht'} jetzt auf der Einkaufsliste.`);
-    if (there.length) say.push(`${enumerate(there.map(sayItem))} ${there.length > 1 ? 'standen' : 'stand'} schon drauf.`);
-    return { say: say.join(' ') };
+    if (fresh.length) say.push(`Ich habe ${enumerate(fresh.map(sayItem))} auf die Einkaufsliste gesetzt.`);
+    if (there.length) say.push(`${enumerate(there.map(sayItem))} ${fresh.length ? 'hattest du schon' : 'hast du schon'} drauf.`);
+    return { say: say.join(' '), more: 'Artikel' };
   },
   async ReadShoppingIntent(slot, { api }) {
     const items = await openItems(api, (await firstList(api)).id);
