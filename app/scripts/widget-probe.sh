@@ -8,6 +8,7 @@ cp scripts/push-send.mjs "$wp/"; (cd "$wp" && node push-send.mjs keys > keys.jso
 export VAPID_PUBLIC=$(python3 -c "import json;print(json.load(open('$wp/keys.json'))['publicKey'])") PUSH_SUB="$wp/sub.json"
 python3 scripts/widget-mock.py 8099 > "$out/widget-requests.log" 2>&1 & mock=$!
 trap 'kill $mock; adb logcat -d > "$out/widget-logcat.txt"' EXIT
+adb shell settings put global hide_error_dialogs 1 # „Launcher reagiert nicht“ des langsamen Emulators verdeckt sonst das Widget
 adb install -r android/app/build/outputs/apk/probe/app-probe.apk
 adb shell appwidget grantbind --package app.casadu --user 0
 start() { adb shell am start -W -n app.casadu/app.casadu.android.ProbeActivity --es base http://10.0.2.2:8099; }

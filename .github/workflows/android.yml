@@ -93,6 +93,7 @@ jobs:
     if: startsWith(github.ref, 'refs/heads/app-')
     runs-on: ubuntu-latest
     timeout-minutes: 40
+    continue-on-error: true # nur ein Testlauf: Ergebnis steht in probe.log, keine Fehlermail
     defaults:
       run:
         working-directory: app
