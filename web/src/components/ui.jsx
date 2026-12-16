@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react';
 import { AlertCircle, ArrowDown, ArrowUp, Check, Copy, Loader2, X } from 'lucide-react';
+import { useBack } from '../lib/back.js';
+import { BackButton } from './EntryPage.jsx';
 
 export function Spinner({ className = 'h-5 w-5' }) {
   return <Loader2 className={`animate-spin ${className}`} />;
@@ -94,12 +96,15 @@ export function Switch({ checked }) {
   );
 }
 
-/** Seitenkopf wie im Dashboard: Titel, Pfad darunter, Aktionen rechts */
-/** Kopf eines Bereichs: Titel links, Knöpfe rechts auf einer Linie (bewusst ohne Beschreibungstext) */
+/** Kopf eines Bereichs: Zurück und Titel links, Knöpfe rechts auf einer Linie (bewusst ohne Beschreibungstext) */
 export function PageHeader({ title, action }) {
+  const back = useBack();
   return (
     <div className="mb-4 flex min-h-10 items-center justify-between gap-4">
-      <h1 className="min-w-0 truncate text-xl font-semibold tracking-tight sm:text-2xl">{title}</h1>
+      <div className="flex min-w-0 items-center gap-3">
+        <BackButton onClick={back} />
+        <h1 className="min-w-0 truncate text-xl font-semibold tracking-tight sm:text-2xl">{title}</h1>
+      </div>
       {action && <div className="btn-row">{action}</div>}
     </div>
   );

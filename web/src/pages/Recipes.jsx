@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { CalendarPlus, Check, Camera, ChefHat, Clock, CookingPot, ExternalLink, Heart, Link2, Minus, Plus, ShoppingCart, Tag, Type, Users } from 'lucide-react';
 import { del, get, post, put } from '../lib/api.js';
+import { useBack } from '../lib/back.js';
 import { useLive } from '../lib/live.js';
 import { matchRecipe, scale, scaleText } from '../lib/recipes.js';
 import { MealForm, todayYmd } from '../components/Meals.jsx';
@@ -176,7 +177,7 @@ function ToShoppingModal({ recipe, open, onClose, onDone }) {
 }
 
 function RecipeDetail({ id }) {
-  const nav = useNavigate();
+  const back = useBack('/rezepte');
   const [r, setR] = useState(null);
   const [servings, setServings] = useState(2);
   const [editing, setEditing] = useState(false);
@@ -191,7 +192,7 @@ function RecipeDetail({ id }) {
   const load = useCallback(() => get(`/api/recipes/${id}`).then((d) => { setR(d); setServings(d.servings); }), [id]);
   useEffect(() => { load(); }, [load]);
   if (!r) return <Spinner className="h-6 w-6" />;
-  const remove = async () => { if (await askDelete('Rezept löschen?', `„${r.title}“ wird endgültig gelöscht.`)) { await del(`/api/recipes/${r.id}`); nav('/rezepte'); } };
+  const remove = async () => { if (await askDelete('Rezept löschen?', `„${r.title}“ wird endgültig gelöscht.`)) { await del(`/api/recipes/${r.id}`); back(); } };
   if (editing) {
     const fromAi = editing !== true;
     return (
@@ -221,7 +222,7 @@ function RecipeDetail({ id }) {
 
   return (
     <div className="mx-auto max-w-3xl">
-      <EntryHead onBack={() => nav('/rezepte')} back="Alle Rezepte">
+      <EntryHead onBack={back}>
         <button className="icon-btn" aria-label="Favorit" onClick={async () => { const x = await post(`/api/recipes/${r.id}/favorite`); setR({ ...r, favorite: x.favorite }); }}><Heart className={`h-[18px] w-[18px] ${r.favorite ? 'fill-danger text-danger' : ''}`} /></button>
         <EditButton onClick={() => setEditing(true)} />
         <DeleteButton onClick={remove} />
