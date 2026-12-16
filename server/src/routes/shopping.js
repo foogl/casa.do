@@ -51,6 +51,8 @@ export async function addItems(listId, items, userId, { merge = false } = {}) {
   const added = [];
   // offene Positionen (entschlüsselt) – gleiche Artikel nicht doppelt anlegen
   const open = (await q('SELECT * FROM shopping_items WHERE list_id = $1 AND NOT checked', [listId])).rows;
+  // abgehakte Positionen, zuletzt abgehakte zuerst – erneut hinzugefügte kommen von dort zurück auf die Liste
+  const done = (await q('SELECT * FROM shopping_items WHERE list_id = $1 AND checked ORDER BY checked_at DESC NULLS LAST, created_at DESC', [listId])).rows;
   for (const it of items) {
     const name = String(it.name || '').trim().slice(0, 120);
     if (!name) continue;
@@ -64,9 +66,20 @@ export async function addItems(listId, items, userId, { merge = false } = {}) {
       }
       continue;
     }
+    const category = it.category && CATEGORY_ORDER.includes(it.category) ? it.category : null;
+    const back = done.findIndex((d) => String(d.name).toLowerCase() === name.toLowerCase());
+    if (back >= 0) {
+      const [old] = done.splice(back, 1);
+      const row = await one(
+        `UPDATE shopping_items SET checked = false, checked_at = NULL, checked_by = NULL, quantity = $2, added_by = $3, created_at = now()
+         WHERE id = $1 RETURNING *`,
+        [old.id, seal(String(it.quantity || '').slice(0, 40)), userId],
+      );
+      if (row) { open.push(row); added.push(row); continue; }
+    }
     const row = await one(
       `INSERT INTO shopping_items (list_id, name, quantity, category, added_by) VALUES ($1,$2,$3,$4,$5) RETURNING *`,
-      [listId, seal(name), seal(String(it.quantity || '').slice(0, 40)), seal(it.category && CATEGORY_ORDER.includes(it.category) ? it.category : guessCategory(name)), userId],
+      [listId, seal(name), seal(String(it.quantity || '').slice(0, 40)), seal(category || guessCategory(name)), userId],
     );
     open.push(row);
     added.push(row);
@@ -174,7 +187,7 @@ export default async function shoppingRoutes(app) {
   // Häufig gekaufte Artikel als Vorschläge
   app.get('/api/shopping/suggestions', async (req) => {
     const r = await q(`SELECT i.name FROM shopping_items i JOIN shopping_lists l ON l.id = i.list_id
-      WHERE i.created_at > now() - interval '120 days' AND ${visibleSql('l', 1)}`, [req.auth.user.id]);
+      WHERE i.created_at > now() - interval '120 days' AND ${visibleSql('l', 1)} ORDER BY i.created_at DESC`, [req.auth.user.id]);
     const count = new Map();
     for (const { name } of r.rows) {
       const k = String(name).toLowerCase();

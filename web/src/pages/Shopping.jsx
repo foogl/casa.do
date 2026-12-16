@@ -11,7 +11,7 @@ import { CATEGORY_ICONS, IconPicker, ItemIcon, guessIcon } from '../lib/icons.js
 import { Alert, Avatar, DetailRow, Empty, Field, PageHeader, Spinner, Switch } from '../components/ui.jsx';
 import EntryPage from '../components/EntryPage.jsx';
 import { askDelete } from '../components/Dialog.jsx';
-import { PillMenu, QuickAdd, ViewMenu, groupList, useViewPrefs } from '../components/QuickAdd.jsx';
+import { QuickAdd, ViewMenu, groupList, useViewPrefs } from '../components/QuickAdd.jsx';
 import AssistantButton from '../components/Assistant.jsx';
 
 /** "2 Milch, 500 g Mehl, Brot" -> [{quantity:'2', name:'Milch'}, …] */
@@ -72,7 +72,6 @@ export default function Shopping() {
   const ui = useUiPrefs();
   const [items, setItems] = useState([]);
   const [text, setText] = useState('');
-  const [cat, setCat] = useState(null); // feste Kategorie für neue Artikel, sonst automatisch
   const [suggestions, setSuggestions] = useState([]);
   const [showDone, setShowDone] = useState(false);
   const [listEdit, setListEdit] = useState(null);
@@ -108,7 +107,7 @@ export default function Shopping() {
     if (!list.length) return;
     setError(''); setBusy(true);
     try {
-      await post(`/api/shopping/lists/${listId}/items`, { items: list.map((i) => ({ ...i, category: cat || i.category || catOf(i.name) })) });
+      await post(`/api/shopping/lists/${listId}/items`, { items: list.map((i) => ({ ...i, category: i.category || catOf(i.name) })) });
       setText('');
       loadItems(); loadLists();
     } catch (e) { setError(e.message); } finally { setBusy(false); }
@@ -134,7 +133,9 @@ export default function Shopping() {
   const view = items.find((i) => i.id === viewId);
   const open = items.filter((i) => !i.checked);
   // „Im Wagen“: zuletzt abgehakte zuerst, höchstens 50 (wie der Server)
-  const done = items.filter((i) => i.checked).sort((a, b) => String(b.checkedAt || '').localeCompare(String(a.checkedAt || ''))).slice(0, 50);
+  // (was wieder offen auf der Liste steht, erscheint hier nicht noch einmal)
+  const openNames = new Set(open.map((i) => i.name.toLowerCase()));
+  const done = items.filter((i) => i.checked && !openNames.has(i.name.toLowerCase())).sort((a, b) => String(b.checkedAt || '').localeCompare(String(a.checkedAt || ''))).slice(0, 50);
   const sorted = useMemo(() => [...open].sort((a, b) => (
     prefs.sort === 'name' ? a.name.localeCompare(b.name, 'de')
       : prefs.sort === 'new' ? String(b.createdAt).localeCompare(String(a.createdAt))
@@ -143,7 +144,6 @@ export default function Shopping() {
     : prefs.groupBy === 'person' ? groupList(sorted, (i) => member(i.addedBy)?.name || 'Unbekannt', (k) => { const n = members.findIndex((m) => m.name === k); return n < 0 ? 999 : n; })
       : groupList(sorted, (i) => i.category, (k) => order.indexOf(k));
 
-  const openNames = new Set(open.map((i) => i.name.toLowerCase()));
   const sugg = suggestions.filter((s) => !openNames.has(s.toLowerCase())).slice(0, 12);
   const segments = text.split(/[,;]/);
   const fragment = parseInput(segments[segments.length - 1] || '')[0] || { name: '', quantity: '' };
@@ -167,9 +167,9 @@ export default function Shopping() {
   if (!data) return <Spinner className="h-6 w-6 text-muted" />;
   const current = data.lists.find((l) => l.id === listId);
 
-  // Vorschläge beim Tippen: eine einzige Zeile (waagerecht wischbar), ersetzt solange die Optionszeile – nichts verschiebt sich
+  // Vorschläge beim Tippen: eine einzige Zeile (waagerecht wischbar), ersetzt solange die Zeile mit häufigen Artikeln – nichts verschiebt sich
   const dropdown = matches.length > 0 && (
-    <div className="no-scrollbar mt-3 flex flex-nowrap items-center gap-1.5 overflow-x-auto px-1.5">
+    <div className="no-scrollbar -mx-4 mb-5 flex flex-nowrap gap-1.5 overflow-x-auto px-4 sm:mx-0 sm:px-0">
       {matches.map((m, i) => {
         const onList = openNames.has(m.name.toLowerCase());
         const c = m.category || catOf(m.name);
@@ -182,14 +182,6 @@ export default function Shopping() {
         );
       })}
     </div>
-  );
-
-  const options = (
-    <>
-      <PillMenu icon={Tag} label={cat || 'Kategorie: automatisch'} active={!!cat} value={cat} onChange={setCat} width="w-60"
-        options={[{ value: null, label: 'Automatisch erkennen' }, ...order.map((c) => ({ value: c, label: c, icon: (p) => <CatIcon cat={c} {...p} /> }))]} />
-      {current && <span className="pill pointer-events-none"><ItemIcon value={current.emoji} fallback="cart" className="h-3.5 w-3.5" />auf „{current.name}“</span>}
-    </>
   );
 
   return (
@@ -216,7 +208,7 @@ export default function Shopping() {
       </div>
 
       <QuickAdd value={text} onChange={(v) => { setText(v); setHi(0); setDismissed(false); }} onSubmit={submit} busy={busy} inputRef={inputRef}
-        placeholder="Hinzufügen, z. B. 2 Milch, Brot" options={options} dropdown={dropdown}
+        placeholder="Hinzufügen, z. B. 2 Milch, Brot"
         aiHint="Die KI macht daraus eine Liste, z. B. „Zutaten für Lasagne für 4“"
         onKeyDown={(e) => {
           if (e.key === 'Escape') { setDismissed(true); return; }
@@ -226,11 +218,11 @@ export default function Shopping() {
         }} />
       <Alert>{error}</Alert>
 
-      {sugg.length > 0 && (
+      {dropdown || (sugg.length > 0 && (
         <div className="no-scrollbar -mx-4 mb-5 flex flex-nowrap gap-1.5 overflow-x-auto px-4 sm:mx-0 sm:px-0">
           {sugg.map((s) => <button key={s} onClick={() => add([{ name: s }])} className="pill hover:border-success/40 hover:text-success"><Plus className="h-3 w-3 text-success" />{s}</button>)}
         </div>
-      )}
+      ))}
 
       {open.length === 0 && <Empty icon={ShoppingCart} title="Die Liste ist leer" text="Oben etwas eintippen oder mit dem KI-Knopf aus einem Rezept eine Liste machen lassen." />}
 
