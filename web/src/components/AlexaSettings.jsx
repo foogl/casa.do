@@ -28,7 +28,7 @@ export default function AlexaSettings({ admin }) {
   return (
     <div className="space-y-4">
       <p className="text-sm text-muted">
-        Sprich mit casadu: „Alexa, sag unser casadu, setz Milch auf die Einkaufsliste“ oder „Alexa, frag unser casadu, was heute ansteht“.
+        Sprich mit casadu: „Alexa, sag casadu, setz Milch auf die Einkaufsliste“ oder „Alexa, frag casadu, was heute ansteht“.
         Wer mit einem verbundenen Echo spricht, handelt mit deinen Rechten und hört auch deine Termine und To-dos.
       </p>
       <Alert>{error}</Alert>
@@ -63,7 +63,7 @@ export default function AlexaSettings({ admin }) {
           )}
           {code ? (
             <div className="rounded-xl border border-line bg-surface-2 p-4 text-center">
-              <div className="text-sm text-muted">Sag „Alexa, öffne unser casadu“ und dann:</div>
+              <div className="text-sm text-muted">Sag „Alexa, öffne casadu“ und dann:</div>
               <div className="mt-2 text-sm">„Verbinde mit Code“</div>
               <div className="my-1 font-mono text-3xl font-semibold tracking-[0.25em]">{code.code}</div>
               <div className="text-xs text-muted">Ziffern einzeln sprechen. Der Code gilt {code.minutes} Minuten und nur einmal.</div>

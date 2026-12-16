@@ -7,7 +7,7 @@ const prompt = (id, value) => ({ id, variations: [{ type: 'PlainText', value }] 
 export const interactionModel = () => ({
   interactionModel: {
     languageModel: {
-      invocationName: 'unser casadu',
+      invocationName: 'casadu',
       intents: [
         ...['AMAZON.CancelIntent', 'AMAZON.StopIntent', 'AMAZON.HelpIntent', 'AMAZON.FallbackIntent', 'AMAZON.NavigateHomeIntent'].map((n) => intent(n, [], [])),
         intent('LinkIntent', [slot('Code', 'AMAZON.NUMBER')], ['verbinde mit code {Code}', 'verknüpfe mit code {Code}', 'verbinden mit code {Code}', 'code {Code}', 'mein code ist {Code}', 'der code ist {Code}', 'der code lautet {Code}']),
