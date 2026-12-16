@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { ArrowUpRight, Bell, CalendarDays, Check, ListChecks, MoreHorizontal, X } from 'lucide-react';
+import { ArrowUpRight, Bell, CalendarDays, Check, ChevronDown, ChevronUp, ListChecks, MoreHorizontal, X } from 'lucide-react';
 import { useAuth } from '../lib/auth.jsx';
 import { MODULES } from '../lib/modules.js';
 import { get, iconUrl, post } from '../lib/api.js';
@@ -122,10 +122,13 @@ export function SystemTile({ s, status }) {
   );
 }
 
+const WEEK_STEP = 5; // so viele Einträge zeigt „Diese Woche“ zuerst und je Tipp auf „weitere“
+
 /** Termine, Haushaltsaufgaben und To-dos (inkl. Google Tasks) der nächsten 7 Tage in einer Liste – gleiche Daten wie das Widget */
 function WeekPanel({ days, onDone }) {
   const nav = useNavigate();
   const [checked, setChecked] = useState(() => new Set()); // gerade abgehakt, bis die Liste neu geladen ist
+  const [limit, setLimit] = useState(WEEK_STEP);
   const key = (i) => `${i.type}:${i.id}`;
 
   async function complete(i) {
@@ -144,7 +147,11 @@ function WeekPanel({ days, onDone }) {
   const lastDay = new Map();
   for (const d of days) for (const i of d.items) if (i.type === 'event') lastDay.set(key(i), d);
   const seen = new Set();
-  const groups = days.map((d) => ({ ...d, items: d.items.filter((i) => i.type !== 'event' || (!seen.has(key(i)) && seen.add(key(i)))) })).filter((d) => d.items.length);
+  const all = days.map((d) => ({ ...d, items: d.items.filter((i) => i.type !== 'event' || (!seen.has(key(i)) && seen.add(key(i)))) })).filter((d) => d.items.length);
+  const total = all.reduce((n, d) => n + d.items.length, 0);
+  let left = limit;
+  const groups = all.map((d) => { const items = d.items.slice(0, left); left -= items.length; return { ...d, items }; }).filter((d) => d.items.length);
+  const more = Math.min(WEEK_STEP, total - limit);
 
   const subtitle = (i, d) => {
     if (i.type !== 'event') return i.subtitle;
@@ -191,6 +198,12 @@ function WeekPanel({ days, onDone }) {
           </div>
         </div>
       ))}
+      {total > WEEK_STEP && (
+        <div className="btn-row mt-3 justify-center">
+          {more > 0 && <button type="button" className="pill" onClick={() => setLimit(limit + WEEK_STEP)}><ChevronDown className="h-3.5 w-3.5" />{more} weitere</button>}
+          {limit > WEEK_STEP && <button type="button" className="pill" onClick={() => setLimit(WEEK_STEP)}><ChevronUp className="h-3.5 w-3.5" />Weniger</button>}
+        </div>
+      )}
     </section>
   );
 }
