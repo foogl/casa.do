@@ -1,13 +1,12 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { ArrowUpRight, Bell, CalendarClock, Check, MoreHorizontal, ShoppingCart, X } from 'lucide-react';
+import { ArrowUpRight, Bell, CalendarDays, Check, ListChecks, MoreHorizontal, X } from 'lucide-react';
 import { useAuth } from '../lib/auth.jsx';
 import { MODULES } from '../lib/modules.js';
 import { get, iconUrl, post } from '../lib/api.js';
 import { useLive } from '../lib/live.js';
-import EventModal, { fromEvent } from '../components/EventModal.jsx';
-import { ExternalEventDetail } from './Calendar.jsx';
-import { DateTile, Spinner } from '../components/ui.jsx';
+import { showAlert } from '../components/Dialog.jsx';
+import { Spinner } from '../components/ui.jsx';
 import { PromptButton, PromptSend, PromptShell, promptInput } from '../components/PromptBar.jsx';
 import AiIcon from '../components/AiIcon.jsx';
 import { MealWeek, todayYmd } from '../components/Meals.jsx';
@@ -123,61 +122,75 @@ export function SystemTile({ s, status }) {
   );
 }
 
-const TABS = [['tasks', 'Aufgaben', Check], ['events', 'Termine', CalendarClock], ['shopping', 'Einkauf', ShoppingCart]];
-
-function WeekPanel({ d, onDone }) {
+/** Termine, Haushaltsaufgaben und To-dos (inkl. Google Tasks) der nächsten 7 Tage in einer Liste – gleiche Daten wie das Widget */
+function WeekPanel({ days, onDone }) {
   const nav = useNavigate();
-  const [tab, setTab] = useState('tasks');
-  const [items, setItems] = useState(null);
-  const [shopList, setShopList] = useState('');
-  const [event, setEvent] = useState(null); // geöffneter Termin
-  useEffect(() => {
-    if (tab === 'shopping') {
-      const id = d.shopping.lists.find((l) => l.open > 0)?.id || d.shopping.lists[0]?.id;
-      setShopList(id || '');
-      if (id) get(`/api/shopping/lists/${id}/items`).then((x) => setItems(x.filter((i) => !i.checked).slice(0, 6))); else setItems([]);
-    }
-  }, [tab, d]);
-  const today = new Date().toISOString().slice(0, 10);
+  const [checked, setChecked] = useState(() => new Set()); // gerade abgehakt, bis die Liste neu geladen ist
+  const key = (i) => `${i.type}:${i.id}`;
+
+  async function complete(i) {
+    const k = key(i);
+    if (checked.has(k)) return;
+    setChecked((s) => new Set(s).add(k));
+    try {
+      await post(i.type === 'todo' ? `/api/todos/${i.id}/done` : `/api/chores/${i.id}/complete`, i.type === 'todo' ? { done: true } : undefined);
+      await new Promise((r) => { setTimeout(r, 500); });
+      await onDone();
+    } catch (e) { showAlert(e.message); }
+    setChecked((s) => { const n = new Set(s); n.delete(k); return n; });
+  }
+
+  // Mehrtägige Termine nur einmal zeigen, dafür mit „bis …“
+  const lastDay = new Map();
+  for (const d of days) for (const i of d.items) if (i.type === 'event') lastDay.set(key(i), d);
+  const seen = new Set();
+  const groups = days.map((d) => ({ ...d, items: d.items.filter((i) => i.type !== 'event' || (!seen.has(key(i)) && seen.add(key(i)))) })).filter((d) => d.items.length);
+
+  const subtitle = (i, d) => {
+    if (i.type !== 'event') return i.subtitle;
+    const last = lastDay.get(key(i));
+    return [
+      i.time ? (i.endTime && last.date === d.date && i.endTime !== i.time ? `${i.time} – ${i.endTime}` : i.time) : (i.allDay ? 'ganztägig' : null),
+      last.date !== d.date ? `bis ${last.label}` : null,
+      i.subtitle,
+    ].filter(Boolean).join(' · ');
+  };
+
   return (
     <section className="panel">
       <div className="mb-4 flex items-center justify-between">
         <h2 className="text-[17px] font-semibold">Diese Woche</h2>
-        <button className="icon-btn" onClick={() => nav(tab === 'tasks' ? '/aufgaben' : tab === 'events' ? '/termine' : '/einkauf')} title="Alle anzeigen"><MoreHorizontal className="h-4 w-4" /></button>
+        <button className="icon-btn" onClick={() => nav('/kalender')} title="Kalender öffnen"><MoreHorizontal className="h-4 w-4" /></button>
       </div>
-      <div className="mb-3 grid grid-cols-3 gap-2">
-        {TABS.map(([k, l, I]) => (
-          <button key={k} onClick={() => setTab(k)} className={`flex flex-col items-center gap-1 rounded-xl border py-2.5 text-xs font-medium transition ${tab === k ? 'border-accent text-accent' : 'border-line text-muted hover:text-ink'}`}>
-            <I className="h-5 w-5" strokeWidth={1.7} />{l}
-          </button>
-        ))}
-      </div>
-      <div className="rows">
-        {tab === 'tasks' && (d.tasks.mine.length === 0 ? <p className="py-6 text-center text-sm text-muted">Für dich ist heute nichts fällig.</p> : d.tasks.mine.map((c) => (
-          <div key={c.id} className="flex items-center gap-3 py-2.5">
-            <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-sunken text-muted"><ItemIcon value={c.icon} fallback="clean" /></span>
-            <button type="button" className="min-w-0 flex-1 text-left" onClick={() => nav(`/aufgaben?aufgabe=${c.id}`)}><div className="truncate text-sm font-medium">{c.title}</div><div className={`text-xs ${c.dueDate < today ? 'text-danger' : 'text-muted'}`}>fällig {new Date(`${c.dueDate}T12:00`).toLocaleDateString('de-DE', { weekday: 'short', day: 'numeric', month: 'short' })}</div></button>
-            <span className="text-sm text-muted">{c.points} P</span>
-            <button className="btn-ghost !px-3 !py-1.5 text-xs" onClick={async () => { await post(`/api/chores/${c.id}/complete`); onDone(); }}>Erledigt</button>
+      {groups.length === 0 ? <p className="py-6 text-center text-sm text-muted">Diese Woche steht nichts an.</p> : groups.map((d) => (
+        <div key={d.date} className="mb-4 last:mb-0">
+          <h3 className="section-title mb-1">{d.label}</h3>
+          <div className="rows">
+            {d.items.map((i) => {
+              const done = checked.has(key(i));
+              const sub = subtitle(i, d);
+              return (
+                <div key={key(i)} className="flex items-center gap-3 py-2.5">
+                  <button type="button" onClick={() => nav(i.open)} className="flex min-w-0 flex-1 items-center gap-3 text-left">
+                    <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl" style={{ background: `${i.color}22`, color: i.color }}>
+                      {i.type === 'chore' ? <ItemIcon value={i.icon} fallback="clean" /> : i.type === 'todo' ? <ListChecks className="h-[18px] w-[18px]" strokeWidth={1.8} /> : <CalendarDays className="h-[18px] w-[18px]" strokeWidth={1.8} />}
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <span className={`block truncate text-sm font-medium ${done ? 'text-muted line-through' : ''}`}>{i.title}</span>
+                      {sub && <span className={`block truncate text-xs ${i.overdue ? 'text-danger' : 'text-muted'}`}>{sub}</span>}
+                    </span>
+                  </button>
+                  {i.type !== 'event' && (
+                    <button type="button" onClick={() => complete(i)} disabled={done} aria-label={`${i.title} erledigt`} className="group -m-2 shrink-0 p-2">
+                      <span className={`grid h-6 w-6 place-items-center rounded-full border-2 transition group-hover:border-success group-hover:bg-success group-hover:text-white ${done ? 'border-success bg-success text-white' : 'border-line text-transparent'}`}><Check className="h-3.5 w-3.5" strokeWidth={3} /></span>
+                    </button>
+                  )}
+                </div>
+              );
+            })}
           </div>
-        )))}
-        {tab === 'events' && (d.events.length === 0 ? <p className="py-6 text-center text-sm text-muted">Keine Termine in den nächsten zwei Wochen.</p> : d.events.map((e) => (
-          <button type="button" key={e.id} onClick={() => setEvent(e)} className="flex w-full items-center gap-3 py-2.5 text-left">
-            <DateTile date={e.start} color={e.color} size="h-10 w-10 pt-px" />
-            <div className="min-w-0 flex-1"><div className="truncate text-sm font-medium">{e.title}</div><div className="text-xs text-muted">{new Date(e.start).toLocaleDateString('de-DE', { weekday: 'long' })}{e.allDay ? ' · ganztägig' : ` · ${new Date(e.start).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' })}`}</div></div>
-            {e.location && <span className="hidden max-w-[30%] truncate text-xs text-muted sm:block">{e.location}</span>}
-          </button>
-        )))}
-        {tab === 'shopping' && (!items ? <div className="py-6"><Spinner className="mx-auto h-5 w-5 text-muted" /></div> : items.length === 0 ? <p className="py-6 text-center text-sm text-muted">Die Einkaufsliste ist leer.</p> : items.map((i) => (
-          <button type="button" key={i.id} onClick={() => nav(`/einkauf?liste=${shopList}`)} className="flex w-full items-center gap-3 py-2.5 text-left">
-            <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-sunken text-muted"><ShoppingCart className="h-[18px] w-[18px]" strokeWidth={1.8} /></span>
-            <div className="min-w-0 flex-1"><div className="truncate text-sm font-medium">{i.name}</div><div className="text-xs text-muted">{i.category}</div></div>
-            <span className="text-sm text-muted">{i.quantity}</span>
-          </button>
-        )))}
-      </div>
-      {event && event.source !== 'external' && <EventModal event={fromEvent(event)} onClose={() => setEvent(null)} onSaved={onDone} />}
-      <ExternalEventDetail detail={event?.source === 'external' ? event : null} onClose={() => setEvent(null)} />
+        </div>
+      ))}
     </section>
   );
 }
@@ -186,10 +199,14 @@ export default function Home() {
   const { user, household } = useAuth();
   const ui = useUiPrefs();
   const [d, setD] = useState(null);
+  const [week, setWeek] = useState(null);
   const [systems, setSystems] = useState([]);
   const [status, setStatus] = useState(null);
 
-  const load = useCallback(() => get('/api/dashboard').then(setD).catch(() => {}), []);
+  const load = useCallback(() => Promise.all([
+    get('/api/dashboard').then(setD).catch(() => {}),
+    get('/api/app/timeline?days=7').then((t) => setWeek(t.days)).catch(() => {}),
+  ]), []);
   useEffect(() => {
     load();
     get('/api/systems').then(setSystems).catch(() => {});
@@ -200,6 +217,8 @@ export default function Home() {
   }, [load]);
   useLive('chores', load);
   useLive('shopping', load);
+  useLive('todos', load);
+  useLive('calendar', load);
 
   const tiles = systems.filter((s) => s.showTile);
   const badges = d ? { aufgaben: d.tasks.mine.length, einkauf: d.shopping.open, termine: d.events.length } : {};
@@ -230,7 +249,7 @@ export default function Home() {
         <MealWeek start={todayYmd()} compact />
       </section>
 
-      {!d ? <Spinner className="h-6 w-6 text-muted" /> : <WeekPanel d={d} onDone={load} />}
+      {!week ? <Spinner className="h-6 w-6 text-muted" /> : <WeekPanel days={week} onDone={load} />}
       {tiles.length > 0 && (
         <section className="mt-5">
           <div className="mb-3 flex items-center justify-between">
