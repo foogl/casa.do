@@ -34,10 +34,11 @@ grep -q 'POST /api/sync/now' "$out/widget-requests.log" || { echo 'FEHLER: Aktua
 
 # ---- Push: anmelden, App beenden, echte Nachricht über Google schicken, Hinweis antippen ----
 adb shell pm grant app.casadu android.permission.POST_NOTIFICATIONS
+adb shell am force-stop app.casadu
 for i in 1 2 3 4; do
   adb shell am start -W -n app.casadu/app.casadu.android.ProbeActivity --es base http://10.0.2.2:8099 --es push 1 >/dev/null
   for s in $(seq 1 40); do [ -s "$PUSH_SUB" ] && break 2; sleep 1; done
-  adb logcat -d -s casadu-probe:* UP-FCMD:* C2mRequests:* MessengerIpcClient:* | tail -8; adb shell am force-stop app.casadu
+  adb logcat -d -s AndroidRuntime:E casadu-probe:* UP-FCMD:* C2mRequests:* MessengerIpcClient:* | tail -8; adb shell am force-stop app.casadu
 done
 [ -s "$PUSH_SUB" ] || { echo 'FEHLER: Push-Anmeldung kam nicht an'; exit 1; }
 adb shell input keyevent HOME; sleep 3; adb shell am kill app.casadu; sleep 2

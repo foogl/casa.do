@@ -43,6 +43,6 @@ class ProbeActivity : Activity() {
         setContentView(root)
     }
 
-    override fun onStart() { super.onStart(); host.startListening() }
-    override fun onStop() { super.onStop(); host.stopListening() }
+    override fun onStart() { super.onStart(); if (::host.isInitialized) host.startListening() }
+    override fun onStop() { super.onStop(); if (::host.isInitialized) host.stopListening() }
 }
