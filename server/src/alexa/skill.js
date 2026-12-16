@@ -69,8 +69,8 @@ const INTENTS = {
     return complete(spoken, [...await openTasks(api), ...items], api);
   },
   async AddTaskIntent(slot, { api }) {
-    const title = cap(slot('Titel'));
-    if (!title) return { say: 'Wie heißt die Aufgabe?', elicit: 'Titel' };
+    const title = cap(slot('Aufgabentitel'));
+    if (!title) return { say: 'Wie heißt die Aufgabe?', elicit: 'Aufgabentitel' };
     const d = parseDate(slot('Datum'));
     // "diese Woche" oder "am Wochenende" heißt: fällig am letzten Tag des Zeitraums
     const due = d ? plusDays(d.from, d.days - 1) : today();
@@ -97,8 +97,8 @@ const INTENTS = {
     return { say: text.join(' ') || `${when} steht nichts an.` };
   },
   async AddEventIntent(slot, { api }) {
-    const title = cap(slot('Titel'));
-    if (!title) return { say: 'Wie heißt der Termin?', elicit: 'Titel' };
+    const title = cap(slot('Termintitel'));
+    if (!title) return { say: 'Wie heißt der Termin?', elicit: 'Termintitel' };
     const d = parseDate(slot('Datum'));
     if (!d || d.days !== 1) return { say: `An welchem Tag ist ${title}?`, elicit: 'Datum' };
     const t = slot('Uhrzeit'); const time = DAYTIME[t] || (/^\d{2}:\d{2}/.test(t) ? t.slice(0, 5) : null);

@@ -27,14 +27,14 @@ export const interactionModel = () => ({
         ]),
         intent('MealIntent', [slot('Datum', 'AMAZON.DATE')], ['was gibt es zu essen', 'was gibt es {Datum} zu essen', 'was es {Datum} zu essen gibt', 'was essen wir', 'was essen wir {Datum}', 'was kochen wir', 'was kochen wir {Datum}', 'was steht {Datum} auf dem essensplan', 'nach dem essensplan', 'nach dem essensplan für {Datum}', 'essensplan']),
         intent('AddEventIntent', [
-          slot('Titel', 'CASADU_TERMIN', ['{Titel}', 'der termin heißt {Titel}']), slot('Datum', 'AMAZON.DATE', ['{Datum}', 'am {Datum}']), slot('Uhrzeit', 'AMAZON.TIME'),
+          slot('Termintitel', 'CASADU_TERMIN', ['{Termintitel}', 'der termin heißt {Termintitel}']), slot('Datum', 'AMAZON.DATE', ['{Datum}', 'am {Datum}']), slot('Uhrzeit', 'AMAZON.TIME'),
         ], [
-          'neuer termin', 'neuer termin {Titel}', 'neuer termin {Titel} {Datum}', 'neuer termin {Titel} am {Datum}', 'neuer termin {Titel} {Datum} um {Uhrzeit}', 'neuer termin {Titel} am {Datum} um {Uhrzeit}', 'trag einen termin ein', 'trage einen termin ein',
-          'trag {Titel} {Datum} um {Uhrzeit} ein', 'trag {Titel} am {Datum} um {Uhrzeit} ein', 'trage {Titel} am {Datum} um {Uhrzeit} ein', 'trag {Datum} um {Uhrzeit} {Titel} ein', 'trag am {Datum} um {Uhrzeit} {Titel} ein', 'trag {Titel} am {Datum} ein', 'trag {Titel} {Datum} ein',
-          'trag den termin {Titel} am {Datum} um {Uhrzeit} ein', 'erstelle einen termin {Titel} am {Datum} um {Uhrzeit}',
+          'neuer termin', 'neuer termin {Termintitel}', 'neuer termin {Termintitel} {Datum}', 'neuer termin {Termintitel} am {Datum}', 'neuer termin {Termintitel} {Datum} um {Uhrzeit}', 'neuer termin {Termintitel} am {Datum} um {Uhrzeit}', 'trag einen termin ein', 'trage einen termin ein',
+          'trag {Termintitel} {Datum} um {Uhrzeit} ein', 'trag {Termintitel} am {Datum} um {Uhrzeit} ein', 'trage {Termintitel} am {Datum} um {Uhrzeit} ein', 'trag {Datum} um {Uhrzeit} {Termintitel} ein', 'trag am {Datum} um {Uhrzeit} {Termintitel} ein', 'trag {Termintitel} am {Datum} ein', 'trag {Termintitel} {Datum} ein',
+          'trag den termin {Termintitel} am {Datum} um {Uhrzeit} ein', 'erstelle einen termin {Termintitel} am {Datum} um {Uhrzeit}',
         ]),
-        intent('AddTaskIntent', [slot('Titel', 'CASADU_AUFGABE', ['{Titel}', 'die aufgabe heißt {Titel}']), slot('Datum', 'AMAZON.DATE')], [
-          'neue aufgabe', 'neue aufgabe {Titel}', 'neue aufgabe {Titel} für {Datum}', 'neue aufgabe {Titel} bis {Datum}', 'neue aufgabe {Titel} {Datum}', 'leg die aufgabe {Titel} an', 'leg die aufgabe {Titel} für {Datum} an', 'lege die aufgabe {Titel} an', 'lege die aufgabe {Titel} für {Datum} an',
+        intent('AddTaskIntent', [slot('Aufgabentitel', 'CASADU_AUFGABE', ['{Aufgabentitel}', 'die aufgabe heißt {Aufgabentitel}']), slot('Datum', 'AMAZON.DATE')], [
+          'neue aufgabe', 'neue aufgabe {Aufgabentitel}', 'neue aufgabe {Aufgabentitel} für {Datum}', 'neue aufgabe {Aufgabentitel} bis {Datum}', 'neue aufgabe {Aufgabentitel} {Datum}', 'leg die aufgabe {Aufgabentitel} an', 'leg die aufgabe {Aufgabentitel} für {Datum} an', 'lege die aufgabe {Aufgabentitel} an', 'lege die aufgabe {Aufgabentitel} für {Datum} an',
         ]),
       ],
       types: [
@@ -46,12 +46,12 @@ export const interactionModel = () => ({
       delegationStrategy: 'SKILL_RESPONSE',
       intents: [
         { name: 'AddEventIntent', delegationStrategy: 'SKILL_RESPONSE', confirmationRequired: false, prompts: {}, slots: [
-          { name: 'Titel', type: 'CASADU_TERMIN', confirmationRequired: false, elicitationRequired: true, prompts: { elicitation: 'Frage.Termin.Titel' } },
+          { name: 'Termintitel', type: 'CASADU_TERMIN', confirmationRequired: false, elicitationRequired: true, prompts: { elicitation: 'Frage.Termin.Titel' } },
           { name: 'Datum', type: 'AMAZON.DATE', confirmationRequired: false, elicitationRequired: true, prompts: { elicitation: 'Frage.Termin.Datum' } },
           { name: 'Uhrzeit', type: 'AMAZON.TIME', confirmationRequired: false, elicitationRequired: false, prompts: {} },
         ] },
         { name: 'AddTaskIntent', delegationStrategy: 'SKILL_RESPONSE', confirmationRequired: false, prompts: {}, slots: [
-          { name: 'Titel', type: 'CASADU_AUFGABE', confirmationRequired: false, elicitationRequired: true, prompts: { elicitation: 'Frage.Aufgabe.Titel' } },
+          { name: 'Aufgabentitel', type: 'CASADU_AUFGABE', confirmationRequired: false, elicitationRequired: true, prompts: { elicitation: 'Frage.Aufgabe.Titel' } },
           { name: 'Datum', type: 'AMAZON.DATE', confirmationRequired: false, elicitationRequired: false, prompts: {} },
         ] },
       ],
