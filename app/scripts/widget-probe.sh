@@ -21,6 +21,8 @@ start; sleep 25; shot widget
 tap "$out/widget.xml" Erledigt; sleep 8; shot widget-abgehakt
 tap "$out/widget-abgehakt.xml" Aktualisieren; sleep 8
 adb shell settings put system font_scale 1.3; adb shell am force-stop app.casadu; start; sleep 15; shot widget-grosse-schrift
+# App-Icon in der App-Übersicht
+adb shell settings put system font_scale 1.0; adb shell input keyevent HOME; sleep 3; adb shell input swipe 540 1900 540 500 250; sleep 4; adb exec-out screencap -p > "$out/icon.png"
 cat "$out/widget-requests.log"
 grep -q 'POST /api/chores/c1/complete' "$out/widget-requests.log" || { echo 'FEHLER: Abhaken kam nicht an'; exit 1; }
 grep -q 'POST /api/sync/now' "$out/widget-requests.log" || { echo 'FEHLER: Aktualisieren kam nicht an'; exit 1; }
