@@ -103,7 +103,7 @@ export function QuickAdd({ value, onChange, onSubmit, placeholder, options, drop
     <form onSubmit={(e) => { e.preventDefault(); if (value.trim()) onSubmit(); }} className="mb-4" onFocus={() => setFocus(true)} onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget) && !e.relatedTarget?.closest?.('[data-popover]')) setTimeout(() => setFocus(false), 120); }}>
       <PromptShell
         left={ai?.enabled ? (
-          <PromptButton title={aiHint || 'Mit KI ausfüllen'} onMouseDown={(e) => e.preventDefault()} onClick={() => { openAssistant(value.trim()); onChange(''); }}><AiIcon className="h-[22px] w-[22px]" /></PromptButton>
+          <PromptButton plain title={aiHint || 'Mit KI ausfüllen'} onMouseDown={(e) => e.preventDefault()} onClick={() => { openAssistant(value.trim()); onChange(''); }}><AiIcon className="h-[22px] w-[22px]" /></PromptButton>
         ) : <PromptButton><Plus className="h-5 w-5" /></PromptButton>}
         right={<PromptSend ready={!!value.trim()} busy={busy} label="Hinzufügen" />}>
         <input ref={ref} className={promptInput} placeholder={placeholder} value={value} autoComplete="off"

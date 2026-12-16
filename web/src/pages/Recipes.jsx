@@ -240,7 +240,7 @@ function RecipeDetail({ id }) {
       {ai?.enabled && (
         <div className="mb-4">
           <form onSubmit={(e) => { e.preventDefault(); aiEdit(); }}>
-            <PromptShell left={<PromptButton><AiIcon className="h-[22px] w-[22px]" /></PromptButton>} right={<PromptSend ready={!!wish.trim()} busy={aiBusy} label="Ändern" />}>
+            <PromptShell left={<PromptButton plain><AiIcon className="h-[22px] w-[22px]" /></PromptButton>} right={<PromptSend ready={!!wish.trim()} busy={aiBusy} label="Ändern" />}>
               <input className={promptInput} value={wish} onChange={(e) => setWish(e.target.value)} disabled={aiBusy}
                 placeholder="Mit KI ändern, z. B. „ohne Pilze“ oder „mit Hähnchen statt Rind“" />
             </PromptShell>

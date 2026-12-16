@@ -45,7 +45,7 @@ function AskBar() {
   return (
     <div className="mb-5">
       <form onSubmit={(e) => { e.preventDefault(); if (text.trim()) { openAssistant(text.trim()); setText(''); } }}>
-        <PromptShell left={<PromptButton><AiIcon className="h-[22px] w-[22px]" /></PromptButton>} right={<PromptSend ready={!!text.trim()} label="Fragen" />}>
+        <PromptShell left={<PromptButton plain><AiIcon className="h-[22px] w-[22px]" /></PromptButton>} right={<PromptSend ready={!!text.trim()} label="Fragen" />}>
           <input value={text} onChange={(e) => setText(e.target.value)} className={promptInput} placeholder="Was kann ich für euch tun? z. B. „Milch ist alle“" />
         </PromptShell>
       </form>
