@@ -172,6 +172,17 @@ export function Chips({ value, onChange, options }) {
   );
 }
 
+/** Datum im Viereck (Tag über Monat). Zeilenhöhe = Höhe der Ziffern, damit beides zusammen genau mittig sitzt */
+export function DateTile({ date, color, size = 'h-12 w-12' }) {
+  const d = new Date(date);
+  return (
+    <span className={`flex shrink-0 flex-col items-center justify-center gap-[5px] rounded-xl ${size}`} style={{ background: `${color}22`, color }}>
+      <span className="text-lg font-semibold leading-[13px]">{d.getDate()}</span>
+      <span className="text-[10px] font-medium uppercase leading-[7px]">{d.toLocaleDateString('de-DE', { month: 'short' }).replace('.', '')}</span>
+    </span>
+  );
+}
+
 /** Eine Zeile in einer Leseansicht: Symbol links, Inhalt rechts */
 export function DetailRow({ icon: Icon, children }) {
   if (!children) return null;

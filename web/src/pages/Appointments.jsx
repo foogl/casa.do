@@ -3,7 +3,7 @@ import { CalendarDays, CalendarX2, Clock, MapPin, SlidersHorizontal, Tag } from 
 import { get, post } from '../lib/api.js';
 import { useLive } from '../lib/live.js';
 import { useMembers, todayStr } from '../lib/members.js';
-import { Avatar, Chips, Empty, PageHeader, Spinner } from '../components/ui.jsx';
+import { Avatar, Chips, DateTile, Empty, PageHeader, Spinner } from '../components/ui.jsx';
 import { showAlert } from '../components/Dialog.jsx';
 import { PillMenu, QuickAdd, ViewMenu, groupList, useViewPrefs } from '../components/QuickAdd.jsx';
 import EventModal, { EVENT_CATEGORIES, fromEvent, newEventFor } from '../components/EventModal.jsx';
@@ -139,10 +139,7 @@ export default function Appointments() {
           <div className="card rows overflow-hidden">
             {evs.map((e) => (
               <button key={e.id} onClick={() => (e.source === 'external' ? setDetail(e) : setEdit(fromEvent(e)))} className="flex w-full items-center gap-4 p-3 text-left hover:bg-sunken">
-                <div className="grid w-12 shrink-0 place-items-center rounded-xl py-1.5" style={{ background: `${e.color}22`, color: e.color }}>
-                  <div className="text-lg font-semibold leading-none">{new Date(e.start).getDate()}</div>
-                  <div className="text-[10px] font-medium uppercase">{new Date(e.start).toLocaleDateString('de-DE', { month: 'short' })}</div>
-                </div>
+                <DateTile date={e.start} color={e.color} />
                 <div className="min-w-0 flex-1">
                   <div className="truncate font-medium">{e.title}</div>
                   <div className="flex flex-wrap gap-x-3 text-xs text-muted">

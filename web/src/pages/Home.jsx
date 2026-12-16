@@ -7,7 +7,7 @@ import { get, iconUrl, post } from '../lib/api.js';
 import { useLive } from '../lib/live.js';
 import EventModal, { fromEvent } from '../components/EventModal.jsx';
 import { ExternalEventDetail } from './Calendar.jsx';
-import { Spinner } from '../components/ui.jsx';
+import { DateTile, Spinner } from '../components/ui.jsx';
 import { PromptButton, PromptSend, PromptShell, promptInput } from '../components/PromptBar.jsx';
 import AiIcon from '../components/AiIcon.jsx';
 import { MealWeek, todayYmd } from '../components/Meals.jsx';
@@ -163,9 +163,7 @@ function WeekPanel({ d, onDone }) {
         )))}
         {tab === 'events' && (d.events.length === 0 ? <p className="py-6 text-center text-sm text-muted">Keine Termine in den nächsten zwei Wochen.</p> : d.events.map((e) => (
           <button type="button" key={e.id} onClick={() => setEvent(e)} className="flex w-full items-center gap-3 py-2.5 text-left">
-            <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl text-white" style={{ background: e.color }}>
-              <span className="text-center leading-none"><span className="block text-sm font-semibold">{new Date(e.start).getDate()}</span><span className="block text-[9px] uppercase">{new Date(e.start).toLocaleDateString('de-DE', { month: 'short' })}</span></span>
-            </span>
+            <DateTile date={e.start} color={e.color} size="h-10 w-10 pt-px" />
             <div className="min-w-0 flex-1"><div className="truncate text-sm font-medium">{e.title}</div><div className="text-xs text-muted">{new Date(e.start).toLocaleDateString('de-DE', { weekday: 'long' })}{e.allDay ? ' · ganztägig' : ` · ${new Date(e.start).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' })}`}</div></div>
             {e.location && <span className="hidden max-w-[30%] truncate text-xs text-muted sm:block">{e.location}</span>}
           </button>
