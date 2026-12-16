@@ -87,3 +87,47 @@ jobs:
         run: |
           gh release view build-log >/dev/null 2>&1 || gh release create build-log --prerelease --title "Build-Protokoll (Android)" --notes "Letztes fehlgeschlagenes Build-Protokoll"
           [ -f "$RUNNER_TEMP/build.log" ] && gh release upload build-log "$RUNNER_TEMP/build.log" --clobber || true
+
+  # Widget im Emulator zeigen und bedienen (nur Probe-Builds); Bild und Protokoll: Release „widget-probe“
+  widget:
+    if: startsWith(github.ref, 'refs/heads/app-')
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Probe-APK bauen
+        run: |
+          set -o pipefail
+          mkdir -p "$RUNNER_TEMP/out"
+          { npm install --no-audit --no-fund && npx cap sync android && cd android && chmod +x gradlew && ./gradlew assembleProbe --no-daemon --stacktrace; } 2>&1 | tee "$RUNNER_TEMP/out/widget-build.log"
+      - name: KVM freigeben
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: true
+          working-directory: app
+          script: bash scripts/widget-probe.sh
+      - name: Ergebnis veröffentlichen
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view widget-probe >/dev/null 2>&1 || gh release create widget-probe --prerelease --title "Widget-Test (Emulator)" --notes "Bilder und Protokoll des letzten Widget-Tests mit Beispieldaten"
+          gh release upload widget-probe "$RUNNER_TEMP"/out/* --clobber

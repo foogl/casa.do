@@ -45,6 +45,12 @@ android {
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
             if (signingConfigs.findByName('release')) signingConfig signingConfigs.release
         }
+        // Nur für den Widget-Test im Emulator (GitHub Actions): wie release, dazu eine Testseite, die das Widget zeigt
+        probe {
+            initWith release
+            signingConfig signingConfigs.debug
+            matchingFallbacks = ['release']
+        }
     }
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_21

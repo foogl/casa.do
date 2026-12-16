@@ -217,9 +217,12 @@ private fun DayHeader(h: Entry.Header) {
 
 @Composable
 private fun ItemRow(context: Context, i: TimelineItem) {
-    Row(modifier = GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+    // Alle Einträge gleich hoch, egal ob ein- oder zweizeilig, mit oder ohne Kästchen. 38dp reichen für zwei Zeilen;
+    // bei größerer Systemschrift wächst die Höhe mit.
+    val height = (38 * context.resources.configuration.fontScale.coerceAtLeast(1f)).dp
+    Row(modifier = GlanceModifier.fillMaxWidth().height(height), verticalAlignment = Alignment.CenterVertically) {
         Row(
-            modifier = GlanceModifier.defaultWeight().padding(vertical = 3.dp).clickable(openApp(context, i.open)),
+            modifier = GlanceModifier.defaultWeight().height(height).clickable(openApp(context, i.open)),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             // Links bei allen Einträgen: Uhrzeit, sonst „ganzt.“
@@ -231,13 +234,13 @@ private fun ItemRow(context: Context, i: TimelineItem) {
                     Text(if (i.endTime != null) "" else "ganzt.", style = TextStyle(color = GlanceTheme.colors.onSurfaceVariant, fontSize = 10.sp))
                 }
             }
-            Box(modifier = GlanceModifier.width(4.dp).height(30.dp).cornerRadius(2.dp).background(if (i.overdue) DANGER else parseColor(i.color))) {}
+            Box(modifier = GlanceModifier.width(4.dp).height(30.dp).cornerRadius(2.dp).background(parseColor(i.color))) {}
             Spacer(GlanceModifier.width(8.dp))
             Column(modifier = GlanceModifier.defaultWeight()) {
                 Text(i.title, maxLines = 1, style = TextStyle(color = GlanceTheme.colors.onSurface, fontSize = 14.sp, fontWeight = FontWeight.Medium))
                 if (i.subtitle.isNotBlank()) {
                     Text(
-                        (if (i.overdue) "⚠ " else "") + i.subtitle, maxLines = 1,
+                        i.subtitle, maxLines = 1,
                         style = TextStyle(color = if (i.overdue) DANGER else GlanceTheme.colors.onSurfaceVariant, fontSize = 12.sp),
                     )
                 }
@@ -245,17 +248,16 @@ private fun ItemRow(context: Context, i: TimelineItem) {
         }
         // Rechts: Kästchen zum Abhaken, nur bei Aufgaben und To-dos
         if (i.completable) {
-            // Etwas Abstand nach rechts, damit es nicht mit dem Scrollen kollidiert.
-            // Höchstens 36dp hoch (30dp Balken + 2×3dp Rand), sonst werden Aufgaben höher als Termine.
+            // Etwas Abstand nach rechts, damit es nicht mit dem Scrollen kollidiert
             Box(
-                modifier = GlanceModifier.width(48.dp).height(36.dp).padding(end = 10.dp)
+                modifier = GlanceModifier.width(48.dp).height(height).padding(end = 10.dp)
                     .clickable(actionRunCallback<CompleteAction>(actionParametersOf(KeyType to i.type, KeyId to i.id))),
                 contentAlignment = Alignment.Center,
             ) {
                 Image(
                     ImageProvider(R.drawable.ic_checkbox), "Erledigt",
                     modifier = GlanceModifier.size(24.dp),
-                    colorFilter = ColorFilter.tint(if (i.overdue) DANGER else GlanceTheme.colors.onSurfaceVariant),
+                    colorFilter = ColorFilter.tint(GlanceTheme.colors.onSurfaceVariant),
                 )
             }
         }
