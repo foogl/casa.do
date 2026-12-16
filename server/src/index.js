@@ -24,6 +24,7 @@ import pushRoutes from './routes/push.js';
 import sysRoutes from './routes/system.js';
 import dashboardRoutes from './routes/dashboard.js';
 import mcpRoutes from './routes/mcp.js';
+import alexaRoutes from './routes/alexa.js';
 import todoRoutes from './routes/todos.js';
 import appRoutes from './routes/app.js';
 import { syncAllTodoLists } from './integrations/google-tasks-sync.js';
@@ -53,7 +54,7 @@ const hits = new Map();
 setInterval(() => { const now = Date.now(); for (const [k, v] of hits) if (v.reset < now) hits.delete(k); }, 60_000).unref();
 function limited(req) {
   if (!RATE_LIMIT || req.url.startsWith('/api/auth/verify')) return false;
-  if (!req.url.startsWith('/api/') && !req.url.startsWith('/mcp')) return false;
+  if (!req.url.startsWith('/api/') && !req.url.startsWith('/mcp') && !req.url.startsWith('/alexa')) return false;
   const ip = clientIp(req); const now = Date.now();
   let h = hits.get(ip);
   if (!h || h.reset < now) { h = { n: 0, reset: now + 60_000 }; hits.set(ip, h); }
@@ -111,6 +112,7 @@ await app.register(pushRoutes);
 await app.register(sysRoutes);
 await app.register(dashboardRoutes);
 await app.register(mcpRoutes);
+await app.register(alexaRoutes);
 await app.register(todoRoutes);
 await app.register(appRoutes);
 

@@ -4,12 +4,13 @@ import { MAIN, BOTTOM_COUNT } from '../lib/nav.js';
 import { hasTile, orderedNav, toggleTile, useUiPrefs } from '../lib/uiPrefs.jsx';
 import { ItemIcon } from '../lib/icons.jsx';
 import { Link, useNavigate } from 'react-router-dom';
-import { Bell, Coffee, Info, Lock, Server, ChevronRight, LogOut, Mail, Monitor, Palette, ShieldCheck, Users, Home as HomeIcon, KeyRound, Plug, X, EyeOff, Bot, BellRing, Sun, Moon, UserRound, SunMoon, Check, ArrowUp, ArrowDown, Eye, EyeOff as EyeClosed, Navigation, Plus, LayoutGrid, Smartphone } from 'lucide-react';
+import { Bell, Coffee, Info, Lock, Server, ChevronRight, LogOut, Mail, Monitor, Palette, ShieldCheck, Users, Home as HomeIcon, KeyRound, Plug, X, EyeOff, Bot, BellRing, Sun, Moon, UserRound, SunMoon, Check, ArrowUp, ArrowDown, Eye, EyeOff as EyeClosed, Navigation, Plus, LayoutGrid, Smartphone, Mic } from 'lucide-react';
 import { useAuth } from '../lib/auth.jsx';
 import { del, get, patch, post, put } from '../lib/api.js';
 import AiIcon from '../components/AiIcon.jsx';
 import { Alert, Avatar, Field, Modal, PageHeader, Spinner } from '../components/ui.jsx';
 import TotpEnroll from '../components/TotpEnroll.jsx';
+import AlexaSettings from '../components/AlexaSettings.jsx';
 import TokenSettings from '../components/TokenSettings.jsx';
 import NotificationSettings from '../components/NotificationSettings.jsx';
 import PhotoPicker from '../components/PhotoPicker.jsx';
@@ -373,6 +374,7 @@ export default function Settings() {
           {tab === 'verbindungen' && <>
             {admin && <AdminSettings part="ai" />}
             <Section title="Integrationen" icon={Plug} id="integrationen" desc="Kalender und andere Dienste mit casadu verbinden."><IntegrationSettings /></Section>
+            <Section title="Alexa" icon={Mic}><AlexaSettings admin={admin} /></Section>
             <Section title="Zugangsschlüssel für KI & Apps (MCP)" icon={KeyRound}><TokenSettings /></Section>
           </>}
           {tab === 'system' && admin && <Section title="System, Updates & Sicherungen" icon={Server}><SystemSettings /></Section>}

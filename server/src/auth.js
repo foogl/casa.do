@@ -66,6 +66,7 @@ export async function destroySession(req, reply) {
 export async function loadSession(req) {
   const authz = String(req.headers.authorization || '');
   if (authz.startsWith('Bearer cdu_')) return loadApiToken(authz.slice(7).trim());
+  if (authz.startsWith(`Bearer ${INTERNAL_PREFIX}`)) return loadInternal(authz.slice(7).trim());
   const token = req.cookies?.[COOKIE];
   if (!token || token.length > 100) return null;
   const id = sha256(token);
@@ -102,6 +103,20 @@ async function loadApiToken(token) {
   if (!row || row.disabled) return null;
   if (!row.last_used || Date.now() - new Date(row.last_used).getTime() > 60 * 1000) await q('UPDATE api_tokens SET last_used = now() WHERE id = $1', [row.tid]);
   return { tokenId: row.tid, viaToken: true, user: { id: row.id, email: row.email, name: row.display_name, role: row.role, color: row.color, avatar_v: row.avatar_v } };
+}
+
+// Kurzlebiger Schlüssel nur im Arbeitsspeicher: casadu ruft damit die eigene API für ein Mitglied auf (Alexa)
+const INTERNAL_PREFIX = 'cin_';
+const internal = new Map();
+async function loadInternal(token) {
+  const userId = internal.get(token);
+  const u = userId && await one('SELECT id, email, display_name, role, color, avatar_v FROM users WHERE id = $1 AND NOT disabled', [userId]);
+  return u ? { viaToken: true, user: { id: u.id, email: u.email, name: u.display_name, role: u.role, color: u.color, avatar_v: u.avatar_v } } : null;
+}
+export async function withInternalToken(userId, fn) {
+  const token = `${INTERNAL_PREFIX}${randomToken(32)}`;
+  internal.set(token, userId);
+  try { return await fn(token); } finally { internal.delete(token); }
 }
 
 export const photoUrl = (u) => (u.avatar_v ? `/api/avatar/${u.id}?v=${u.avatar_v}` : null);

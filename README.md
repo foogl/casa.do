@@ -15,6 +15,7 @@ Die selbst gehostete Haushalts-App für Familien, WGs und Homelabs – als insta
 - **Essensplan:** eine Woche im Voraus planen, eine Kachel je Tag; Rezepte verknüpfen und die Zutaten der ganzen Woche auf die Einkaufsliste setzen
 - **Budget:** Ausgaben/Einnahmen, Kategorien mit Monatslimit, wer hat bezahlt
 - **KI-Assistent überall:** Claude, ChatGPT, Gemini, Mistral oder lokal (Ollama / OpenAI-kompatibel). Die KI macht Vorschläge, du bestätigst.
+- **Alexa:** eigener, privater Skill mit direkter Anbindung (ohne AWS): Einkauf, Aufgaben, Termine und Essensplan per Sprache; Einrichtung unter Einstellungen → KI & Verbindungen
 
 ## Technik
 
