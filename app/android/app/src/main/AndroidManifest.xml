@@ -3,6 +3,7 @@
 
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <!-- Update aus der App heraus (APK vom eigenen casadu). Für eine Play-Store-Fassung entfernen: dort nicht erlaubt. -->
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
 
@@ -51,6 +52,13 @@
                 android:name="android.appwidget.provider"
                 android:resource="@xml/timeline_widget_info" />
         </receiver>
+
+        <!-- Push: Adresse und Nachrichten (siehe push/Push.kt) -->
+        <service android:name=".push.CasaduPushService" android:exported="false">
+            <intent-filter>
+                <action android:name="org.unifiedpush.android.connector.PUSH_EVENT" />
+            </intent-filter>
+        </service>
 
         <provider
             android:name="androidx.core.content.FileProvider"

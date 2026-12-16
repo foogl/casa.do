@@ -43,7 +43,7 @@ export async function sendToUsers(userIds, topic, payload) {
     try {
       await webpush.sendNotification(r.subscription, JSON.stringify(payload), {
         TTL: 6 * 3600,
-        urgency: topic === 'events' ? 'high' : 'normal',
+        urgency: topic === 'budget' ? 'normal' : 'high', // high: kommt auch an, wenn das Handy ruht,
         vapidDetails: { subject, publicKey: k.publicKey, privateKey: k.privateKey },
         timeout: 10_000,
       });

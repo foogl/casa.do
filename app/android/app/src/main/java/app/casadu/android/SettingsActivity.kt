@@ -25,6 +25,7 @@ import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.lifecycle.lifecycleScope
+import app.casadu.android.push.Push
 import app.casadu.android.widget.RefreshWorker
 import kotlinx.coroutines.launch
 
@@ -179,6 +180,7 @@ class SettingsActivity : ComponentActivity() {
         s.addView(text("Konto", bold = true))
         if (prefs.token != null) s.addView(button("Abmelden") {
             lifecycleScope.launch {
+                Push.disable(this@SettingsActivity)
                 Api.unpair(this@SettingsActivity)
                 prefs.signOut()
                 CookieManager.getInstance().removeAllCookies(null)
@@ -188,6 +190,7 @@ class SettingsActivity : ComponentActivity() {
         })
         s.addView(button("Andere casadu-Adresse") {
             lifecycleScope.launch {
+                Push.disable(this@SettingsActivity)
                 Api.unpair(this@SettingsActivity)
                 prefs.forgetServer()
                 CookieManager.getInstance().removeAllCookies(null)

@@ -15,4 +15,9 @@ echo "$out"
 for m in getState start; do
   grep -q "AppUpdatePlugin;->$m\$" <<<"$out" || { echo "FEHLER: AppUpdatePlugin.$m fehlt im APK"; fail=1; }
 done
+out=$(for f in "$tmp"/classes*.dex; do python3 -I "$(dirname "$0")/dexcls.py" "$f" "push/PushPlugin;"; done)
+echo "$out"
+for m in getState enable disable afterPermission; do
+  grep -q "PushPlugin;->$m\$" <<<"$out" || { echo "FEHLER: PushPlugin.$m fehlt im APK"; fail=1; }
+done
 exit $fail

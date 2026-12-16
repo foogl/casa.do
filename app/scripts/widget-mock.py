@@ -1,5 +1,5 @@
 """Mini-casadu mit Beispieldaten für den Widget-Test: liefert die Timeline und protokolliert Aufrufe."""
-import datetime, json, sys
+import datetime, json, os, sys
 from http.server import BaseHTTPRequestHandler, HTTPServer
 
 done = set()
@@ -33,9 +33,13 @@ class H(BaseHTTPRequestHandler):
         b = json.dumps(data).encode()
         self.send_response(200); self.send_header('Content-Type', 'application/json'); self.send_header('Content-Length', str(len(b))); self.end_headers(); self.wfile.write(b)
     def do_GET(self):
+        if self.path == '/api/push': return self.reply({'publicKey': os.environ.get('VAPID_PUBLIC', '')})
         self.reply(timeline() if self.path.startswith('/api/app/timeline') else {'ok': True, 'app': 'casadu'})
     def do_POST(self):
-        self.rfile.read(int(self.headers.get('Content-Length') or 0))
+        body = self.rfile.read(int(self.headers.get('Content-Length') or 0))
+        if self.path == '/api/push/subscribe':
+            open(os.environ['PUSH_SUB'], 'wb').write(body)
+            return self.reply({'ok': True, 'id': 'abo1'})
         p = self.path.split('/')
         if p[-1] in ('done', 'complete'): done.add(p[-2])
         self.reply({'ok': True})

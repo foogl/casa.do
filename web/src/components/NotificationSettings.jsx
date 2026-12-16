@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Bell, BellOff, CalendarDays, CircleCheck, ShoppingCart, Smartphone, Trash2, Wallet } from 'lucide-react';
 import { del, get, post, put } from '../lib/api.js';
-import { currentSubscription, disablePush, enablePush, isIos, isStandalone, pushSupported } from '../lib/push.js';
+import { currentSubscription, disablePush, enablePush, isIos, isStandalone, needsAppUpdate, pushSupported } from '../lib/push.js';
 import { Alert, Spinner, Toggle } from './ui.jsx';
 
 const TOPICS = [
@@ -20,7 +20,8 @@ export default function NotificationSettings() {
   const load = async () => {
     const [d, sub] = await Promise.all([get('/api/push'), currentSubscription().catch(() => null)]);
     setData(d);
-    setHere(sub);
+    // App: in der Geräteliste entfernt = auf diesem Gerät aus
+    setHere(sub?.id && !d.devices.some((x) => x.id === sub.id) ? null : sub);
   };
   useEffect(() => { load().catch(() => {}); }, []);
 
@@ -41,7 +42,8 @@ export default function NotificationSettings() {
         <div className="min-w-0 flex-1">
           <div className="font-medium">{here ? 'Auf diesem Gerät aktiv' : 'Auf diesem Gerät aus'}</div>
           <div className="text-xs text-muted">
-            {!supported ? 'Dieser Browser unterstützt keine Push-Benachrichtigungen.'
+            {needsAppUpdate() ? 'Dafür bitte zuerst die casadu-App aktualisieren (mindestens Version 1.1.8).'
+              : !supported ? 'Dieser Browser unterstützt keine Push-Benachrichtigungen.'
               : needsInstall ? 'iPhone: erst „Teilen → Zum Home-Bildschirm“, dann die App von dort öffnen.'
                 : 'Nachrichten kommen verschlüsselt an – auch wenn die App geschlossen ist.'}
           </div>

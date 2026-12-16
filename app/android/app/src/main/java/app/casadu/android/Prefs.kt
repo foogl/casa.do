@@ -41,8 +41,29 @@ class Prefs(context: Context) {
         get() = p.getString("lastError", null)
         set(v) = p.edit().putString("lastError", v).apply()
 
+    /** Push: eingeschaltet, schon einmal gefragt, VAPID-Schlüssel des Servers, Abo und seine Kennung bei casadu (null = noch nicht gemeldet) */
+    var pushOn: Boolean
+        get() = p.getBoolean("pushOn", false)
+        set(v) = p.edit().putBoolean("pushOn", v).apply()
+
+    var pushAsked: Boolean
+        get() = p.getBoolean("pushAsked", false)
+        set(v) = p.edit().putBoolean("pushAsked", v).apply()
+
+    var pushKey: String?
+        get() = p.getString("pushKey", null)
+        set(v) = p.edit().putString("pushKey", v).apply()
+
+    var pushSubscription: String?
+        get() = p.getString("pushSubscription", null)
+        set(v) = p.edit().putString("pushSubscription", v).apply()
+
+    var pushId: String?
+        get() = p.getString("pushId", null)
+        set(v) = p.edit().putString("pushId", v).apply()
+
     fun signOut() {
-        p.edit().remove("token").remove("userName").remove("timeline").remove("lastSync").remove("lastError").apply()
+        p.edit().remove("token").remove("userName").remove("timeline").remove("lastSync").remove("lastError").remove("pushAsked").apply()
     }
 
     fun forgetServer() {

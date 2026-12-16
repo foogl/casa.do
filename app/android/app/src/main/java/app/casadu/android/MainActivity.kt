@@ -1,5 +1,6 @@
 package app.casadu.android
 
+import android.Manifest
 import android.content.Intent
 import android.net.Uri
 import android.os.Build
@@ -8,8 +9,11 @@ import android.os.Handler
 import android.os.Looper
 import android.webkit.CookieManager
 import android.widget.Toast
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.lifecycle.lifecycleScope
+import app.casadu.android.push.Push
+import app.casadu.android.push.PushPlugin
 import app.casadu.android.widget.RefreshWorker
 import com.getcapacitor.BridgeActivity
 import com.getcapacitor.CapConfig
@@ -23,6 +27,7 @@ class MainActivity : BridgeActivity() {
     private lateinit var prefs: Prefs
     private val handler = Handler(Looper.getMainLooper())
     private var pairing = false
+    private val askPush = registerForActivityResult(ActivityResultContracts.RequestPermission()) { ok -> if (ok) enablePush() }
 
     private val pairLoop = object : Runnable {
         override fun run() {
@@ -49,9 +54,11 @@ class MainActivity : BridgeActivity() {
             .setBackgroundColor(if (isNight()) "#0B1020" else "#F6F7FB")
             .create()
         registerPlugin(AppUpdatePlugin::class.java)
+        registerPlugin(PushPlugin::class.java)
         super.onCreate(savedInstanceState)
         AppUpdater.cleanUp(applicationContext)
         openPath(intent)
+        Push.refresh(this)
     }
 
     private fun isNight() =
@@ -76,6 +83,18 @@ class MainActivity : BridgeActivity() {
             handler.removeCallbacks(pairLoop)
             handler.postDelayed(pairLoop, 1500)
         }
+        offerPush()
+    }
+
+    /** Einmal nach der Anmeldung: Android fragt, ob casadu benachrichtigen darf. Später über casadu → Einstellungen → Benachrichtigungen. */
+    private fun offerPush() {
+        if (!::prefs.isInitialized || prefs.token == null || prefs.pushAsked || !Push.supported(this)) return
+        prefs.pushAsked = true
+        if (Push.needsPermission(this)) askPush.launch(Manifest.permission.POST_NOTIFICATIONS) else enablePush()
+    }
+
+    private fun enablePush() {
+        lifecycleScope.launch { try { Push.enable(this@MainActivity) } catch (_: Exception) { /* in den Einstellungen erneut möglich */ } }
     }
 
     override fun onPause() {
@@ -104,6 +123,7 @@ class MainActivity : BridgeActivity() {
                     prefs.token = r.first
                     prefs.userName = r.second
                     RefreshWorker.schedule(this@MainActivity)
+                    offerPush()
                     RefreshWorker.refreshSoon(this@MainActivity)
                     Toast.makeText(this@MainActivity, "Widget verbunden" + (if (r.second.isNotBlank()) " (${r.second})" else ""), Toast.LENGTH_SHORT).show()
                 }

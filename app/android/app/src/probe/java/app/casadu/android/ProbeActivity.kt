@@ -8,7 +8,11 @@ import android.os.Bundle
 import android.util.Log
 import android.view.Gravity
 import android.widget.FrameLayout
+import app.casadu.android.push.Push
 import app.casadu.android.widget.TimelineWidgetReceiver
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 
 /** Nur im Probe-Build: zeigt das echte Widget wie ein Startbildschirm (Test im Emulator) */
 class ProbeActivity : Activity() {
@@ -17,6 +21,12 @@ class ProbeActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         Prefs(this).apply { baseUrl = intent.getStringExtra("base"); token = "cdu_probe" }
+        if (intent.hasExtra("push")) { // Push-Anmeldung wie über den Knopf in den Einstellungen
+            CoroutineScope(Dispatchers.Main).launch {
+                try { Push.enable(applicationContext); Log.i("casadu-probe", "push an") } catch (e: Exception) { Log.e("casadu-probe", "push Fehler: ${e.message}", e) }
+            }
+            return
+        }
         host = AppWidgetHost(applicationContext, 4711)
         val manager = AppWidgetManager.getInstance(this)
         val id = host.allocateAppWidgetId()

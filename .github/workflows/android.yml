@@ -123,7 +123,7 @@ jobs:
           profile: pixel_6
           disable-animations: true
           working-directory: app
-          script: bash scripts/widget-probe.sh
+          script: bash -o pipefail -c 'bash scripts/widget-probe.sh 2>&1 | tee "$RUNNER_TEMP/out/probe.log"'
       - name: Ergebnis veröffentlichen
         if: always()
         env:

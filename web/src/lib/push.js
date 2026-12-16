@@ -1,6 +1,13 @@
 import { get, post } from './api.js';
+import { isNativeApp } from './install.js';
 
-export const pushSupported = () => typeof window !== 'undefined' && 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+// In der Android-App gibt es kein Web Push in der eingebetteten Ansicht: dort meldet die App das Gerät selbst an (ab 1.1.8)
+const native = () => (isNativeApp() ? window.Capacitor?.Plugins?.CasaduPush : null);
+const hasNative = () => !!window.Capacitor?.isPluginAvailable?.('CasaduPush');
+export const needsAppUpdate = () => isNativeApp() && !hasNative();
+
+export const pushSupported = () => (isNativeApp() ? hasNative() : webPush());
+const webPush = () => typeof window !== 'undefined' && 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
 export const isIos = () => /iphone|ipad|ipod/i.test(navigator.userAgent);
 export const isStandalone = () => window.matchMedia?.('(display-mode: standalone)').matches || navigator.standalone === true;
 
@@ -19,6 +26,7 @@ function deviceLabel() {
 
 export async function currentSubscription() {
   if (!pushSupported()) return null;
+  if (native()) { const s = await native().getState(); return s.active ? s : null; }
   const reg = await navigator.serviceWorker.getRegistration();
   return reg ? reg.pushManager.getSubscription() : null;
 }
@@ -26,6 +34,7 @@ export async function currentSubscription() {
 /** Fragt nach Erlaubnis und meldet dieses Gerät an. */
 export async function enablePush() {
   if (!pushSupported()) throw new Error('Dieser Browser unterstützt keine Benachrichtigungen.');
+  if (native()) return native().enable();
   if (isIos() && !isStandalone()) throw new Error('Auf dem iPhone zuerst über „Teilen → Zum Home-Bildschirm“ installieren und die App von dort öffnen.');
   const perm = await Notification.requestPermission();
   if (perm !== 'granted') throw new Error('Benachrichtigungen wurden nicht erlaubt. Das lässt sich in den Einstellungen des Handys/Browsers ändern.');
@@ -40,6 +49,7 @@ export async function enablePush() {
 export async function disablePush() {
   const sub = await currentSubscription();
   if (!sub) return;
+  if (native()) { await native().disable(); return; }
   await post('/api/push/unsubscribe', { endpoint: sub.endpoint }).catch(() => {});
   await sub.unsubscribe();
 }

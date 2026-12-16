@@ -117,6 +117,30 @@ object Api {
         return token to (r.optJSONObject("user")?.optString("name") ?: "")
     }
 
+    private fun access(context: Context): Pair<String, String> {
+        val prefs = Prefs(context)
+        return (prefs.baseUrl ?: throw ApiException("Nicht eingerichtet")) to (prefs.token ?: throw ApiException("Bitte zuerst in casadu anmelden"))
+    }
+
+    /** VAPID-Schlüssel dieses casadu (base64url, ohne Auffüllung) */
+    suspend fun pushKey(context: Context): String {
+        val (base, token) = access(context)
+        return request(base, "/api/push", token = token).getString("publicKey").trimEnd('=')
+    }
+
+    /** Push-Abo melden; liefert die Kennung des Geräts bei casadu */
+    suspend fun pushSubscribe(context: Context, subscription: JSONObject, device: String): String {
+        val (base, token) = access(context)
+        return request(base, "/api/push/subscribe", "POST", token, JSONObject().put("subscription", subscription).put("device", device)).getString("id")
+    }
+
+    suspend fun pushUnsubscribe(context: Context, endpoint: String) {
+        try {
+            val (base, token) = access(context)
+            request(base, "/api/push/unsubscribe", "POST", token, JSONObject().put("endpoint", endpoint))
+        } catch (_: Exception) { /* casadu entfernt das Gerät beim nächsten Versand von selbst */ }
+    }
+
     /** Geräteschlüssel beim Abmelden löschen */
     suspend fun unpair(context: Context) {
         val prefs = Prefs(context)
