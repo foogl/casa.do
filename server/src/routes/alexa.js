@@ -8,6 +8,7 @@ import { requireAdmin, requireBrowser, withInternalToken } from '../auth.js';
 import { getSetting, setSetting } from '../settings.js';
 import { verifyAlexaRequest, AlexaVerifyError } from '../alexa/verify.js';
 import { interactionModel } from '../alexa/model.js';
+import { learnedGroceries } from './shopping.js';
 import { answer } from '../alexa/skill.js';
 
 const CODE_MS = 10 * 60_000;
@@ -101,7 +102,7 @@ export default async function alexaRoutes(app) {
     return { ok: true };
   });
 
-  app.get('/api/alexa/model', { preHandler: requireAdmin }, async () => interactionModel());
+  app.get('/api/alexa/model', { preHandler: requireAdmin }, async (req) => interactionModel((await learnedGroceries(req.auth.user.id)).map((g) => g.name)));
 
   app.post('/api/alexa/code', { preHandler: requireBrowser }, async (req, reply) => {
     if (!(await getSetting('alexa_skill_id', null))) return reply.code(400).send({ error: 'Alexa ist noch nicht eingerichtet' });

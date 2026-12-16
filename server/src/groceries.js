@@ -88,3 +88,9 @@ export function lookupGrocery(name) {
   }
   return best;
 }
+
+/** Lohnt es sich, den Artikel zu merken? Nicht schon bekannt, kein Rezepttext wie "Knoblauch, fein gehackt" oder "Sesam (optional)" */
+export const isLearnable = (name) => {
+  const n = String(name || '').trim();
+  return n.length >= 2 && n.length <= 60 && /\p{L}{2}/u.test(n) && !/[(),;:]|\soder\s/i.test(n) && !byName.has(n.toLowerCase());
+};

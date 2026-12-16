@@ -2,9 +2,9 @@ import { z } from 'zod';
 import { q, one } from '../db.js';
 import { requireUser } from '../auth.js';
 import { broadcast } from '../live.js';
-import { seal } from '../crypto.js';
+import { blind, seal } from '../crypto.js';
 import { fire, onItemsAdded } from '../push.js';
-import { GROCERIES, lookupGrocery } from '../groceries.js';
+import { GROCERIES, isLearnable, lookupGrocery } from '../groceries.js';
 
 // Einfache Zuordnung zu Gängen im Supermarkt (ohne KI)
 const CATEGORIES = [
@@ -47,12 +47,33 @@ const itemToApi = (i) => ({
   checked: i.checked, checkedAt: i.checked_at, checkedBy: i.checked_by, addedBy: i.added_by, createdAt: i.created_at,
 });
 
+/** Eigene Artikel, die das Mitglied sehen darf: gemeinsame und die aus seinen eingeschränkten Listen */
+export async function learnedGroceries(userId) {
+  const rows = (await q('SELECT name, category, owner FROM learned_groceries WHERE owner IS NULL OR owner = $1 ORDER BY (owner IS NULL) DESC, created_at', [userId])).rows;
+  return [...new Map(rows.map((g) => [String(g.name).toLowerCase(), { name: g.name, category: g.category, unit: '', own: true }])).values()];
+}
+
+/** Unbekannte Artikel merken. Aus eingeschränkten Listen nur für die Person selbst, damit andere sie nicht als Vorschlag sehen. */
+async function learnItems(listId, items, userId) {
+  const owner = (await listMembers(listId)) ? userId : null;
+  for (const i of items) {
+    const name = String(i.name).trim();
+    if (!isLearnable(name)) continue;
+    await q(`INSERT INTO learned_groceries (owner, name_key, name, category) VALUES ($1,$2,$3,$4)
+      ON CONFLICT (name_key, COALESCE(owner, '00000000-0000-0000-0000-000000000000'::uuid)) DO UPDATE SET category = EXCLUDED.category`, [owner, blind(name), seal(name), seal(i.category || 'Sonstiges')]);
+  }
+}
+
+/** Vertippt oder von Alexa falsch verstanden: Wird der Artikel gleich wieder gelöscht oder umbenannt, vergisst casadu ihn */
+const forgetFresh = (name) => q(`DELETE FROM learned_groceries WHERE name_key = $1 AND created_at > now() - interval '10 minutes'`, [blind(name)]);
+
 export async function addItems(listId, items, userId, { merge = false } = {}) {
   const added = [];
   // offene Positionen (entschlüsselt) – gleiche Artikel nicht doppelt anlegen
   const open = (await q('SELECT * FROM shopping_items WHERE list_id = $1 AND NOT checked', [listId])).rows;
   // abgehakte Positionen, zuletzt abgehakte zuerst – erneut hinzugefügte kommen von dort zurück auf die Liste
   const done = (await q('SELECT * FROM shopping_items WHERE list_id = $1 AND checked ORDER BY checked_at DESC NULLS LAST, created_at DESC', [listId])).rows;
+  const own = userId ? new Map((await learnedGroceries(userId)).map((g) => [g.name.toLowerCase(), g.category])) : new Map();
   for (const it of items) {
     const name = String(it.name || '').trim().slice(0, 120);
     if (!name) continue;
@@ -79,7 +100,7 @@ export async function addItems(listId, items, userId, { merge = false } = {}) {
     }
     const row = await one(
       `INSERT INTO shopping_items (list_id, name, quantity, category, added_by) VALUES ($1,$2,$3,$4,$5) RETURNING *`,
-      [listId, seal(name), seal(String(it.quantity || '').slice(0, 40)), seal(category || guessCategory(name)), userId],
+      [listId, seal(name), seal(String(it.quantity || '').slice(0, 40)), seal(category || own.get(name.toLowerCase()) || guessCategory(name)), userId],
     );
     open.push(row);
     added.push(row);
@@ -178,10 +199,9 @@ export default async function shoppingRoutes(app) {
     return [...open.rows, ...done.rows].map(itemToApi);
   });
 
-  // Lebensmittel-Datenbank für die Autovervollständigung (ändert sich nur mit Updates)
-  app.get('/api/shopping/catalog', async (req, reply) => {
-    reply.header('Cache-Control', 'private, max-age=86400');
-    return GROCERIES;
+  // Lebensmittel-Datenbank für die Autovervollständigung: mitgelieferte und selbst gelernte Artikel
+  app.get('/api/shopping/catalog', async (req) => {
+    return [...GROCERIES, ...await learnedGroceries(req.auth.user.id)];
   });
 
   // Häufig gekaufte Artikel als Vorschläge
@@ -203,6 +223,7 @@ export default async function shoppingRoutes(app) {
     if (!p.success) return reply.code(400).send({ error: 'Ungültige Angaben' });
     if (!(await listAllowed(req.params.id, req.auth.user.id))) return reply.code(404).send({ error: 'Nicht gefunden' });
     const added = await addItems(req.params.id, p.data.items, req.auth.user.id);
+    await learnItems(req.params.id, added, req.auth.user.id);
     broadcast('shopping', req.auth.user.id);
     return added;
   });
@@ -217,6 +238,7 @@ export default async function shoppingRoutes(app) {
     if (!p.success) return reply.code(400).send({ error: 'Ungültige Angaben' });
     if (!(await itemAllowed(req.params.id, req.auth.user.id))) return reply.code(404).send({ error: 'Nicht gefunden' });
     const d = p.data;
+    const before = d.name || d.category ? await one('SELECT name, list_id FROM shopping_items WHERE id = $1', [req.params.id]) : null;
     const row = await one(
       `UPDATE shopping_items SET
          checked = COALESCE($2, checked),
@@ -228,13 +250,18 @@ export default async function shoppingRoutes(app) {
       [req.params.id, d.checked ?? null, seal(d.name ?? null), seal(d.quantity ?? null), seal(d.category ?? null), req.auth.user.id],
     );
     if (!row) return reply.code(404).send({ error: 'Nicht gefunden' });
+    if (before) {
+      if (String(before.name).toLowerCase() !== String(row.name).toLowerCase()) await forgetFresh(before.name);
+      await learnItems(row.list_id, [row], req.auth.user.id);
+    }
     broadcast('shopping', req.auth.user.id);
     return itemToApi(row);
   });
 
   app.delete('/api/shopping/items/:id', async (req, reply) => {
     if (!(await itemAllowed(req.params.id, req.auth.user.id))) return reply.code(404).send({ error: 'Nicht gefunden' });
-    await q('DELETE FROM shopping_items WHERE id = $1', [req.params.id]);
+    const gone = await one('DELETE FROM shopping_items WHERE id = $1 RETURNING name, checked', [req.params.id]);
+    if (gone && !gone.checked) await forgetFresh(gone.name);
     broadcast('shopping', req.auth.user.id);
     return { ok: true };
   });

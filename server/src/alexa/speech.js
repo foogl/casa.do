@@ -61,7 +61,8 @@ function readQuantity(t) {
 }
 
 /** "zwei liter milch eier und brot" → [{Milch, 2 l}, {Eier}, {Brot}]. Alexa liefert keine Kommas, deshalb hilft die Lebensmittel-Liste beim Trennen. */
-export function parseItems(spoken) {
+export function parseItems(spoken, own = []) {
+  const names = own.length ? new Map([...own.map((n) => [n.toLowerCase(), n]), ...known]) : known;
   const out = [];
   for (const part of String(spoken || '').toLowerCase().split(/\s*,\s*|\s+(?:und|sowie|plus)\s+/)) {
     const t = part.replace(/^(?:(?:bitte|noch|mal|auch|und|in casadu)\s+)+/, '').replace(/\s+bitte$/, '').split(/\s+/).filter(Boolean);
@@ -70,9 +71,9 @@ export function parseItems(spoken) {
     for (let i = 0; i < t.length;) {
       const { quantity, used } = readQuantity(t.slice(i));
       let len = Math.min(4, t.length - i - used);
-      while (len > 0 && !known.has(t.slice(i + used, i + used + len).join(' '))) len--;
+      while (len > 0 && !names.has(t.slice(i + used, i + used + len).join(' '))) len--;
       if (!len) { found.length = 0; break; }
-      found.push({ name: known.get(t.slice(i + used, i + used + len).join(' ')), quantity });
+      found.push({ name: names.get(t.slice(i + used, i + used + len).join(' ')), quantity });
       i += used + len;
     }
     if (found.length) { out.push(...found); continue; }

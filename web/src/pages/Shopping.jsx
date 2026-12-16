@@ -84,7 +84,7 @@ export default function Shopping() {
   const [hi, setHi] = useState(0);
   const [dismissed, setDismissed] = useState(false);
   const [prefs, setPrefs] = useViewPrefs('shopping', { sort: 'store', group: true, groupBy: 'category' });
-  useEffect(() => { if (!catalogCache) get('/api/shopping/catalog').then((c) => { catalogCache = c; setCatalog(c); }).catch(() => {}); }, []);
+  useEffect(() => { get('/api/shopping/catalog').then((c) => { catalogCache = c; setCatalog(c); }).catch(() => {}); }, []);
 
   const loadLists = useCallback(async () => {
     const d = await get('/api/shopping');

@@ -26,7 +26,7 @@ const INTENTS = {
   // ---- Einkauf ----
   async AddShoppingIntent(slot, { api }) {
     if (DONE.test(slot('Artikel'))) return { say: 'Alles klar.', end: true };
-    const items = parseItems(slot('Artikel'));
+    const items = parseItems(slot('Artikel'), await ownNames(api));
     if (!items.length) return { say: 'Was soll auf die Einkaufsliste?', elicit: 'Artikel' };
     const list = await firstList(api);
     const before = await openItems(api, list.id);
@@ -46,7 +46,7 @@ const INTENTS = {
   async CheckShoppingIntent(slot, { api }) {
     const open = await openItems(api, (await firstList(api)).id);
     const done = []; const missing = [];
-    for (const want of parseItems(slot('Artikel'))) {
+    for (const want of parseItems(slot('Artikel'), [...await ownNames(api), ...open.map((i) => i.name)])) {
       const hit = single(findMatches(want.name, open, (i) => i.name), (i) => i.name);
       if (!hit) { missing.push(want.name); continue; }
       if (!done.includes(hit)) { await api('PATCH', `/api/shopping/items/${hit.id}`, { checked: true }); done.push(hit); }
@@ -123,6 +123,8 @@ const INTENTS = {
 };
 
 // ---- Helfer ----
+/** Selbst gelernte Artikel des Haushalts */
+const ownNames = async (api) => (await api('GET', '/api/shopping/catalog')).filter((g) => g.own).map((g) => g.name);
 async function firstList(api) {
   const l = (await api('GET', '/api/shopping')).lists[0];
   if (!l) throw new Error('Keine Einkaufsliste');

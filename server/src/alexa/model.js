@@ -12,8 +12,8 @@ const each = (list, fn) => list.flatMap(fn);
 const unique = (list) => [...new Map(list.map((v) => [v.toLowerCase(), v])).values()];
 
 /** Beispielwerte für Artikel: Alexa erkennt damit Lebensmittel sicher und lernt, dass auch Mengen und Aufzählungen vorkommen. Andere Wörter bleiben möglich. */
-const articles = () => unique([
-  ...GROCERIES.map((g) => g.name).filter((n) => /^[\p{L} .'-]+$/u.test(n)),
+const articles = (own) => unique([
+  ...[...GROCERIES.map((g) => g.name), ...own].filter((n) => /^[\p{L} .'-]+$/u.test(n)),
   'Milch und Eier', 'Brot und Butter', 'Milch Eier und Brot', 'Äpfel Bananen und Joghurt', 'Tomaten Gurke und Paprika', 'Nudeln und Tomatensoße', 'Käse Wurst und Brötchen', 'Salz und Pfeffer', 'Kaffee und Filter', 'Spülmittel und Schwämme',
   'zwei Liter Milch', 'drei Liter Milch', 'ein Liter Milch', 'zehn Eier', 'sechs Eier', 'eine Packung Nudeln', 'zwei Packungen Butter', 'fünfhundert Gramm Hackfleisch', 'zweihundert Gramm Käse', 'ein Kilo Kartoffeln', 'zwei Kilo Mehl', 'drei Dosen Tomaten', 'eine Flasche Öl', 'ein Kasten Wasser', 'zwei Becher Sahne', 'ein Bund Petersilie',
   'zwei Liter Milch und zehn Eier', 'eine Packung Nudeln und drei Dosen Tomaten', 'Geschenkpapier', 'Glühbirnen', 'Salz ohne Fluorid', 'Batterien', 'Kerzen', 'Pflaster',
@@ -31,7 +31,8 @@ const addSamples = () => unique([
   'setz etwas auf die einkaufsliste', 'ich möchte etwas auf die einkaufsliste setzen', 'etwas auf die einkaufsliste setzen',
 ]);
 
-export const interactionModel = () => ({
+/** own = selbst gelernte Artikel des Haushalts */
+export const interactionModel = (own = []) => ({
   interactionModel: {
     languageModel: {
       invocationName: 'casadu',
@@ -71,8 +72,8 @@ export const interactionModel = () => ({
       types: [
         { name: 'CASADU_TERMIN', values: values(['Zahnarzt', 'Arzt', 'Kinderarzt', 'Augenarzt', 'Hausarzt', 'Friseur', 'Elternabend', 'Geburtstag', 'Geburtstag von Oma', 'Handwerker', 'Schornsteinfeger', 'Werkstatt', 'Reifenwechsel', 'Training', 'Fußball', 'Schwimmen', 'Musikschule', 'Essen mit Freunden', 'Besuch bei Oma und Opa', 'Kino', 'Konzert', 'Team Meeting', 'Besprechung', 'Physiotherapie', 'Tierarzt', 'Schulfest', 'Grillen', 'Urlaub', 'Paket abholen']) },
         { name: 'CASADU_AUFGABE', values: values(TASKS) },
-        { name: 'CASADU_ARTIKEL', values: values(articles()) },
-        { name: 'CASADU_EINTRAG', values: values(unique([...TASKS, ...articles()])) },
+        { name: 'CASADU_ARTIKEL', values: values(articles(own)) },
+        { name: 'CASADU_EINTRAG', values: values(unique([...TASKS, ...articles(own)])) },
       ],
     },
     dialog: {
