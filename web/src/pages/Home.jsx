@@ -14,6 +14,7 @@ import { ItemIcon } from '../lib/icons.jsx';
 import { useUiPrefs } from '../lib/uiPrefs.jsx';
 import { useAiStatus, useAssistant } from '../components/Assistant.jsx';
 import { enablePush, isIos, isStandalone, pushSupported } from '../lib/push.js';
+import { isNativeApp } from '../lib/install.js';
 
 function greeting() {
   const h = new Date().getHours();
@@ -58,8 +59,9 @@ function AskBar() {
   );
 }
 
+/** Nur im Browser: die Android-App fragt selbst nach Benachrichtigungen, und ihre Ansicht kennt kein `Notification` */
 function PushBanner() {
-  const [show, setShow] = useState(() => pushSupported() && Notification.permission === 'default' && !localStorage.getItem('push-banner-dismissed'));
+  const [show, setShow] = useState(() => !isNativeApp() && pushSupported() && typeof Notification !== 'undefined' && Notification.permission === 'default' && !localStorage.getItem('push-banner-dismissed'));
   const [error, setError] = useState('');
   if (!show) return null;
   const dismiss = () => { localStorage.setItem('push-banner-dismissed', '1'); setShow(false); };
