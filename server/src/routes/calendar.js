@@ -39,11 +39,14 @@ export const eventSchema = z.object({
   end: z.string().datetime({ offset: true }).optional().nullable(),
   allDay: z.boolean().optional().default(false),
   participants: z.array(z.string().uuid()).max(20).optional().default([]),
+  // auch in den abgeglichenen Google-Kalender eintragen (neu: Standard ja; beim Ändern ohne Angabe unverändert)
+  syncGoogle: z.boolean().optional(),
 });
 
 const eventToApi = (e) => ({
   id: e.id, title: e.title, description: e.description, location: e.location, category: e.category,
   start: e.start_at, end: e.end_at, allDay: e.all_day, participants: e.participants, createdBy: e.created_by,
+  syncGoogle: e.sync_google !== false,
   color: CATEGORY_COLORS[e.category] || '#0ea5e9', source: 'app',
 });
 
@@ -51,9 +54,9 @@ export async function createEvent(d, userId) {
   const start = new Date(d.start);
   const end = d.end ? new Date(d.end) : new Date(start.getTime() + (d.allDay ? 86400000 : 3600000));
   const row = await one(
-    `INSERT INTO events (title, description, location, category, start_at, end_at, all_day, participants, created_by)
-     VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9) RETURNING *`,
-    [seal(d.title.trim()), seal(d.description || ''), seal(d.location || ''), d.category || 'termin', start, end < start ? start : end, !!d.allDay, d.participants || [], userId],
+    `INSERT INTO events (title, description, location, category, start_at, end_at, all_day, participants, created_by, sync_google)
+     VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10) RETURNING *`,
+    [seal(d.title.trim()), seal(d.description || ''), seal(d.location || ''), d.category || 'termin', start, end < start ? start : end, !!d.allDay, d.participants || [], userId, d.syncGoogle !== false],
   );
   fire(onEventCreated(userId, row));
   scheduleTwoWaySync();
@@ -205,11 +208,14 @@ export default async function calendarRoutes(app) {
       const start = new Date(d.start);
       const end = d.end ? new Date(d.end) : new Date(+start + (d.allDay ? 86400000 : 3600000));
       const row = await one(
-        `UPDATE events SET title=$2, description=$3, location=$4, category=$5, start_at=$6, end_at=$7, all_day=$8, participants=$9, updated_at=now()
+        `UPDATE events SET title=$2, description=$3, location=$4, category=$5, start_at=$6, end_at=$7, all_day=$8, participants=$9,
+                sync_google = COALESCE($10, sync_google), updated_at=now()
           WHERE id=$1 RETURNING *`,
-        [req.params.id, seal(d.title.trim()), seal(d.description), seal(d.location), d.category, start, end < start ? start : end, d.allDay, d.participants],
+        [req.params.id, seal(d.title.trim()), seal(d.description), seal(d.location), d.category, start, end < start ? start : end, d.allDay, d.participants, d.syncGoogle ?? null],
       );
       if (!row) return reply.code(404).send({ error: 'Nicht gefunden' });
+      // nicht mehr in Google: Verknüpfung lösen, der nächste Abgleich löscht den Google-Termin (casadu-Termin bleibt)
+      if (!row.sync_google) await q('UPDATE event_links SET event_id = NULL WHERE event_id = $1', [row.id]);
       scheduleTwoWaySync(req.log);
       broadcast('calendar', req.auth.user.id);
       return eventToApi(row);

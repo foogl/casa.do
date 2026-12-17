@@ -172,6 +172,13 @@ async function doTwoWay(src) {
     if (g && !l.origin) await q('UPDATE event_links SET origin = $2 WHERE id = $1', [l.id, g.extendedProperties?.private?.casaduId ? 'local' : 'remote']);
     const ev = await one('SELECT * FROM events WHERE id = $1', [l.event_id]);
     if (!ev) continue;
+    if (!ev.sync_google) {
+      // „nicht in Google eintragen“ gewählt: dort löschen, casadu-Termin bleibt
+      if (g) await deleteEvent(account, cal, l.remote_id);
+      await q('DELETE FROM event_links WHERE id = $1', [l.id]);
+      stats.deletedOut++;
+      continue;
+    }
     const localChanged = !l.local_version || +new Date(ev.updated_at) !== +new Date(l.local_version);
     if (!g) {
       // In Google nicht mehr da: nur löschen, wenn der Termin im Zeitfenster liegt (sonst ist er nur herausgefallen)
@@ -209,7 +216,7 @@ async function doTwoWay(src) {
   // noch nicht mit dieser Quelle verknüpfte casadu-Termine im Zeitfenster (für den Abgleich auf Gleichheit)
   const unlinked = (await q(
     `SELECT e.id, e.title, e.start_at, e.end_at, e.all_day, e.updated_at FROM events e
-      WHERE e.end_at > $2 AND e.start_at < $3
+      WHERE e.end_at > $2 AND e.start_at < $3 AND e.sync_google
         AND NOT EXISTS (SELECT 1 FROM event_links l WHERE l.event_id = e.id AND l.source_id = $1)`,
     [src.id, from, to],
   )).rows;
@@ -218,7 +225,13 @@ async function doTwoWay(src) {
     // Von casadu angelegt, aber Verknüpfung fehlt (z. B. Abbruch mitten im Abgleich) -> nur verknüpfen
     const casaduId = g.extendedProperties?.private?.casaduId;
     if (casaduId) {
-      const ev = await one('SELECT id, updated_at FROM events WHERE id = $1', [casaduId]).catch(() => null);
+      const ev = await one('SELECT id, updated_at, sync_google FROM events WHERE id = $1', [casaduId]).catch(() => null);
+      if (ev && !ev.sync_google) {
+        // Termin soll nicht (mehr) in Google stehen
+        await deleteEvent(account, cal, g.id);
+        stats.deletedOut++;
+        continue;
+      }
       if (ev) {
         await q(
           `INSERT INTO event_links (source_id, event_id, remote_id, remote_etag, local_version, origin) VALUES ($1,$2,$3,$4,$5,'local')
@@ -257,7 +270,7 @@ async function doTwoWay(src) {
   // 4) Neu in casadu (noch nicht mit dieser Quelle verknüpft) -> in Google anlegen
   const fresh = (await q(
     `SELECT e.* FROM events e
-      WHERE e.end_at > $2 AND e.start_at < $3
+      WHERE e.end_at > $2 AND e.start_at < $3 AND e.sync_google
         AND NOT EXISTS (SELECT 1 FROM event_links l WHERE l.event_id = e.id AND l.source_id = $1)
       ORDER BY e.start_at LIMIT 500`,
     [src.id, from, to],

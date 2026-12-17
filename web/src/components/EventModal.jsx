@@ -1,6 +1,6 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { CalendarCheck, CalendarDays, Clock, Info, MapPin, StickyNote, Tag, Users } from 'lucide-react';
-import { del, post, put } from '../lib/api.js';
+import { del, get, post, put } from '../lib/api.js';
 import { useMembers } from '../lib/members.js';
 import { Alert, Avatar, DetailRow, Field, Spinner, Toggle } from './ui.jsx';
 import EntryPage from './EntryPage.jsx';
@@ -16,11 +16,23 @@ const localDate = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.ge
 const localTime = (d) => `${pad(d.getHours())}:${pad(d.getMinutes())}`;
 const toIso = (date, time) => new Date(`${date}T${time || '00:00'}:00`).toISOString();
 
+/** Abgeglichene Google-Kalender (Zwei-Wege), in die casadu-Termine eingetragen werden */
+let googleCache = null;
+export function useGoogleSyncCalendars() {
+  const [cals, setCals] = useState(googleCache || []);
+  useEffect(() => {
+    get('/api/calendar/sources')
+      .then((s) => { googleCache = s.filter((x) => x.kind === 'google' && x.mode === 'sync'); setCals(googleCache); })
+      .catch(() => {});
+  }, []);
+  return cals;
+}
+
 export function newEventFor(day) {
   const d = day ? new Date(day) : new Date();
   const now = new Date();
   const start = new Date(d.getFullYear(), d.getMonth(), d.getDate(), day ? 10 : now.getHours() + 1, 0);
-  return fromEvent({ title: '', start, end: new Date(+start + 3600000), allDay: false, category: 'termin', location: '', description: '', participants: [] });
+  return fromEvent({ title: '', start, end: new Date(+start + 3600000), allDay: false, category: 'termin', location: '', description: '', participants: [], syncGoogle: true });
 }
 
 export function fromEvent(e) {
@@ -32,6 +44,7 @@ export function fromEvent(e) {
 
 export default function EventModal({ event, onClose, onSaved }) {
   const members = useMembers();
+  const googleCals = useGoogleSyncCalendars();
   const [ev, setEv] = useState(event);
   const [saved, setSaved] = useState(event); // Stand ohne ungespeicherte Änderungen
   const [error, setError] = useState('');
@@ -48,7 +61,7 @@ export default function EventModal({ event, onClose, onSaved }) {
       let end = ev.allDay ? new Date(`${ev.endDate || ev.date}T00:00:00`) : new Date(`${ev.endDate || ev.date}T${ev.endTime}:00`);
       if (ev.allDay) end = new Date(+end + 86400000);
       if (end <= new Date(start)) end = new Date(+new Date(start) + (ev.allDay ? 86400000 : 3600000));
-      const body = { title: ev.title, description: ev.description || '', location: ev.location || '', category: ev.category, start, end: end.toISOString(), allDay: ev.allDay, participants: ev.participants || [] };
+      const body = { title: ev.title, description: ev.description || '', location: ev.location || '', category: ev.category, start, end: end.toISOString(), allDay: ev.allDay, participants: ev.participants || [], syncGoogle: ev.syncGoogle !== false };
       if (ev.id) await put(`/api/events/${ev.id}`, body); else await post('/api/events', body);
       onSaved?.();
       if (!ev.id) { onClose(); return; }
@@ -58,7 +71,7 @@ export default function EventModal({ event, onClose, onSaved }) {
   }
 
   const remove = async () => { if (await askDelete('Termin löschen?', `„${saved.title}“ wird endgültig gelöscht.`)) { await del(`/api/events/${ev.id}`); onSaved?.(); onClose(); } };
-  if (!editing) return <EventView ev={ev} members={members} onClose={onClose} onEdit={() => { setError(''); setEditing(true); }} onDelete={remove} />;
+  if (!editing) return <EventView ev={ev} members={members} googleCals={googleCals} onClose={onClose} onEdit={() => { setError(''); setEditing(true); }} onDelete={remove} />;
 
   return (
     <EntryPage editing title={ev.id ? 'Termin bearbeiten' : 'Neuer Termin'} onDelete={ev.id && remove}
@@ -89,6 +102,10 @@ export default function EventModal({ event, onClose, onSaved }) {
           </div>
         </Field>
         <Field label="Notiz"><textarea className="input" rows={2} value={ev.description || ''} onChange={(e) => setEv({ ...ev, description: e.target.value })} /></Field>
+        {googleCals.length > 0 && (
+          <Toggle checked={ev.syncGoogle !== false} onChange={(v) => setEv({ ...ev, syncGoogle: v })} label="Auch in Google Kalender eintragen"
+            hint={ev.syncGoogle !== false ? `Kalender: ${googleCals.map((c) => c.name).join(', ')}` : 'Nur in casadu'} />
+        )}
         <Alert>{error}</Alert>
         <button className="btn-primary w-full" disabled={busy}>{busy && <Spinner />} Speichern</button>
       </form>
@@ -100,7 +117,7 @@ const fmtDay = (d) => new Date(d).toLocaleDateString('de-DE', { weekday: 'long',
 const fmtTime = (d) => new Date(d).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' });
 
 /** Leseansicht eines Termins; ohne onEdit/onDelete nur ansehen (verbundene Kalender) */
-export function EventView({ ev, members = [], onClose, onEdit, onDelete, external = false }) {
+export function EventView({ ev, members = [], googleCals = [], onClose, onEdit, onDelete, external = false }) {
   const cat = EVENT_CATEGORIES.find((c) => c[0] === ev.category) || EVENT_CATEGORIES[0];
   const color = ev.color || cat[2];
   const start = new Date(ev.start);
@@ -119,7 +136,7 @@ export function EventView({ ev, members = [], onClose, onEdit, onDelete, externa
           <div className="flex flex-wrap gap-2">{people.map((m) => <span key={m.id} className="flex items-center gap-1.5"><Avatar name={m.name} color={m.color} photo={m.photo} size="h-6 w-6 text-[10px]" />{m.name}</span>)}</div>
         )}</DetailRow>
         <DetailRow icon={Tag}>{!external && cat[1]}</DetailRow>
-        <DetailRow icon={CalendarCheck}>{ev.sourceName}</DetailRow>
+        <DetailRow icon={CalendarCheck}>{[ev.sourceName, !external && ev.syncGoogle !== false && googleCals.length > 0 && !googleCals.some((c) => c.name === ev.sourceName) && `auch in Google (${googleCals.map((c) => c.name).join(', ')})`].filter(Boolean).join(' · ')}</DetailRow>
         <DetailRow icon={StickyNote}>{ev.description && <p className="whitespace-pre-wrap">{ev.description}</p>}</DetailRow>
         <DetailRow icon={Info}>{external && <span className="text-muted">Aus einem verbundenen Kalender. Ändern kannst du ihn im Kalender des Handys.</span>}</DetailRow>
       </div>
