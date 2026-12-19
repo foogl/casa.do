@@ -55,6 +55,7 @@ class MainActivity : BridgeActivity() {
             .create()
         registerPlugin(AppUpdatePlugin::class.java)
         registerPlugin(PushPlugin::class.java)
+        registerPlugin(SpeechPlugin::class.java)
         super.onCreate(savedInstanceState)
         AppUpdater.cleanUp(applicationContext)
         openPath(intent)

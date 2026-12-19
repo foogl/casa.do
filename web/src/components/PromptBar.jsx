@@ -38,7 +38,7 @@ export function PromptVoice({ value, onChange }) {
   const label = listening ? 'Aufnahme beenden' : error || 'Per Sprache eingeben';
   return (
     <button type="button" title={label} aria-label={label} aria-pressed={listening} onMouseDown={(e) => e.preventDefault()} onClick={toggle}
-      className={`grid h-10 w-10 shrink-0 place-items-center rounded-full transition active:scale-95 ${listening ? 'animate-pulse bg-danger text-white' : 'text-muted hover:text-ink'}`}>
+      className={`grid h-10 w-10 shrink-0 place-items-center rounded-full transition active:scale-95 ${listening ? 'animate-pulse bg-danger text-white' : 'bg-ink/[.06] text-muted hover:bg-ink/[.1] hover:text-ink'} focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/60`}>
       {listening ? <Square className="h-4 w-4 fill-current" /> : <Mic className="h-5 w-5" />}
     </button>
   );
@@ -48,7 +48,7 @@ export function PromptVoice({ value, onChange }) {
 export function PromptAi({ onClick, title = 'Mit KI ausfüllen', ...rest }) {
   return (
     <button type="button" title={title} aria-label={title} onClick={onClick}
-      className="flex h-10 shrink-0 items-center gap-1.5 rounded-full bg-ai-soft px-3 text-sm font-semibold text-ai ring-1 ring-ai/30 transition hover:ring-ai/60 active:scale-95" {...rest}>
+      className="flex h-10 min-w-10 shrink-0 items-center gap-1.5 rounded-full bg-ai-soft px-3 text-sm font-semibold text-ai ring-1 ring-inset ring-ai/40 transition hover:bg-ai/25 hover:ring-ai/70 active:scale-95 active:bg-ai/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ai disabled:opacity-50" {...rest}>
       <AiIcon className="h-[18px] w-[18px]" /><span>KI</span>
     </button>
   );

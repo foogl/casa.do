@@ -4,8 +4,17 @@
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- Spracheingabe in den Eingabefeldern (SpeechPlugin.kt), wird erst beim ersten Tippen aufs Mikrofon erfragt -->
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
     <!-- Update aus der App heraus (APK vom eigenen casadu). Für eine Play-Store-Fassung entfernen: dort nicht erlaubt. -->
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+
+    <!-- Ab Android 11 nötig, damit die App den Spracherkennungsdienst des Handys sieht -->
+    <queries>
+        <intent>
+            <action android:name="android.speech.RecognitionService" />
+        </intent>
+    </queries>
 
     <application
         android:name=".CasaduApp"
