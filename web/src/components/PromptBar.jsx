@@ -1,5 +1,7 @@
-import { ArrowUp } from 'lucide-react';
+import { ArrowUp, Mic, Square } from 'lucide-react';
 import { Spinner } from './ui.jsx';
+import AiIcon from './AiIcon.jsx';
+import { useSpeech } from '../lib/speech.js';
 
 /** Runde Eingabeleiste: Symbol links (KI, Foto …), Text, runder Pfeil rechts. Überall gleich. */
 export function PromptShell({ left, children, right, className = '' }) {
@@ -25,6 +27,29 @@ export function PromptSend({ ready, busy, label }) {
     <button aria-label={label} title={label} disabled={!ready || busy}
       className={`grid h-10 w-10 shrink-0 place-items-center rounded-full transition active:scale-95 ${ready || busy ? 'bg-accent text-white hover:brightness-110' : 'bg-ink/[.06] text-muted'}`}>
       {busy ? <Spinner className="h-4 w-4" /> : <ArrowUp className="h-5 w-5" />}
+    </button>
+  );
+}
+
+/** Mikrofon: Text per Sprache diktieren. Erscheint nur, wo der Browser Spracherkennung kann. */
+export function PromptVoice({ value, onChange }) {
+  const { supported, listening, error, toggle } = useSpeech(value, onChange);
+  if (!supported) return null;
+  const label = listening ? 'Aufnahme beenden' : error || 'Per Sprache eingeben';
+  return (
+    <button type="button" title={label} aria-label={label} aria-pressed={listening} onMouseDown={(e) => e.preventDefault()} onClick={toggle}
+      className={`grid h-10 w-10 shrink-0 place-items-center rounded-full transition active:scale-95 ${listening ? 'animate-pulse bg-danger text-white' : 'text-muted hover:text-ink'}`}>
+      {listening ? <Square className="h-4 w-4 fill-current" /> : <Mic className="h-5 w-5" />}
+    </button>
+  );
+}
+
+/** Deutlich erkennbarer KI-Knopf: lila Pille mit Funken und „KI“. Ohne onClick fokussiert er das Eingabefeld. */
+export function PromptAi({ onClick, title = 'Mit KI ausfüllen', ...rest }) {
+  return (
+    <button type="button" title={title} aria-label={title} onClick={onClick}
+      className="flex h-10 shrink-0 items-center gap-1.5 rounded-full bg-ai-soft px-3 text-sm font-semibold text-ai ring-1 ring-ai/30 transition hover:ring-ai/60 active:scale-95" {...rest}>
+      <AiIcon className="h-[18px] w-[18px]" /><span>KI</span>
     </button>
   );
 }

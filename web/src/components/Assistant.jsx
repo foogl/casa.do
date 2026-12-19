@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { CalendarDays, Camera, Check, ChefHat, ListChecks, ShoppingCart, Wallet, X } from 'lucide-react';
 import { get, post } from '../lib/api.js';
 import { Spinner } from './ui.jsx';
-import { PromptButton, PromptSend, PromptShell, promptInput } from './PromptBar.jsx';
+import { PromptButton, PromptSend, PromptShell, PromptVoice, promptInput } from './PromptBar.jsx';
 import AiIcon from './AiIcon.jsx';
 
 let statusCache = null;
@@ -156,7 +156,7 @@ export function AssistantChat({ module = 'start', placeholder = 'Frag mich etwas
       <form onSubmit={(e) => { e.preventDefault(); send(); }}>
         <input ref={fileRef} type="file" accept="image/*" hidden onChange={async (e) => { const f = e.target.files?.[0]; if (f) setImage(await resizeImage(f)); e.target.value = ''; }} />
         <PromptShell left={<PromptButton title="Foto anhängen" onClick={() => fileRef.current?.click()}><Camera className="h-5 w-5" /></PromptButton>}
-          right={<PromptSend ready={!!text.trim()} busy={busy} label="Senden" />}>
+          right={<><PromptVoice value={text} onChange={setText} /><PromptSend ready={!!text.trim()} busy={busy} label="Senden" /></>}>
         <textarea rows={1} className="max-h-32 min-h-10 min-w-0 flex-1 resize-none bg-transparent px-2 py-2 text-[15px] leading-6 outline-none [field-sizing:content] placeholder:text-muted" placeholder={placeholder} value={text} onChange={(e) => setText(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send(); } }} />
         </PromptShell>
       </form>

@@ -9,7 +9,7 @@ import { MealForm, todayYmd } from '../components/Meals.jsx';
 import { Alert, Empty, Field, Modal, PageHeader, Spinner } from '../components/ui.jsx';
 import EntryPage, { CloseButton, DeleteButton, EditButton, EntryHead } from '../components/EntryPage.jsx';
 import { askDelete } from '../components/Dialog.jsx';
-import { PromptButton, PromptSend, PromptShell, promptInput } from '../components/PromptBar.jsx';
+import { PromptAi, PromptSend, PromptShell, PromptVoice, promptInput } from '../components/PromptBar.jsx';
 import AiIcon from '../components/AiIcon.jsx';
 import { PillMenu, QuickAdd, ViewMenu, groupList, useViewPrefs } from '../components/QuickAdd.jsx';
 import AssistantButton, { resizeImage, useAiStatus } from '../components/Assistant.jsx';
@@ -241,7 +241,7 @@ function RecipeDetail({ id }) {
       {ai?.enabled && (
         <div className="mb-4">
           <form onSubmit={(e) => { e.preventDefault(); aiEdit(); }}>
-            <PromptShell left={<PromptButton plain><AiIcon className="h-[22px] w-[22px]" /></PromptButton>} right={<PromptSend ready={!!wish.trim()} busy={aiBusy} label="Ändern" />}>
+            <PromptShell left={<PromptAi title="Rezept mit KI ändern" onClick={() => aiEdit()} />} right={<><PromptVoice value={wish} onChange={setWish} /><PromptSend ready={!!wish.trim()} busy={aiBusy} label="Ändern" /></>}>
               <input className={promptInput} value={wish} onChange={(e) => setWish(e.target.value)} disabled={aiBusy}
                 placeholder="Mit KI ändern, z. B. „ohne Pilze“ oder „mit Hähnchen statt Rind“" />
             </PromptShell>

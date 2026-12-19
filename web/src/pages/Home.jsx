@@ -7,7 +7,7 @@ import { get, iconUrl, post } from '../lib/api.js';
 import { useLive } from '../lib/live.js';
 import { showAlert } from '../components/Dialog.jsx';
 import { Spinner } from '../components/ui.jsx';
-import { PromptButton, PromptSend, PromptShell, promptInput } from '../components/PromptBar.jsx';
+import { PromptAi, PromptSend, PromptShell, PromptVoice, promptInput } from '../components/PromptBar.jsx';
 import AiIcon from '../components/AiIcon.jsx';
 import { MealWeek, todayYmd } from '../components/Meals.jsx';
 import { ItemIcon } from '../lib/icons.jsx';
@@ -46,7 +46,7 @@ function AskBar() {
   return (
     <div className="mb-5">
       <form onSubmit={(e) => { e.preventDefault(); if (text.trim()) { openAssistant(text.trim()); setText(''); } }}>
-        <PromptShell left={<PromptButton plain><AiIcon className="h-[22px] w-[22px]" /></PromptButton>} right={<PromptSend ready={!!text.trim()} label="Fragen" />}>
+        <PromptShell left={<PromptAi title="KI fragen" onClick={() => (text.trim() ? (openAssistant(text.trim()), setText('')) : openAssistant())} />} right={<><PromptVoice value={text} onChange={setText} /><PromptSend ready={!!text.trim()} label="Fragen" /></>}>
           <input value={text} onChange={(e) => setText(e.target.value)} className={promptInput} placeholder="Was kann ich für euch tun? z. B. „Milch ist alle“" />
         </PromptShell>
       </form>

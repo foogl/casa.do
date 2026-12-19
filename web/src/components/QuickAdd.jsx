@@ -3,8 +3,7 @@ import { createPortal } from 'react-dom';
 import { ArrowDownUp, Check, ChevronDown, Plus } from 'lucide-react';
 import { useAssistant, useAiStatus } from './Assistant.jsx';
 import { Switch } from './ui.jsx';
-import { PromptButton, PromptSend, PromptShell, promptInput } from './PromptBar.jsx';
-import AiIcon from './AiIcon.jsx';
+import { PromptAi, PromptButton, PromptSend, PromptShell, PromptVoice, promptInput } from './PromptBar.jsx';
 
 /** Aufklappmenü, schließt bei Klick daneben */
 export function Popover({ trigger, children, align = 'left', width = 'w-56', open: controlled, onOpenChange }) {
@@ -103,9 +102,9 @@ export function QuickAdd({ value, onChange, onSubmit, placeholder, options, drop
     <form onSubmit={(e) => { e.preventDefault(); if (value.trim()) onSubmit(); }} className="mb-4" onFocus={() => setFocus(true)} onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget) && !e.relatedTarget?.closest?.('[data-popover]')) setTimeout(() => setFocus(false), 120); }}>
       <PromptShell
         left={ai?.enabled ? (
-          <PromptButton plain title={aiHint || 'Mit KI ausfüllen'} onMouseDown={(e) => e.preventDefault()} onClick={() => { openAssistant(value.trim()); onChange(''); }}><AiIcon className="h-[22px] w-[22px]" /></PromptButton>
+          <PromptAi title={aiHint || 'Mit KI ausfüllen'} onMouseDown={(e) => e.preventDefault()} onClick={() => { openAssistant(value.trim()); onChange(''); }} />
         ) : <PromptButton><Plus className="h-5 w-5" /></PromptButton>}
-        right={<PromptSend ready={!!value.trim()} busy={busy} label="Hinzufügen" />}>
+        right={<><PromptVoice value={value} onChange={onChange} /><PromptSend ready={!!value.trim()} busy={busy} label="Hinzufügen" /></>}>
         <input ref={ref} className={promptInput} placeholder={placeholder} value={value} autoComplete="off"
           onChange={(e) => onChange(e.target.value)} onKeyDown={onKeyDown} enterKeyHint="done" />
       </PromptShell>
