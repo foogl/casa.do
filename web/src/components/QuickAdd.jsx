@@ -101,10 +101,10 @@ export function QuickAdd({ value, onChange, onSubmit, placeholder, options, drop
   return (
     <form onSubmit={(e) => { e.preventDefault(); if (value.trim()) onSubmit(); }} className="mb-4" onFocus={() => setFocus(true)} onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget) && !e.relatedTarget?.closest?.('[data-popover]')) setTimeout(() => setFocus(false), 120); }}>
       <PromptShell
-        left={ai?.enabled ? (
+        left={ai?.enabled ? null : <PromptButton><Plus className="h-5 w-5" /></PromptButton>}
+        right={<>{ai?.enabled && (
           <PromptAi title={aiHint || 'Mit KI ausfüllen'} onMouseDown={(e) => e.preventDefault()} onClick={() => { openAssistant(value.trim()); onChange(''); }} />
-        ) : <PromptButton><Plus className="h-5 w-5" /></PromptButton>}
-        right={<><PromptVoice value={value} onChange={onChange} /><PromptSend ready={!!value.trim()} busy={busy} label="Hinzufügen" /></>}>
+        )}<PromptVoice value={value} onChange={onChange} /><PromptSend ready={!!value.trim()} busy={busy} label="Hinzufügen" /></>}>
         <input ref={ref} className={promptInput} placeholder={placeholder} value={value} autoComplete="off"
           onChange={(e) => onChange(e.target.value)} onKeyDown={onKeyDown} enterKeyHint="done" />
       </PromptShell>
