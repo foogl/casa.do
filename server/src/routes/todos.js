@@ -6,6 +6,7 @@ import { requireUser } from '../auth.js';
 import { seal } from '../crypto.js';
 import { broadcast } from '../live.js';
 import { syncSoon, syncTodoList } from '../integrations/google-tasks-sync.js';
+import { todoDoneForChore } from '../chore-google.js';
 
 const ymd = (d) => {
   if (!d) return null;
@@ -27,7 +28,7 @@ const todoSchema = z.object({
 
 /** Eigene Listen; legt beim ersten Mal „Meine To-dos“ an */
 export async function myLists(userId) {
-  let rows = (await q('SELECT * FROM todo_lists WHERE user_id = $1 ORDER BY (account_id IS NULL) DESC, created_at', [userId])).rows;
+  let rows = (await q('SELECT * FROM todo_lists WHERE user_id = $1 ORDER BY (account_id IS NULL), created_at', [userId])).rows;
   if (!rows.length) {
     await q('INSERT INTO todo_lists (user_id, name) VALUES ($1, $2)', [userId, seal('Meine To-dos')]);
     rows = (await q('SELECT * FROM todo_lists WHERE user_id = $1', [userId])).rows;
@@ -39,7 +40,7 @@ export async function myLists(userId) {
 export async function myTodos(userId) {
   return (await q(
     `SELECT t.* FROM todos t JOIN todo_lists l ON l.id = t.list_id
-      WHERE l.user_id = $1 AND NOT t.deleted AND (NOT t.done OR t.done_at IS NULL OR t.done_at > now() - interval '14 days')
+      WHERE l.user_id = $1 AND NOT t.deleted AND t.chore_id IS NULL AND (NOT t.done OR t.done_at IS NULL OR t.done_at > now() - interval '14 days')
       ORDER BY t.done, t.due_date NULLS LAST, t.created_at`,
     [userId],
   )).rows;
@@ -67,6 +68,7 @@ export async function setTodoDone(id, userId, done = true) {
       WHERE id = $1 RETURNING *`,
     [id, !!done],
   );
+  if (done && t.chore_id) await todoDoneForChore(t.chore_id, userId);
   changed(t, userId);
   return row;
 }

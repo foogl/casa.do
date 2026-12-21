@@ -47,7 +47,12 @@ async function callAnthropic(cfg, { system, user, images, schema, maxTokens }) {
   } catch (e) {
     // Ältere Modelle kennen effort/format/fallbacks nicht: einfache Anfrage als Rückfall
     if (e instanceof Anthropic.BadRequestError) {
-      res = await client.messages.create({ ...base, system: `${system}\n\nAntworte ausschließlich mit gültigem JSON.` });
+      try {
+        res = await client.messages.create({ ...base, system: `${system}\n\nAntworte ausschließlich mit gültigem JSON.` });
+      } catch (e2) {
+        if (e2 instanceof Anthropic.APIError) throw new AiError(`Claude-Fehler (${e2.status ?? 'Verbindung'}): ${e2.message}`);
+        throw e2;
+      }
     } else if (e instanceof Anthropic.AuthenticationError) {
       throw new AiError('Der Claude-API-Schlüssel ist ungültig.');
     } else if (e instanceof Anthropic.RateLimitError) {
@@ -55,10 +60,11 @@ async function callAnthropic(cfg, { system, user, images, schema, maxTokens }) {
     } else if (e instanceof Anthropic.APIError) {
       throw new AiError(`Claude-Fehler (${e.status ?? 'Verbindung'}): ${e.message}`);
     } else {
-      throw e;
+      throw new AiError(`KI nicht erreichbar: ${e.message}`);
     }
   }
   if (res.stop_reason === 'refusal') throw new AiError('Die KI hat diese Anfrage abgelehnt.');
+  if (res.stop_reason === 'max_tokens') throw new AiError('Die Antwort der KI war zu lang und wurde abgeschnitten. Bitte die Anfrage kürzer fassen.');
   const text = res.content.filter((b) => b.type === 'text').map((b) => b.text).join('');
   return parseJson(text);
 }

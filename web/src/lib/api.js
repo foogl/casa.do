@@ -7,7 +7,9 @@ export class ApiError extends Error {
 }
 
 export async function api(path, { method = 'GET', body, signal } = {}) {
-  const res = await fetch(path, {
+  let res;
+  try {
+    res = await fetch(path, {
     signal,
     method,
     credentials: 'include',
@@ -16,10 +18,15 @@ export async function api(path, { method = 'GET', body, signal } = {}) {
       'X-Requested-With': 'homeapp',
     },
     body: body !== undefined ? JSON.stringify(body) : undefined,
-  });
+    });
+  } catch (e) {
+    if (e?.name === 'AbortError') throw e;
+    // "Failed to fetch" / "Load failed" verständlich machen; status 0 = Netzproblem
+    throw new ApiError('Keine Verbindung zum Server. Bitte nochmal versuchen.', 0, null);
+  }
   let data = null;
   try { data = await res.json(); } catch { /* leer */ }
-  if (!res.ok) throw new ApiError(data?.error || `Fehler ${res.status}`, res.status, data);
+  if (!res.ok) throw new ApiError(data?.error || (res.status === 413 ? 'Das Bild ist zu groß.' : res.status >= 502 && res.status <= 504 ? 'Server gerade nicht erreichbar. Bitte nochmal versuchen.' : `Fehler ${res.status}`), res.status, data);
   return data;
 }
 

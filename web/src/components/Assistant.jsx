@@ -6,12 +6,29 @@ import { Spinner } from './ui.jsx';
 import { PromptButton, PromptSend, PromptShell, PromptVoice, promptInput } from './PromptBar.jsx';
 import AiIcon from './AiIcon.jsx';
 
+// KI-Status: einmal geladen für alle Seiten. Schlägt die Abfrage fehl (z. B. kurz offline
+// oder App aus dem Hintergrund), wird erneut versucht statt die KI dauerhaft auszublenden.
 let statusCache = null;
+let statusPromise = null;
+const statusListeners = new Set();
+function loadAiStatus() {
+  if (statusCache?.enabled || statusPromise) return;
+  statusPromise = get('/api/assistant/status')
+    .then((d) => { statusCache = d; statusListeners.forEach((f) => f(d)); })
+    .catch(() => { setTimeout(loadAiStatus, 15_000); })
+    .finally(() => { statusPromise = null; });
+}
+if (typeof window !== 'undefined') {
+  window.addEventListener('online', loadAiStatus);
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') loadAiStatus(); });
+}
 export function useAiStatus() {
   const [s, setS] = useState(statusCache);
   useEffect(() => {
-    if (statusCache) return;
-    get('/api/assistant/status').then((d) => { statusCache = d; setS(d); }).catch(() => {});
+    statusListeners.add(setS);
+    if (statusCache) setS(statusCache);
+    loadAiStatus();
+    return () => statusListeners.delete(setS);
   }, []);
   return s;
 }

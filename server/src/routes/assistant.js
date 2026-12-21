@@ -235,7 +235,7 @@ export default async function assistantRoutes(app) {
     return out.slice(0, 5);
   });
 
-  app.post('/api/assistant', async (req, reply) => {
+  app.post('/api/assistant', { bodyLimit: 12 * 1024 * 1024 }, async (req, reply) => {
     const p = z.object({
       module: z.string().max(20).optional().default('start'),
       message: z.string().min(1).max(4000),

@@ -86,12 +86,12 @@ export async function onItemsAdded(byUserId, items, members = null) {
   else await notifyOthers(byUserId, 'shopping', payload);
 }
 
-export async function onChoreAssigned(byUserId, chore, { turn = false } = {}) {
+export async function onChoreAssigned(byUserId, chore, { turn = false, forwarded = false } = {}) {
   if (!chore.assignee || chore.assignee === byUserId) return;
   const who = await nameOf(byUserId);
-  const title = turn ? `Du bist dran: ${chore.title}` : `Neue Aufgabe für dich: ${chore.title}`;
+  const title = forwarded ? `${who} hat dir eine Aufgabe gegeben: ${chore.title}` : turn ? `Du bist dran: ${chore.title}` : `Neue Aufgabe für dich: ${chore.title}`;
   const due = chore.due_date ? new Date(chore.due_date).toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'long' }) : null;
-  await sendToUsers([chore.assignee], 'chores', { title, body: turn ? `${who} hat zuletzt erledigt.${due ? ` Fällig ${due}.` : ''}` : `Von ${who}${due ? ` · fällig ${due}` : ''}`, url: `/aufgaben?aufgabe=${chore.id}`, tag: `chore-${chore.id}` });
+  await sendToUsers([chore.assignee], 'chores', { title, body: turn && !forwarded ? `${who} hat zuletzt erledigt.${due ? ` Fällig ${due}.` : ''}` : `Von ${who}${due ? ` · fällig ${due}` : ''}`, url: `/aufgaben?aufgabe=${chore.id}`, tag: `chore-${chore.id}` });
 }
 
 export async function onEventCreated(byUserId, ev) {

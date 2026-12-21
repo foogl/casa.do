@@ -104,6 +104,11 @@ async function doSync(listId) {
           [t.id, seal(g.title), seal(g.notes), g.due, g.done, g.doneAt, r.updated, t.rev],
         );
         stats.updatedIn++;
+        // gespiegelte Haushaltsaufgabe in Google abgehakt → auch in casadu erledigen
+        if (g.done && !t.done && t.chore_id) {
+          const { todoDoneForChore } = await import('../chore-google.js');
+          await todoDoneForChore(t.chore_id, list.user_id);
+        }
       }
     }
 
@@ -128,6 +133,7 @@ async function doSync(listId) {
 }
 
 export async function syncAllTodoLists(log) {
+  try { const { mirrorOpenChores } = await import('../chore-google.js'); await mirrorOpenChores(); } catch { /* optional */ }
   const r = await q('SELECT id, name FROM todo_lists WHERE account_id IS NOT NULL');
   for (const l of r.rows) {
     const res = await syncTodoList(l.id);

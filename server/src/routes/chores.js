@@ -4,6 +4,7 @@ import { requireUser } from '../auth.js';
 import { broadcast } from '../live.js';
 import { seal } from '../crypto.js';
 import { fire, onChoreAssigned, notifyOthers } from '../push.js';
+import { mirrorChore } from '../chore-google.js';
 
 export const choreSchema = z.object({
   title: z.string().min(1).max(120),
@@ -46,6 +47,9 @@ export async function createChore(c, userId, client = null) {
     [seal(c.title.trim()), seal(c.notes), seal(c.emoji), c.points, c.repeatUnit ? (c.repeatEvery || 1) : null, c.repeatUnit, c.rotation, assignee, c.dueDate || toDate(new Date()), userId],
   );
   fire(onChoreAssigned(userId, r.rows[0]));
+  // in einer Transaktion erst nach dem Commit sichtbar → dann kurz warten
+  const id = r.rows[0].id;
+  setTimeout(() => fire(mirrorChore(id)), client ? 2000 : 0);
   return r.rows[0];
 }
 
@@ -125,6 +129,7 @@ export async function completeChore(choreId, userId) {
     return { chore: row, earned };
   });
   if (result && !result.chore.done) fire(onChoreAssigned(userId, result.chore, { turn: true }));
+  if (result) fire(mirrorChore(choreId));
   return result;
 }
 
@@ -209,12 +214,16 @@ export default async function choreRoutes(app) {
     const p = choreSchema.safeParse(req.body);
     if (!p.success) return reply.code(400).send({ error: p.error.issues[0]?.message });
     const c = p.data;
+    const before = await one('SELECT assignee FROM chores WHERE id = $1', [req.params.id]);
     const row = await one(
       `UPDATE chores SET title=$2, notes=$3, emoji=$4, points=$5, repeat_every=$6, repeat_unit=$7, rotation=$8,
               assignee=$9, due_date=$10 WHERE id=$1 RETURNING *`,
       [req.params.id, seal(c.title.trim()), seal(c.notes), seal(c.emoji), c.points, c.repeatUnit ? (c.repeatEvery || 1) : null, c.repeatUnit, c.rotation, c.assignee || c.rotation[0] || null, c.dueDate || toDate(new Date())],
     );
     if (!row) return reply.code(404).send({ error: 'Nicht gefunden' });
+    // an jemand anderen weitergegeben → diese Person sofort benachrichtigen
+    if (row.assignee && row.assignee !== before?.assignee) fire(onChoreAssigned(req.auth.user.id, row, { forwarded: true }));
+    fire(mirrorChore(row.id));
     broadcast('chores', req.auth.user.id);
     return toApi(row);
   });
@@ -246,6 +255,7 @@ export default async function choreRoutes(app) {
     if (!date.success) return reply.code(400).send({ error: 'Datum fehlt' });
     const row = await one('UPDATE chores SET due_date = $2 WHERE id = $1 RETURNING *', [req.params.id, date.data]);
     if (!row) return reply.code(404).send({ error: 'Nicht gefunden' });
+    fire(mirrorChore(row.id));
     broadcast('chores', req.auth.user.id);
     return toApi(row);
   });
@@ -256,12 +266,14 @@ export default async function choreRoutes(app) {
     let next = ch.assignee;
     if (ch.rotation.length > 1) next = ch.rotation[(ch.rotation.indexOf(ch.assignee) + 1) % ch.rotation.length];
     const row = await one('UPDATE chores SET assignee = $2 WHERE id = $1 RETURNING *', [ch.id, next]);
-    fire(onChoreAssigned(req.auth.user.id, row, { turn: true }));
+    if (row.assignee !== ch.assignee) fire(onChoreAssigned(req.auth.user.id, row, { forwarded: true }));
+    fire(mirrorChore(row.id));
     broadcast('chores', req.auth.user.id);
     return toApi(row);
   });
 
   app.delete('/api/chores/:id', async (req) => {
+    await mirrorChore(req.params.id, { deleted: true });
     await q('DELETE FROM chores WHERE id = $1', [req.params.id]);
     broadcast('chores', req.auth.user.id);
     return { ok: true };
