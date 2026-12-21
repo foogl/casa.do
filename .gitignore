@@ -12,3 +12,6 @@ backups/
 *.dump
 *.pem
 *.key
+
+# Lock-Dateien werden bewusst nicht versioniert (Docker-Build nutzt npm install)
+package-lock.json
