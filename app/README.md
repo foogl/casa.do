@@ -1,16 +1,16 @@
-# casadu-App (Android, später iOS)
+# casa.do-App (Android, später iOS)
 
-Capacitor-Hülle um die casadu-Weboberfläche plus natives **Timeline-Widget** für den Homescreen
+Capacitor-Hülle um die casa.do-Weboberfläche plus natives **Timeline-Widget** für den Homescreen
 (Termine, Haushaltsaufgaben und persönliche To-dos/Google Tasks untereinander; Überfälliges steht immer bei „Heute“).
 
-- Beim ersten Start die Adresse des eigenen casadu eingeben, dann wie gewohnt anmelden.
+- Beim ersten Start die Adresse des eigenen casa.do eingeben, dann wie gewohnt anmelden.
   Die App holt sich mit der Sitzung einen eigenen Geräteschlüssel fürs Widget
   (sichtbar und löschbar unter Einstellungen → KI & Verbindungen).
 - Widget-Einstellungen: lange auf das Widget tippen → Einstellungen, oder lange auf das App-Symbol.
 - Daten kommen von `GET /api/app/timeline`, Abhaken über `/api/chores/:id/complete` bzw. `/api/todos/:id/done`.
-- Updates: casadu zeigt in der App einen Hinweis, sobald der Server eine neuere Version bereitstellt
+- Updates: casa.do zeigt in der App einen Hinweis, sobald der Server eine neuere Version bereitstellt
   (`GET /api/app/android`). Aus dem Play Store installierte Apps öffnen den Play Store, alle anderen laden die APK
-  vom eigenen casadu und starten die Installation (`AppUpdater.kt`, `web/src/lib/appUpdate.js`).
+  vom eigenen casa.do und starten die Installation (`AppUpdater.kt`, `web/src/lib/appUpdate.js`).
 
 ## Bauen
 

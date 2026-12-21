@@ -144,8 +144,8 @@ private fun Content(context: Context, s: WidgetState) {
             .padding(horizontal = 14.dp, vertical = 12.dp),
     ) {
         when {
-            !s.configured -> Hint(context, "casadu einrichten", "Tippe hier und gib die Adresse deines casadu ein.", settings = true)
-            !s.paired -> Hint(context, "Anmelden", s.error ?: "Öffne casadu und melde dich an, dann erscheinen hier deine Termine und Aufgaben.")
+            !s.configured -> Hint(context, "casa.do einrichten", "Tippe hier und gib die Adresse deines casa.do ein.", settings = true)
+            !s.paired -> Hint(context, "Anmelden", s.error ?: "Öffne casa.do und melde dich an, dann erscheinen hier deine Termine und Aufgaben.")
             s.timeline == null -> Hint(context, "Lädt …", s.error ?: "Die Timeline wird geladen.")
             else -> TimelineView(context, s.timeline, s)
         }

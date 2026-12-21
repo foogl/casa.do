@@ -42,7 +42,7 @@ export default function NotificationSettings() {
         <div className="min-w-0 flex-1">
           <div className="font-medium">{here ? 'Auf diesem Gerät aktiv' : 'Auf diesem Gerät aus'}</div>
           <div className="text-xs text-muted">
-            {needsAppUpdate() ? 'Dafür bitte zuerst die casadu-App aktualisieren (mindestens Version 1.1.8).'
+            {needsAppUpdate() ? 'Dafür bitte zuerst die casa.do-App aktualisieren (mindestens Version 1.1.8).'
               : !supported ? 'Dieser Browser unterstützt keine Push-Benachrichtigungen.'
               : needsInstall ? 'iPhone: erst „Teilen → Zum Home-Bildschirm“, dann die App von dort öffnen.'
                 : 'Nachrichten kommen verschlüsselt an – auch wenn die App geschlossen ist.'}

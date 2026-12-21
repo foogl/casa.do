@@ -107,16 +107,16 @@ class SettingsActivity : ComponentActivity() {
 
     private fun render() {
         content.removeAllViews()
-        content.addView(text("casadu", 28f, bold = true))
+        content.addView(text("casa.do", 28f, bold = true))
         val base = prefs.baseUrl
         if (base == null) renderSetup() else renderSettings(base)
     }
 
     private fun renderSetup() {
-        content.addView(text("Gib die Adresse deines casadu ein, so wie du sie im Browser öffnest.", muted = true, top = 4))
+        content.addView(text("Gib die Adresse deines casa.do ein, so wie du sie im Browser öffnest.", muted = true, top = 4))
         val c = card()
         val input = EditText(this).apply {
-            hint = "z. B. https://casadu.example.de"
+            hint = "z. B. https://casa.example.de"
             inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_URI
             imeOptions = EditorInfo.IME_ACTION_GO
             setSingleLine()
@@ -160,9 +160,9 @@ class SettingsActivity : ComponentActivity() {
             prefs.lastError?.let { acc.addView(text(it, 13f).apply { setTextColor(color(R.color.danger)) }) }
         } else {
             acc.addView(text("Widget noch nicht verbunden", bold = true))
-            acc.addView(text("Öffne casadu und melde dich an. Das Widget verbindet sich dann von selbst.", 13f, muted = true))
+            acc.addView(text("Öffne casa.do und melde dich an. Das Widget verbindet sich dann von selbst.", 13f, muted = true))
         }
-        acc.addView(button("casadu öffnen", primary = true) { startActivity(Intent(this, MainActivity::class.java)) })
+        acc.addView(button("casa.do öffnen", primary = true) { startActivity(Intent(this, MainActivity::class.java)) })
         content.addView(acc)
 
         val w = card()
@@ -188,7 +188,7 @@ class SettingsActivity : ComponentActivity() {
                 render()
             }
         })
-        s.addView(button("Andere casadu-Adresse") {
+        s.addView(button("Andere casa.do-Adresse") {
             lifecycleScope.launch {
                 Push.disable(this@SettingsActivity)
                 Api.unpair(this@SettingsActivity)

@@ -166,4 +166,4 @@ if (process.env.NO_BACKGROUND_JOBS !== '1') {
 
 const port = Number(process.env.PORT || 3000);
 await app.listen({ port, host: process.env.HOST || '0.0.0.0' });
-app.log.info(`Casadu ${VERSION} läuft auf Port ${port}${(await needsSetup()) ? ' (Einrichtung ausstehend)' : ''}`);
+app.log.info(`casa.do ${VERSION} läuft auf Port ${port}${(await needsSetup()) ? ' (Einrichtung ausstehend)' : ''}`);

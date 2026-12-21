@@ -28,7 +28,7 @@ export default function AlexaSettings({ admin }) {
   return (
     <div className="space-y-4">
       <p className="text-sm text-muted">
-        Sprich mit casadu: „Alexa, sag casadu, setz Milch auf die Einkaufsliste“ oder „Alexa, frag casadu, was heute ansteht“.
+        Sprich mit casa.do: „Alexa, sag casadu, setz Milch auf die Einkaufsliste“ oder „Alexa, frag casadu, was heute ansteht“.
         Wer mit einem verbundenen Echo spricht, handelt mit deinen Rechten und hört auch deine Termine und To-dos.
       </p>
       <Alert>{error}</Alert>

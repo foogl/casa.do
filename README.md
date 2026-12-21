@@ -1,6 +1,6 @@
 <img src="web/public/logo.svg" alt="" width="72" />
 
-# casadu
+# casa.do
 
 [![Buy me a coffee](https://img.shields.io/badge/Buy%20me%20a%20coffee-foogl-FFDD00?logo=buymeacoffee&logoColor=black)](https://buymeacoffee.com/foogl)
 
@@ -62,12 +62,12 @@ Oberfläche gibt es dann nicht, dafür `pg_dump` per Cron.
 
 ## Unterstützen
 
-casadu ist kostenlos und quelloffen. Wenn dir die App gefällt, kannst du das Projekt mit einem Kaffee unterstützen: [buymeacoffee.com/foogl](https://buymeacoffee.com/foogl)
+casa.do ist kostenlos und quelloffen. Wenn dir die App gefällt, kannst du das Projekt mit einem Kaffee unterstützen: [buymeacoffee.com/foogl](https://buymeacoffee.com/foogl)
 
 ## Lizenz
 
-Casadu ist freie Software unter der [GNU Affero General Public License v3.0 oder später](LICENSE) (AGPL-3.0-or-later).
+casa.do ist freie Software unter der [GNU Affero General Public License v3.0 oder später](LICENSE) (AGPL-3.0-or-later).
 Du darfst die App nutzen, verändern und weitergeben. Wer eine veränderte Version anderen anbietet – auch nur übers Netz –,
 muss deren Quellcode unter derselben Lizenz zugänglich machen (in `web/src/lib/about.js` den eigenen `SOURCE_URL` eintragen).
 
-Copyright © 2026 die Casadu-Mitwirkenden
+Copyright © 2026 die casa.do-Mitwirkenden

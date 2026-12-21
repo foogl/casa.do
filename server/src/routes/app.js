@@ -164,7 +164,7 @@ export default async function appRoutes(app) {
     const info = apkInfo();
     if (!info.available) return reply.code(404).send({ error: 'Die Android-App ist noch nicht bereitgestellt' });
     reply.header('Content-Type', 'application/vnd.android.package-archive');
-    reply.header('Content-Disposition', `attachment; filename="casadu-${info.version}.apk"`);
+    reply.header('Content-Disposition', `attachment; filename="casa.do-${info.version}.apk"`);
     reply.header('Content-Length', info.size);
     return reply.send(fs.createReadStream(path.join(APK_DIR, 'casadu.apk')));
   });

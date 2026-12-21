@@ -119,7 +119,7 @@ object AppUpdater {
         try {
             when (val code = conn.responseCode) {
                 200 -> Unit
-                401 -> throw ApiException("Bitte zuerst in casadu anmelden.", code)
+                401 -> throw ApiException("Bitte zuerst in casa.do anmelden.", code)
                 404 -> throw ApiException("Die neue Version ist nicht mehr bereitgestellt.", code)
                 else -> throw ApiException("Der Download hat nicht geklappt (Fehler $code).", code)
             }
@@ -140,7 +140,7 @@ object AppUpdater {
             if (total > 0 && done != total) throw ApiException("Der Download wurde unterbrochen. Bitte erneut versuchen.")
             val pm = context.packageManager
             val info = pm.getPackageArchiveInfo(part.path, 0)
-            if (info == null || info.packageName != context.packageName) throw ApiException("Die geladene Datei ist keine gültige casadu-App.")
+            if (info == null || info.packageName != context.packageName) throw ApiException("Die geladene Datei ist keine gültige casa.do-App.")
             if (PackageInfoCompat.getLongVersionCode(info) <= BuildConfig.VERSION_CODE) throw ApiException("Diese Version ist schon installiert.")
             target.delete()
             if (!part.renameTo(target)) throw ApiException("Zu wenig Speicherplatz für das Update.")

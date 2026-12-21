@@ -83,7 +83,7 @@ function AccountCalendars({ account, onChanged }) {
   const active = new Map(account.calendars.map((c) => [c.calendarId, c]));
 
   async function setMode(cal, mode) {
-    if (mode === 'sync' && !(await askConfirm({ title: `„${cal.name}“ mit casa.do abgleichen?`, text: 'Termine aus diesem Google-Kalender werden zu casadu-Terminen (für den ganzen Haushalt sichtbar), und alle casadu-Termine werden in diesen Kalender eingetragen.\n\nÄnderungen und Löschungen wirken in beide Richtungen.', ok: 'Abgleichen', icon: RefreshCw }))) return;
+    if (mode === 'sync' && !(await askConfirm({ title: `„${cal.name}“ mit casa.do abgleichen?`, text: 'Termine aus diesem Google-Kalender werden zu casa.do-Terminen (für den ganzen Haushalt sichtbar), und alle casadu-Termine werden in diesen Kalender eingetragen.\n\nÄnderungen und Löschungen wirken in beide Richtungen.', ok: 'Abgleichen', icon: RefreshCw }))) return;
     setBusy(cal.id); setError('');
     try {
       const r = await put(`/api/integrations/${account.id}/calendars`, { calendarId: cal.id, name: cal.name.slice(0, 60), mode, color: cal.color });
@@ -221,7 +221,7 @@ export default function IntegrationSettings() {
           <h3 className="flex-1 text-sm font-semibold">Google Kalender & Tasks</h3>
           {hasCalendars && <button className="rounded-full p-2 hover:bg-sunken" title="Jetzt abgleichen" onClick={syncNow}><RefreshCw className={`h-4 w-4 ${syncing ? 'animate-spin' : ''}`} /></button>}
         </div>
-        <p className="text-sm text-muted">„Anzeigen“ zeigt die Termine im casadu-Kalender. „Abgleichen“ hält einen Google-Kalender und die casadu-Termine in beide Richtungen gleich, etwa euren Familienkalender. Google-Tasks-Listen erscheinen unter Aufgaben → To-dos (nur für dich) und werden in beide Richtungen abgeglichen.</p>
+        <p className="text-sm text-muted">„Anzeigen“ zeigt die Termine im casa.do-Kalender. „Abgleichen“ hält einen Google-Kalender und die casa.do-Termine in beide Richtungen gleich, etwa euren Familienkalender. Google-Tasks-Listen erscheinen unter Aufgaben → To-dos (nur für dich) und werden in beide Richtungen abgeglichen.</p>
         <Alert>{notice.error}</Alert><Alert tone="success">{notice.ok}</Alert>
 
         {data.accounts.filter((a) => a.provider === 'google').map((a) => (

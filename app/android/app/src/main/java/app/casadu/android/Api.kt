@@ -49,7 +49,7 @@ object Api {
             val text = (if (code in 200..299) conn.inputStream else conn.errorStream)?.bufferedReader()?.use { it.readText() } ?: ""
             val json = try { if (text.isBlank()) JSONObject() else JSONObject(text) } catch (e: Exception) { null }
             if (code !in 200..299) throw ApiException(json?.optString("error")?.takeIf { it.isNotBlank() } ?: "Fehler $code", code)
-            json ?: throw ApiException("Unter dieser Adresse antwortet kein casadu")
+            json ?: throw ApiException("Unter dieser Adresse antwortet kein casa.do")
         } finally {
             conn.disconnect()
         }
@@ -61,7 +61,7 @@ object Api {
         val h = try { request(base, "/api/health", connectMs = 4000, readMs = 6000) } catch (e: ApiException) { throw e } catch (e: Exception) {
             throw ApiException("Keine Verbindung: ${e.message ?: e.javaClass.simpleName}")
         }
-        if (h.optString("app") != "casadu") throw ApiException("Unter dieser Adresse läuft kein casadu")
+        if (h.optString("app") != "casadu") throw ApiException("Unter dieser Adresse läuft kein casa.do")
         return base
     }
 
@@ -69,7 +69,7 @@ object Api {
     suspend fun refreshTimeline(context: Context): Timeline {
         val prefs = Prefs(context)
         val base = prefs.baseUrl ?: throw ApiException("Nicht eingerichtet")
-        val token = prefs.token ?: throw ApiException("Bitte die casadu-App öffnen und anmelden", 401)
+        val token = prefs.token ?: throw ApiException("Bitte die casa.do-App öffnen und anmelden", 401)
         try {
             val json = request(base, "/api/app/timeline?days=${prefs.days}&chores=${prefs.choreScope}", token = token)
             prefs.timelineJson = json.toString()
@@ -79,13 +79,13 @@ object Api {
         } catch (e: ApiException) {
             if (e.status == 401) {
                 prefs.token = null // Schlüssel gelöscht oder abgelaufen: beim nächsten Öffnen der App neu koppeln
-                prefs.lastError = "Bitte die casadu-App öffnen und anmelden"
+                prefs.lastError = "Bitte die casa.do-App öffnen und anmelden"
             } else {
                 prefs.lastError = e.message
             }
             throw e
         } catch (e: Exception) {
-            prefs.lastError = "Keine Verbindung zu casadu"
+            prefs.lastError = "Keine Verbindung zu casa.do"
             throw e
         }
     }
@@ -119,7 +119,7 @@ object Api {
 
     private fun access(context: Context): Pair<String, String> {
         val prefs = Prefs(context)
-        return (prefs.baseUrl ?: throw ApiException("Nicht eingerichtet")) to (prefs.token ?: throw ApiException("Bitte zuerst in casadu anmelden"))
+        return (prefs.baseUrl ?: throw ApiException("Nicht eingerichtet")) to (prefs.token ?: throw ApiException("Bitte zuerst in casa.do anmelden"))
     }
 
     /** VAPID-Schlüssel dieses casadu (base64url, ohne Auffüllung) */

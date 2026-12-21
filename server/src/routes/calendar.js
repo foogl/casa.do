@@ -100,7 +100,7 @@ export default async function calendarRoutes(app) {
     const base = await portalUrl();
     const host = base.replace(/^https?:\/\//, '') || 'casadu';
     const lines = [
-      'BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Casadu//DE', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH',
+      'BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//casa.do//DE', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH',
       `X-WR-CALNAME:${icsEscape(household.name)}`, 'X-WR-TIMEZONE:Europe/Berlin', 'REFRESH-INTERVAL;VALUE=DURATION:PT15M', 'X-PUBLISHED-TTL:PT15M',
     ];
     const stamp = icsUtc(new Date());
@@ -127,7 +127,7 @@ export default async function calendarRoutes(app) {
     }
     lines.push('END:VCALENDAR');
     reply.header('Content-Type', 'text/calendar; charset=utf-8');
-    reply.header('Content-Disposition', 'inline; filename="casadu.ics"');
+    reply.header('Content-Disposition', 'inline; filename="casa.do.ics"');
     return lines.map(fold).join('\r\n') + '\r\n';
   });
 

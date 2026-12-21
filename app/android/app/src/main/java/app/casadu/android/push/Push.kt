@@ -63,7 +63,7 @@ object Push {
     suspend fun enable(context: Context) {
         val app = context.applicationContext
         if (!supported(app)) throw ApiException("Auf diesem Gerät fehlen die Google-Dienste. Ohne sie sind keine Push-Benachrichtigungen möglich.")
-        if (!allowed(app)) throw ApiException("Benachrichtigungen sind für casadu ausgeschaltet. Bitte in den Android-Einstellungen unter Apps → casadu → Benachrichtigungen erlauben.")
+        if (!allowed(app)) throw ApiException("Benachrichtigungen sind für casa.do ausgeschaltet. Bitte in den Android-Einstellungen unter Apps → casa.do → Benachrichtigungen erlauben.")
         val prefs = Prefs(app)
         val vapid = Api.pushKey(app)
         val done = CompletableDeferred<String?>()
@@ -115,7 +115,7 @@ object Push {
                 send(app)
                 waiting?.complete(null)
             } catch (e: Exception) {
-                waiting?.complete(if (e is ApiException) e.message else "Keine Verbindung zu casadu")
+                waiting?.complete(if (e is ApiException) e.message else "Keine Verbindung zu casa.do")
                 SendWorker.enqueue(app)
             }
         }
@@ -129,7 +129,7 @@ object Push {
         val prefs = Prefs(app)
         val sub = prefs.pushSubscription ?: return
         if (!prefs.pushOn || prefs.pushId != null) return
-        prefs.pushId = Api.pushSubscribe(app, JSONObject(sub), "${(Build.MODEL ?: "Android").take(60)} · casadu-App")
+        prefs.pushId = Api.pushSubscribe(app, JSONObject(sub), "${(Build.MODEL ?: "Android").take(60)} · casa.do-App")
     }
 
     internal fun show(context: Context, message: PushMessage) {
@@ -148,7 +148,7 @@ object Push {
         manager.notify(tag, 1, NotificationCompat.Builder(context, CHANNEL)
             .setSmallIcon(R.drawable.ic_notification)
             .setColor(0xFF1F8EF1.toInt())
-            .setContentTitle(d.optString("title").ifBlank { "casadu" })
+            .setContentTitle(d.optString("title").ifBlank { "casa.do" })
             .setContentText(body)
             .setStyle(NotificationCompat.BigTextStyle().bigText(body))
             .setPriority(NotificationCompat.PRIORITY_HIGH)
