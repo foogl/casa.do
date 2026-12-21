@@ -10,7 +10,7 @@ import { scheduleTwoWaySync, detachSources } from '../integrations/google-calend
 
 export const CATEGORY_COLORS = { termin: '#0ea5e9', arzt: '#ef4444', schule: '#f59e0b', arbeit: '#6366f1', geburtstag: '#ec4899', handwerker: '#14b8a6', freizeit: '#22c55e' };
 
-/** Farbe für Termine, die in casadu angelegt wurden (Herkunft „casadu“) */
+/** Farbe für Termine, die in casa.do angelegt wurden (Herkunft „casa.do“) */
 export const CASADU_COLOR = '#8b5cf6';
 
 /** Herkunft verknüpfter Termine: aus welchem abgeglichenen Kalender importiert (origin = remote) */
@@ -23,7 +23,7 @@ export async function eventOrigins(ids) {
   );
   return new Map(r.rows.map((x) => [x.event_id, { key: x.id, name: x.name, color: x.color }]));
 }
-const CASADU_CAL = { key: 'casadu', name: 'casadu', color: CASADU_COLOR };
+const CASADU_CAL = { key: 'casadu', name: 'casa.do', color: CASADU_COLOR };
 /** Termin mit Farbe und Kalender seiner Herkunft */
 const withOrigin = (api, origin) => {
   const cal = origin || CASADU_CAL;

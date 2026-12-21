@@ -136,7 +136,7 @@ export default function Members() {
             <button className="btn-ghost w-full justify-start" onClick={() => act(async () => { await patch(`/api/users/${menu.id}`, { disabled: !menu.disabled }); setMenu(null); })}>
               <X className="h-4 w-4" /> {menu.disabled ? 'Entsperren' : 'Sperren'}
             </button>
-            <button className="btn-danger w-full justify-start" onClick={async () => { if (await askDelete(`${menu.name} entfernen?`, 'Der Zugang zu casadu wird gelöscht.', 'Entfernen')) act(async () => { await del(`/api/users/${menu.id}`); setMenu(null); }); }}>
+            <button className="btn-danger w-full justify-start" onClick={async () => { if (await askDelete(`${menu.name} entfernen?`, 'Der Zugang zu casa.do wird gelöscht.', 'Entfernen')) act(async () => { await del(`/api/users/${menu.id}`); setMenu(null); }); }}>
               <Trash2 className="h-4 w-4" /> Entfernen
             </button>
             <Alert>{error}</Alert>

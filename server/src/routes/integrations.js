@@ -137,7 +137,7 @@ export default async function integrationRoutes(app) {
       if (d.mode === 'sync') {
         // Nur ein Zwei-Wege-Kalender pro Konto, sonst landen Termine doppelt
         const others = (await q(`SELECT id, url FROM calendar_sources WHERE account_id = $1 AND mode = 'sync' AND kind = 'google'`, [a.id])).rows.filter((s) => s.url !== d.calendarId);
-        if (others.length) return reply.code(400).send({ error: 'Pro Google-Konto kann nur ein Kalender mit casadu abgeglichen werden. Die anderen lassen sich anzeigen.' });
+        if (others.length) return reply.code(400).send({ error: 'Pro Google-Konto kann nur ein Kalender mit casa.do abgeglichen werden. Die anderen lassen sich anzeigen.' });
       }
       let src;
       if (existing) {
@@ -185,7 +185,7 @@ export default async function integrationRoutes(app) {
         broadcast('todos', req.auth.user.id);
         return { ok: true };
       }
-      if (!hasTasksScope(a)) return reply.code(400).send({ error: 'Bitte das Google-Konto einmal neu verbinden, damit casadu auf Google Tasks zugreifen darf.' });
+      if (!hasTasksScope(a)) return reply.code(400).send({ error: 'Bitte das Google-Konto einmal neu verbinden, damit casa.do auf Google Tasks zugreifen darf.' });
       const l = existing || await one(
         'INSERT INTO todo_lists (user_id, name, account_id, remote_id, remote_key) VALUES ($1,$2,$3,$4,$5) RETURNING id',
         [req.auth.user.id, seal(p.data.name), a.id, seal(p.data.remoteId), key],
@@ -199,7 +199,7 @@ export default async function integrationRoutes(app) {
       const a = await myAccount(req.params.id, req.auth.user.id);
       if (!a) return reply.code(404).send({ error: 'Nicht gefunden' });
       await revoke(a);
-      // importierte Termine aus casadu entfernen, dann Konto (Quellen + Verknüpfungen fallen mit weg)
+      // importierte Termine aus casa.do entfernen, dann Konto (Quellen + Verknüpfungen fallen mit weg)
       await detachSources((await q('SELECT id FROM calendar_sources WHERE account_id = $1', [a.id])).rows.map((x) => x.id));
       await q('DELETE FROM integration_accounts WHERE id = $1', [a.id]);
       broadcast('calendar');

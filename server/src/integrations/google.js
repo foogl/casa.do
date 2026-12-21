@@ -79,7 +79,7 @@ export async function authFinish(userId, state, code) {
     code, client_id: cfg.clientId, client_secret: cfg.clientSecret, redirect_uri: await redirectUri(),
     grant_type: 'authorization_code', code_verifier: p.verifier,
   });
-  if (!t.refresh_token) throw new Error('Google hat keinen dauerhaften Zugang erteilt. Bitte unter myaccount.google.com → Sicherheit → Drittanbieter-Apps casadu entfernen und erneut verbinden.');
+  if (!t.refresh_token) throw new Error('Google hat keinen dauerhaften Zugang erteilt. Bitte unter myaccount.google.com → Sicherheit → Drittanbieter-Apps casa.do entfernen und erneut verbinden.');
   const claims = t.id_token ? JSON.parse(Buffer.from(t.id_token.split('.')[1], 'base64url').toString('utf8')) : {};
   const sub = claims.sub || claims.email || crypto.randomUUID();
   const tokens = { access: t.access_token, refresh: t.refresh_token, exp: Date.now() + (t.expires_in - 60) * 1000 };

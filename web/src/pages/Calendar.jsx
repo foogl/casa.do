@@ -49,7 +49,7 @@ export default function Calendar() {
   const [edit, setEdit] = useState(null);
   const [detail, setDetail] = useState(null);
   const [connect, setConnect] = useState(false);
-  const filter = useCalendarFilter([{ key: 'casadu', name: 'casadu', color: '#8b5cf6' }, { key: 'chores', name: 'Aufgaben', color: '#6366f1' }]);
+  const filter = useCalendarFilter([{ key: 'casadu', name: 'casa.do', color: '#8b5cf6' }, { key: 'chores', name: 'Aufgaben', color: '#6366f1' }]);
   const shown = items.filter(filter.visible);
   const [showFilter, setShowFilter] = useState(false);
 

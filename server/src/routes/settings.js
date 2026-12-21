@@ -57,7 +57,7 @@ export default async function settingsRoutes(app) {
     try {
       await sendMail({
         to: req.auth.user.email,
-        subject: 'Testmail von casadu',
+        subject: 'Testmail von casa.do',
         html: mailLayout('Mail-Versand funktioniert ✓', '<p>Einladungen werden ab jetzt per Mail verschickt.</p>'),
       });
       return { ok: true, to: req.auth.user.email };

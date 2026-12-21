@@ -140,7 +140,7 @@ export default function Setup() {
                 </div>
                 <Field label="Benutzer"><input className="input" value={smtp.user} onChange={(e) => setSmtp({ ...smtp, user: e.target.value, from: smtp.from || e.target.value })} /></Field>
                 <Field label="Passwort" hint="Bei Gmail: ein App-Passwort (myaccount.google.com/apppasswords)"><input className="input" type="password" autoComplete="off" value={smtp.pass} onChange={(e) => setSmtp({ ...smtp, pass: e.target.value })} /></Field>
-                <Field label="Absender"><input className="input" value={smtp.from} placeholder="casadu <name@gmail.com>" onChange={(e) => setSmtp({ ...smtp, from: e.target.value })} /></Field>
+                <Field label="Absender"><input className="input" value={smtp.from} placeholder="casa.do <name@gmail.com>" onChange={(e) => setSmtp({ ...smtp, from: e.target.value })} /></Field>
                 <button type="button" className="btn-ghost w-full" disabled={busy || !smtp.host || !admin.email} onClick={() => run(async () => { await post('/api/setup/smtp-test', { token, smtp: { ...smtp, port: Number(smtp.port) }, to: admin.email }); setInfo(`Testmail an ${admin.email} verschickt ✓`); })}>
                   <Mail className="h-4 w-4" /> Testmail an mich senden
                 </button>

@@ -83,7 +83,7 @@ function AccountCalendars({ account, onChanged }) {
   const active = new Map(account.calendars.map((c) => [c.calendarId, c]));
 
   async function setMode(cal, mode) {
-    if (mode === 'sync' && !(await askConfirm({ title: `„${cal.name}“ mit casadu abgleichen?`, text: 'Termine aus diesem Google-Kalender werden zu casadu-Terminen (für den ganzen Haushalt sichtbar), und alle casadu-Termine werden in diesen Kalender eingetragen.\n\nÄnderungen und Löschungen wirken in beide Richtungen.', ok: 'Abgleichen', icon: RefreshCw }))) return;
+    if (mode === 'sync' && !(await askConfirm({ title: `„${cal.name}“ mit casa.do abgleichen?`, text: 'Termine aus diesem Google-Kalender werden zu casadu-Terminen (für den ganzen Haushalt sichtbar), und alle casadu-Termine werden in diesen Kalender eingetragen.\n\nÄnderungen und Löschungen wirken in beide Richtungen.', ok: 'Abgleichen', icon: RefreshCw }))) return;
     setBusy(cal.id); setError('');
     try {
       const r = await put(`/api/integrations/${account.id}/calendars`, { calendarId: cal.id, name: cal.name.slice(0, 60), mode, color: cal.color });
@@ -144,7 +144,7 @@ function AccountTaskLists({ account, onChanged, onReconnect }) {
   if (res.needsReconnect) {
     return (
       <div className="flex flex-wrap items-center gap-2 rounded-2xl bg-surface-2 p-3 text-sm">
-        <span className="min-w-0 flex-1 basis-48 text-muted">Für Google Tasks braucht casadu eine zusätzliche Berechtigung. Einmal neu verbinden, die Kalender-Einstellungen bleiben erhalten.</span>
+        <span className="min-w-0 flex-1 basis-48 text-muted">Für Google Tasks braucht casa.do eine zusätzliche Berechtigung. Einmal neu verbinden, die Kalender-Einstellungen bleiben erhalten.</span>
         <button className="btn-ghost" onClick={onReconnect}><Link2 className="h-4 w-4" /> Neu verbinden</button>
       </div>
     );
@@ -189,7 +189,7 @@ export default function IntegrationSettings() {
     load();
     const p = new URLSearchParams(window.location.search);
     if (p.get('integration') === 'google') {
-      setNotice(p.get('ok') ? { ok: 'Google-Konto verbunden ✓ Wähle jetzt, welche Kalender und Aufgabenlisten casadu anzeigen oder abgleichen soll.', error: '' } : { error: p.get('error') || 'Verbindung fehlgeschlagen', ok: '' });
+      setNotice(p.get('ok') ? { ok: 'Google-Konto verbunden ✓ Wähle jetzt, welche Kalender und Aufgabenlisten casa.do anzeigen oder abgleichen soll.', error: '' } : { error: p.get('error') || 'Verbindung fehlgeschlagen', ok: '' });
       window.history.replaceState(null, '', '/einstellungen#integrationen');
       setTimeout(() => document.getElementById('integrationen')?.scrollIntoView({ behavior: 'smooth' }), 300);
     }
@@ -228,7 +228,7 @@ export default function IntegrationSettings() {
           <div key={a.id} className="space-y-2 rounded-2xl border border-line p-3">
             <div className="flex items-center gap-2">
               <div className="min-w-0 flex-1 truncate text-sm font-semibold">{a.account}</div>
-              <button className="rounded-full p-2 text-danger hover:bg-danger/10" title="Trennen" onClick={async () => { if (await askDelete(`${a.account} trennen?`, 'Bereits abgeglichene Termine bleiben in casadu und in Google erhalten.', 'Trennen')) { await del(`/api/integrations/${a.id}`); load(); } }}><Trash2 className="h-4 w-4" /></button>
+              <button className="rounded-full p-2 text-danger hover:bg-danger/10" title="Trennen" onClick={async () => { if (await askDelete(`${a.account} trennen?`, 'Bereits abgeglichene Termine bleiben in casa.do und in Google erhalten.', 'Trennen')) { await del(`/api/integrations/${a.id}`); load(); } }}><Trash2 className="h-4 w-4" /></button>
             </div>
             {a.error && <Alert>{a.error}</Alert>}
             <div className="text-xs font-semibold uppercase tracking-wide text-muted">Kalender</div>
@@ -251,7 +251,7 @@ export default function IntegrationSettings() {
           <span className="grid h-8 w-8 place-items-center rounded-xl bg-sunken text-muted"><CalendarDays className="h-[18px] w-[18px]" /></span>
           <h3 className="text-sm font-semibold">iCloud, Outlook, Nextcloud & Kalender-Abos</h3>
         </div>
-        <p className="text-sm text-muted">Termine aus iCloud (CalDAV), Nextcloud, Outlook oder jedem ICS-Link anzeigen, und casadu als Abo aufs Handy holen.</p>
+        <p className="text-sm text-muted">Termine aus iCloud (CalDAV), Nextcloud, Outlook oder jedem ICS-Link anzeigen, und casa.do als Abo aufs Handy holen.</p>
         <button className="btn-ghost" onClick={() => setSubs(true)}><CloudDownload className="h-4 w-4" /> Kalender verwalten</button>
       </div>
       <CalendarConnect open={subs} onClose={() => setSubs(false)} />

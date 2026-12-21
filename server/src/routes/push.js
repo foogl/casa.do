@@ -70,7 +70,7 @@ export default async function pushRoutes(app) {
   });
 
   app.post('/api/push/test', async (req, reply) => {
-    const n = await sendToUsers([req.auth.user.id], null, { title: 'Benachrichtigungen funktionieren', body: 'So sehen Hinweise von casadu aus.', url: '/einstellungen', tag: 'test' });
+    const n = await sendToUsers([req.auth.user.id], null, { title: 'Benachrichtigungen funktionieren', body: 'So sehen Hinweise von casa.do aus.', url: '/einstellungen', tag: 'test' });
     if (!n) return reply.code(400).send({ error: 'Kein Gerät erreicht. Bitte Benachrichtigungen auf diesem Gerät erst aktivieren.' });
     return { ok: true, sent: n };
   });

@@ -76,7 +76,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           tag=app-v${{ steps.v.outputs.version }}
-          gh release view "$tag" >/dev/null 2>&1 || gh release create "$tag" --title "casadu-App ${{ steps.v.outputs.version }}" \
+          gh release view "$tag" >/dev/null 2>&1 || gh release create "$tag" --title "casa.do-App ${{ steps.v.outputs.version }}" \
             --notes "Android-App mit Timeline-Widget. APK herunterladen und installieren (Installation aus unbekannten Quellen erlauben)." --latest=false
           gh release upload "$tag" "$APK" --clobber
 

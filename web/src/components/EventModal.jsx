@@ -104,7 +104,7 @@ export default function EventModal({ event, onClose, onSaved }) {
         <Field label="Notiz"><textarea className="input" rows={2} value={ev.description || ''} onChange={(e) => setEv({ ...ev, description: e.target.value })} /></Field>
         {googleCals.length > 0 && (
           <Toggle checked={ev.syncGoogle !== false} onChange={(v) => setEv({ ...ev, syncGoogle: v })} label="Auch in Google Kalender eintragen"
-            hint={ev.syncGoogle !== false ? `Kalender: ${googleCals.map((c) => c.name).join(', ')}` : 'Nur in casadu'} />
+            hint={ev.syncGoogle !== false ? `Kalender: ${googleCals.map((c) => c.name).join(', ')}` : 'Nur in casa.do'} />
         )}
         <Alert>{error}</Alert>
         <button className="btn-primary w-full" disabled={busy}>{busy && <Spinner />} Speichern</button>

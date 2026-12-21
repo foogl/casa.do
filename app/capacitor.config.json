@@ -1,6 +1,6 @@
 {
   "appId": "app.casadu",
-  "appName": "casadu",
+  "appName": "casa.do",
   "webDir": "www",
   "android": {
     "appendUserAgent": "casadu-android"

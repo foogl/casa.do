@@ -91,7 +91,7 @@ export default async function setupRoutes(app) {
     if (!s.success || !to.success) return reply.code(400).send({ error: 'Angaben unvollständig' });
     try {
       await sendMail(
-        { to: to.data, subject: 'Testmail von casadu', html: mailLayout('Mail-Versand funktioniert ✓', '<p>Diese Testmail kommt aus dem Einrichtungs-Assistenten.</p>') },
+        { to: to.data, subject: 'Testmail von casa.do', html: mailLayout('Mail-Versand funktioniert ✓', '<p>Diese Testmail kommt aus dem Einrichtungs-Assistenten.</p>') },
         s.data,
       );
       return { ok: true };

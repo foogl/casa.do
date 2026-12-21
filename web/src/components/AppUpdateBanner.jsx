@@ -25,7 +25,7 @@ export function AppUpdateAction({ u }) {
   return (
     <div className="space-y-2">
       {u.phase === 'error' && <p className="text-sm text-danger">{u.error}</p>}
-      {(u.phase === 'ready' || u.phase === 'permission') && <p className="text-sm text-muted">Android fragt beim ersten Mal, ob casadu Apps installieren darf. Bitte erlauben und danach „Aktualisieren“ antippen.</p>}
+      {(u.phase === 'ready' || u.phase === 'permission') && <p className="text-sm text-muted">Android fragt beim ersten Mal, ob casa.do Apps installieren darf. Bitte erlauben und danach „Aktualisieren“ antippen.</p>}
       <button type="button" className="btn-primary !py-2" onClick={u.start}><Icon className="h-4 w-4" /> {label}
         {!play && u.phase === 'idle' && u.size && <span className="font-normal opacity-80">· {(u.size / 1048576).toFixed(1).replace('.', ',')} MB</span>}
       </button>

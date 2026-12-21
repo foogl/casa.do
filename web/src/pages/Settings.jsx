@@ -24,7 +24,7 @@ function About() {
   useEffect(() => { get('/api/health').then((d) => setVersion(d.version)).catch(() => {}); }, []);
   return (
     <div className="space-y-3 text-sm text-muted">
-      <p><b>casadu</b>{version && ` · Version ${version}`}</p>
+      <p><b>casa.do</b>{version && ` · Version ${version}`}</p>
       <p>Freie Software unter der <a className="text-accent hover:underline" href={LICENSE_URL} target="_blank" rel="noreferrer">GNU Affero General Public License v3</a>. Du darfst sie nutzen, verändern und weitergeben, Veränderungen müssen ebenfalls offen bleiben.</p>
       <div className="flex flex-wrap gap-2">
         {SOURCE_URL && <a className="btn-ghost !py-2" href={SOURCE_URL} target="_blank" rel="noreferrer">Quellcode</a>}
@@ -305,7 +305,7 @@ function AdminSettings({ part }) {
           </div>
           <Field label="Benutzer"><input className="input" value={smtp.v.user} onChange={(e) => smtp.setV({ ...smtp.v, user: e.target.value })} /></Field>
           <Field label="Passwort" hint={s.smtp?.hasPass ? 'Leer lassen, um das gespeicherte zu behalten' : 'Bei Gmail: App-Passwort'}><input className="input" type="password" autoComplete="off" value={smtp.v.pass} onChange={(e) => smtp.setV({ ...smtp.v, pass: e.target.value })} /></Field>
-          <Field label="Absender"><input className="input" placeholder="casadu <name@gmail.com>" value={smtp.v.from} onChange={(e) => smtp.setV({ ...smtp.v, from: e.target.value })} /></Field>
+          <Field label="Absender"><input className="input" placeholder="casa.do <name@gmail.com>" value={smtp.v.from} onChange={(e) => smtp.setV({ ...smtp.v, from: e.target.value })} /></Field>
           <Alert>{smtp.msg.error}</Alert><Alert tone="success">{smtp.msg.ok}</Alert>
           <div className="flex flex-wrap gap-2">
             <button className="btn-primary" disabled={smtp.busy || !smtp.v.host}>Speichern</button>
@@ -324,7 +324,7 @@ const TABS = [
   { id: 'haushalt', label: 'Haushalt', icon: HomeIcon, admin: true },
   { id: 'verbindungen', label: 'KI & Verbindungen', icon: Plug },
   { id: 'system', label: 'System', icon: Server, admin: true },
-  { id: 'info', label: 'Über casadu', icon: Info },
+  { id: 'info', label: 'Über casa.do', icon: Info },
 ];
 // alte Sprungmarken (z. B. nach der Google-Anmeldung) auf den passenden Bereich lenken
 const ALIAS = { integrationen: 'verbindungen' };
@@ -373,12 +373,12 @@ export default function Settings() {
           {tab === 'haushalt' && admin && <AdminSettings part="household" />}
           {tab === 'verbindungen' && <>
             {admin && <AdminSettings part="ai" />}
-            <Section title="Integrationen" icon={Plug} id="integrationen" desc="Kalender und andere Dienste mit casadu verbinden."><IntegrationSettings /></Section>
+            <Section title="Integrationen" icon={Plug} id="integrationen" desc="Kalender und andere Dienste mit casa.do verbinden."><IntegrationSettings /></Section>
             <Section title="Alexa" icon={Mic}><AlexaSettings admin={admin} /></Section>
             <Section title="Zugangsschlüssel für KI & Apps (MCP)" icon={KeyRound}><TokenSettings /></Section>
           </>}
           {tab === 'system' && admin && <Section title="System, Updates & Sicherungen" icon={Server}><SystemSettings /></Section>}
-          {tab === 'info' && <Section title="Über casadu" icon={Info}><About /></Section>}
+          {tab === 'info' && <Section title="Über casa.do" icon={Info}><About /></Section>}
         </div>
       </div>
     </div>

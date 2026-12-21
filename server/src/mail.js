@@ -36,7 +36,7 @@ export function mailLayout(title, bodyHtml) {
   return `<!doctype html><html><body style="margin:0;background:#0f172a;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif">
   <div style="max-width:520px;margin:0 auto;padding:32px 20px">
     <div style="background:#1e293b;border-radius:20px;padding:32px;color:#e2e8f0">
-      <div style="font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:#a5b4fc;margin-bottom:8px">casadu</div>
+      <div style="font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:#a5b4fc;margin-bottom:8px">casa.do</div>
       <h1 style="margin:0 0 16px;font-size:22px;color:#fff">${title}</h1>
       ${bodyHtml}
     </div>

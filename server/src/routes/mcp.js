@@ -1,5 +1,5 @@
 // MCP-Schnittstelle (Model Context Protocol): Claude Desktop, Claude Code & andere KI-Programme können
-// mit casadu arbeiten – Aufgaben, Einkauf, Termine, Rezepte, Essensplan, Budget.
+// mit casa.do arbeiten – Aufgaben, Einkauf, Termine, Rezepte, Essensplan, Budget.
 // Anmeldung mit persönlichem Zugangsschlüssel (Einstellungen → Verbindungen). Jedes Werkzeug ruft intern
 // die normale API mit den Rechten dieses Mitglieds auf – Prüfungen, Verschlüsselung und Push bleiben gleich.
 import { z } from 'zod';
@@ -59,7 +59,7 @@ function buildServer(app, authHeader) {
   };
 
   const server = new McpServer({ name: 'casadu', version: VERSION }, {
-    instructions: 'casadu ist die Haushalts-App einer Familie. Datumsangaben im Format YYYY-MM-DD, Zeiten in lokaler Zeit (Europe/Berlin). Vor dem Abhaken oder Löschen kurz bestätigen lassen, wenn unklar ist, welcher Eintrag gemeint ist.',
+    instructions: 'casa.do ist die Haushalts-App einer Familie. Datumsangaben im Format YYYY-MM-DD, Zeiten in lokaler Zeit (Europe/Berlin). Vor dem Abhaken oder Löschen kurz bestätigen lassen, wenn unklar ist, welcher Eintrag gemeint ist.',
   });
   const RO = { readOnlyHint: true, openWorldHint: false };
 
@@ -183,12 +183,12 @@ function buildServer(app, authHeader) {
   }));
 
   // ---- Termine ----
-  server.registerTool('list_events', { title: 'Termine & Kalender', description: 'Termine aus casadu und verbundenen Kalendern im Zeitraum.', inputSchema: { von: z.string().optional().describe('YYYY-MM-DD, Standard heute'), tage: z.number().int().min(1).max(92).optional().describe('Anzahl Tage, Standard 14') }, annotations: RO },
+  server.registerTool('list_events', { title: 'Termine & Kalender', description: 'Termine aus casa.do und verbundenen Kalendern im Zeitraum.', inputSchema: { von: z.string().optional().describe('YYYY-MM-DD, Standard heute'), tage: z.number().int().min(1).max(92).optional().describe('Anzahl Tage, Standard 14') }, annotations: RO },
     run(async ({ von, tage }) => {
       const from = new Date(`${von || today()}T00:00:00`);
       const to = new Date(+from + (tage || 14) * 86400000);
       const all = await api('GET', `/api/calendar?from=${encodeURIComponent(from.toISOString())}&to=${encodeURIComponent(to.toISOString())}`);
-      return all.filter((e) => e.source !== 'chore').map((e) => ({ titel: e.title, start: local(e.start, e.allDay), ende: e.allDay ? local(new Date(+new Date(e.end) - 86400000), true) : local(e.end), ganztags: e.allDay, ort: e.location || undefined, kalender: e.sourceName || 'casadu' }));
+      return all.filter((e) => e.source !== 'chore').map((e) => ({ titel: e.title, start: local(e.start, e.allDay), ende: e.allDay ? local(new Date(+new Date(e.end) - 86400000), true) : local(e.end), ganztags: e.allDay, ort: e.location || undefined, kalender: e.sourceName || 'casa.do' }));
     }));
 
   server.registerTool('add_event', {

@@ -54,7 +54,7 @@ export default function Appointments() {
   const [detail, setDetail] = useState(null);
   const [showFilter, setShowFilter] = useState(false);
   // nur Kalender, aus denen hier Termine stammen
-  const filter = useCalendarFilter([{ key: 'casadu', name: 'casadu', color: '#8b5cf6' }]);
+  const filter = useCalendarFilter([{ key: 'casadu', name: 'casa.do', color: '#8b5cf6' }]);
   const evCals = new Set((events || []).map((e) => e.calendar?.key));
   const termFilter = { ...filter, calendars: filter.calendars.filter((c) => evCals.has(c.key)) };
   useEffect(() => { load(); }, [load]);

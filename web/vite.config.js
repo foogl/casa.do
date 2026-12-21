@@ -11,8 +11,8 @@ export default defineConfig({
       registerType: 'autoUpdate',
       includeAssets: ['icon.svg', 'favicon.svg', 'app-logo.svg', 'logo.svg', 'apple-touch-icon.png'],
       manifest: {
-        name: 'casadu',
-        short_name: 'casadu',
+        name: 'casa.do',
+        short_name: 'casa.do',
         description: 'Haushalt, Aufgaben, Einkauf, Kalender und Homelab an einem Ort',
         lang: 'de',
         theme_color: '#0b1020',

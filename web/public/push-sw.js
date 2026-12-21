@@ -1,8 +1,8 @@
 /* Push-Benachrichtigungen – wird in den Service Worker der PWA eingebunden */
 self.addEventListener('push', (event) => {
   let d = {};
-  try { d = event.data ? event.data.json() : {}; } catch { d = { title: 'casadu', body: event.data?.text() }; }
-  event.waitUntil(self.registration.showNotification(d.title || 'casadu', {
+  try { d = event.data ? event.data.json() : {}; } catch { d = { title: 'casa.do', body: event.data?.text() }; }
+  event.waitUntil(self.registration.showNotification(d.title || 'casa.do', {
     body: d.body || '',
     icon: '/icon-192.png',
     badge: '/icon-192.png',

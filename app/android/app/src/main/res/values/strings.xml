@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">casadu</string>
-    <string name="widget_name">casadu Timeline</string>
+    <string name="app_name">casa.do</string>
+    <string name="widget_name">casa.do Timeline</string>
     <string name="widget_description">Termine, Aufgaben und To-dos untereinander – Überfälliges steht immer bei Heute</string>
-    <string name="settings_title">casadu Einstellungen</string>
+    <string name="settings_title">casa.do Einstellungen</string>
     <string name="shortcut_settings">Einstellungen</string>
     <string name="shortcut_todos">To-dos</string>
     <string name="shortcut_calendar">Kalender</string>

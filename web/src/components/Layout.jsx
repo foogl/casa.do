@@ -169,9 +169,9 @@ export default function Layout() {
           <header className="safe-top-bar sticky top-0 z-30 shrink-0 border-b border-line bg-surface/95 backdrop-blur-xl lg:static lg:bg-surface lg:backdrop-blur-none">
             <div className="flex h-14 items-center gap-3 px-4 lg:h-16 lg:px-5">
               <Link to="/" className="flex min-w-0 items-center gap-2.5 lg:w-[236px]">
-                <img src="/app-logo.svg" alt="casadu" className="h-8 w-8 shrink-0" />
-                <span className="hidden font-semibold lg:inline">casadu</span>
-                <span className={`truncate font-semibold lg:hidden ${mobileSearch ? 'max-md:hidden' : ''}`}>{current?.to === '/' ? 'casadu' : current?.label || 'casadu'}</span>
+                <img src="/app-logo.svg" alt="casa.do" className="h-8 w-8 shrink-0" />
+                <span className="hidden font-semibold lg:inline">casa.do</span>
+                <span className={`truncate font-semibold lg:hidden ${mobileSearch ? 'max-md:hidden' : ''}`}>{current?.to === '/' ? 'casa.do' : current?.label || 'casa.do'}</span>
               </Link>
               <div className="mx-auto hidden w-full max-w-md md:block"><SearchBox /></div>
               {/* Handy: Suche bleibt in der Leiste und klappt vom Knopf aus nach links auf */}

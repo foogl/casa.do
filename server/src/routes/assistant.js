@@ -165,7 +165,7 @@ async function makePseudonymizer(householdName) {
   return { hide, restore };
 }
 
-const SYSTEM = `Du bist der freundliche Haushalts-Assistent einer deutschsprachigen Familien-App ("casadu").
+const SYSTEM = `Du bist der freundliche Haushalts-Assistent einer deutschsprachigen Familien-App ("casa.do").
 Du kennst den aktuellen Stand aller Bereiche (Aufgaben, Einkauf, Kalender, Budget, Rezepte) und beantwortest Fragen dazu.
 Du kannst Änderungen vorbereiten, die der Nutzer mit einem Klick übernimmt: Einkaufsartikel, Aufgaben (Putzplan), Termine, Buchungen fürs Budget, ein Rezept,
 erledigte Aufgaben abhaken (complete_tasks = exakte Titel offener Aufgaben) und gekaufte Artikel abhaken (check_items = exakte Artikelnamen der Liste).

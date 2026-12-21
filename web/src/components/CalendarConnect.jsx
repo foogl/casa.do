@@ -10,7 +10,7 @@ const PROVIDERS = [
     id: 'icloud', name: 'iPhone / iCloud', icon: Apple, kind: 'caldav', url: 'https://caldav.icloud.com', needsLogin: true,
     steps: [
       'Öffne account.apple.com und melde dich an.',
-      'Unter „Anmeldung und Sicherheit“ → „App-spezifische Passwörter“ ein neues Passwort mit dem Namen „casadu“ erstellen.',
+      'Unter „Anmeldung und Sicherheit“ → „App-spezifische Passwörter“ ein neues Passwort mit dem Namen „casa.do“ erstellen.',
       'Hier deine Apple-ID (E-Mail) und dieses App-Passwort eintragen – nicht dein normales Apple-Passwort.',
     ],
   },
