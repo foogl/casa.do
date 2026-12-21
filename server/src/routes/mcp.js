@@ -156,6 +156,32 @@ function buildServer(app, authHeader) {
       return { abgehakt: done, nichtGefunden: missing.length ? missing : undefined };
     }));
 
+  server.registerTool('update_shopping_item', {
+    title: 'Artikel ändern',
+    description: 'Einen offenen Artikel der Einkaufsliste umbenennen oder Menge bzw. Kategorie ändern (Name wie in der Liste, ungefähre Treffer erlaubt).',
+    inputSchema: {
+      artikel: z.string().min(1).describe('Aktueller Name des Artikels'),
+      neuer_name: z.string().min(1).max(120).optional(),
+      menge: z.string().max(40).optional(),
+      kategorie: z.string().max(40).optional(),
+      liste: z.string().optional(),
+    },
+    annotations: { destructiveHint: false, openWorldHint: false },
+  }, run(async ({ artikel, neuer_name, menge, kategorie, liste }) => {
+    if (neuer_name === undefined && menge === undefined && kategorie === undefined) throw new Error('Nichts zu ändern: neuer_name, menge oder kategorie angeben');
+    const id = await listId(liste);
+    const items = (await api('GET', `/api/shopping/lists/${id}/items`)).filter((i) => !i.checked);
+    const a = artikel.toLowerCase();
+    const it = items.find((i) => i.name.toLowerCase() === a) || items.find((i) => i.name.toLowerCase().includes(a));
+    if (!it) throw new Error(`Artikel „${artikel}“ nicht auf der Liste gefunden`);
+    const body = {};
+    if (neuer_name !== undefined) body.name = neuer_name;
+    if (menge !== undefined) body.quantity = menge;
+    if (kategorie !== undefined) body.category = kategorie;
+    const r = await api('PATCH', `/api/shopping/items/${it.id}`, body);
+    return { geaendert: { vorher: it.name, nachher: r.name, menge: r.quantity || undefined, kategorie: r.category } };
+  }));
+
   // ---- Termine ----
   server.registerTool('list_events', { title: 'Termine & Kalender', description: 'Termine aus casadu und verbundenen Kalendern im Zeitraum.', inputSchema: { von: z.string().optional().describe('YYYY-MM-DD, Standard heute'), tage: z.number().int().min(1).max(92).optional().describe('Anzahl Tage, Standard 14') }, annotations: RO },
     run(async ({ von, tage }) => {
