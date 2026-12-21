@@ -6,6 +6,7 @@ import { MAIN } from '../lib/nav.js';
 import { hasNavList, hasTile, toggleNavList, toggleTile, useUiPrefs } from '../lib/uiPrefs.jsx';
 import { del, get, patch, post, put } from '../lib/api.js';
 import { useLive } from '../lib/live.js';
+import { enqueue, overlay } from '../lib/outbox.js';
 import { useMembers } from '../lib/members.js';
 import { CATEGORY_ICONS, IconPicker, ItemIcon, guessIcon } from '../lib/icons.jsx';
 import { Alert, Avatar, DetailRow, Empty, Field, PageHeader, Spinner, Switch } from '../components/ui.jsx';
@@ -87,13 +88,15 @@ export default function Shopping() {
   useEffect(() => { get('/api/shopping/catalog').then((c) => { catalogCache = c; setCatalog(c); }).catch(() => {}); }, []);
 
   const loadLists = useCallback(async () => {
-    const d = await get('/api/shopping');
+    const d = await get('/api/shopping').catch(() => null);
+    if (!d) return; // offline: letzten Stand behalten
     setData(d);
     setListIdState((cur) => (d.lists.some((l) => l.id === cur) ? cur : d.lists[0]?.id || ''));
   }, []);
   const loadItems = useCallback(async () => {
     if (!listId) return;
-    setItems(await get(`/api/shopping/lists/${listId}/items`));
+    const d = await get(`/api/shopping/lists/${listId}/items`).catch(() => null);
+    if (d) setItems(overlay(d, 'shopping', (x, m) => ({ ...x, ...m }))); // vorgemerktes Abhaken nicht überschreiben
   }, [listId]);
 
   useEffect(() => { document.querySelector('[data-hi]')?.scrollIntoView({ block: 'nearest', inline: 'nearest' }); }, [hi]);
@@ -113,10 +116,12 @@ export default function Shopping() {
     } catch (e) { setError(e.message); } finally { setBusy(false); }
   }
 
-  async function toggle(it) {
-    setItems((all) => all.map((x) => (x.id === it.id ? { ...x, checked: !x.checked, checkedAt: x.checked ? null : new Date().toISOString(), checkedBy: x.checked ? null : user.id } : x)));
-    await patch(`/api/shopping/items/${it.id}`, { checked: !it.checked });
-    loadLists();
+  // Abhaken funktioniert auch offline: wird vorgemerkt und später synchronisiert
+  function toggle(it) {
+    const checked = !it.checked;
+    const meta = { checked, checkedAt: checked ? new Date().toISOString() : null, checkedBy: checked ? user.id : null };
+    setItems((all) => all.map((x) => (x.id === it.id ? { ...x, ...meta } : x)));
+    enqueue({ key: `shopping:${it.id}`, method: 'PATCH', path: `/api/shopping/items/${it.id}`, body: { checked }, topic: 'shopping', meta });
   }
 
   async function removeItem(it) {

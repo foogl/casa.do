@@ -82,6 +82,8 @@ function bestStreak(days) {
   return best;
 }
 
+const doneOps = new Map(); // kurz gemerkte Erledigt-Anfragen (Idempotenz)
+
 /** Erledigt: Punkte + Boni gutschreiben, bei Wiederholung nächste Person + nächstes Fälligkeitsdatum */
 export async function completeChore(choreId, userId) {
   const today = toDate(new Date());
@@ -220,7 +222,19 @@ export default async function choreRoutes(app) {
   app.post('/api/chores/:id/complete', async (req, reply) => {
     const by = z.string().uuid().optional().safeParse(req.body?.userId);
     const userId = (by.success && by.data) || req.auth.user.id;
-    const result = await completeChore(req.params.id, userId);
+    // opId vom Gerät (Offline-Warteschlange): erneut gesendete Anfrage nicht doppelt werten (z. B. Antwort ging verloren)
+    const op = z.string().min(8).max(64).safeParse(req.body?.opId);
+    const opKey = op.success ? `${userId}:${req.params.id}:${op.data}` : null;
+    let job = opKey && doneOps.get(opKey);
+    if (!job) {
+      job = completeChore(req.params.id, userId);
+      if (opKey) {
+        doneOps.set(opKey, job);
+        job.catch(() => doneOps.delete(opKey));
+        setTimeout(() => doneOps.delete(opKey), 10 * 60 * 1000).unref?.();
+      }
+    }
+    const result = await job;
     if (!result) return reply.code(404).send({ error: 'Nicht gefunden' });
     broadcast('chores', req.auth.user.id);
     return { ...toApi(result.chore), earned: result.earned };

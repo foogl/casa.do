@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { CalendarClock, CalendarDays, Check, CircleUserRound, Crown, Flame, Gift, Gauge, Plus, Repeat, SkipForward, SlidersHorizontal, Sparkles, StickyNote, Trophy, Undo2 } from 'lucide-react';
 import { del, get, post, put } from '../lib/api.js';
 import { useLive } from '../lib/live.js';
+import { enqueue, pending } from '../lib/outbox.js';
 import { useOpenLink } from '../lib/openLink.js';
 import { useMembers, todayStr } from '../lib/members.js';
 import { useAuth } from '../lib/auth.jsx';
@@ -97,9 +98,10 @@ export default function Tasks() {
   const [quick, setQuick] = useState({ dueDate: todayStr(), repeat: 0, who: null, points: 2 });
 
   const load = useCallback(() => {
-    get('/api/chores').then(setChores);
-    get(`/api/chores/stats?period=${period}`).then(setStats);
-    get('/api/rewards').then(setRewards);
+    // offen vorgemerkte „Erledigt“-Aufgaben bleiben ausgeblendet, bis der Server sie bestätigt hat
+    get('/api/chores').then((d) => setChores(d.filter((c) => !pending(`chore:${c.id}`)))).catch(() => {});
+    get(`/api/chores/stats?period=${period}`).then(setStats).catch(() => {});
+    get('/api/rewards').then(setRewards).catch(() => {});
     get('/api/todos').then((d) => setTodoOverdue(d.items.filter((t) => !t.done && t.dueDate && t.dueDate < todayStr()).length)).catch(() => {});
   }, [period]);
   useEffect(() => { load(); }, [load]);
@@ -115,12 +117,14 @@ export default function Tasks() {
   const member = (id) => members.find((m) => m.id === id);
   const me = stats?.leaderboard.find((p) => p.id === user.id);
 
-  async function complete(c) {
+  // Erledigen funktioniert auch offline: wird vorgemerkt und später synchronisiert (Punkte erscheinen dann)
+  function complete(c) {
     setJustDone(c.id);
-    const r = await post(`/api/chores/${c.id}/complete`);
-    setToast(r.earned);
-    setTimeout(() => setToast(null), 3500);
-    setTimeout(() => { setJustDone(null); load(); }, 600);
+    enqueue({
+      key: `chore:${c.id}`, path: `/api/chores/${c.id}/complete`, topic: 'chores', meta: {},
+      onResult: (r) => { setToast(r.earned); setTimeout(() => setToast(null), 3500); },
+    });
+    setTimeout(() => { setJustDone(null); setChores((all) => (all || []).filter((x) => x.id !== c.id)); }, 600);
   }
 
   /** Aus der Schnell-Eingabe eine vollständige Aufgabe machen */

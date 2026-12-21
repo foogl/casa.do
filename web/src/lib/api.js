@@ -6,8 +6,9 @@ export class ApiError extends Error {
   }
 }
 
-export async function api(path, { method = 'GET', body } = {}) {
+export async function api(path, { method = 'GET', body, signal } = {}) {
   const res = await fetch(path, {
+    signal,
     method,
     credentials: 'include',
     headers: {

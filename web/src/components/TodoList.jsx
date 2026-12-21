@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { AlertTriangle, CalendarDays, Check, ListChecks, ListPlus, RefreshCw, StickyNote, Undo2 } from 'lucide-react';
 import { del, get, post, put } from '../lib/api.js';
 import { useLive } from '../lib/live.js';
+import { enqueue, overlay } from '../lib/outbox.js';
 import { todayStr } from '../lib/members.js';
 import { Alert, DetailRow, Empty, Field, Spinner } from './ui.jsx';
 import EntryPage from './EntryPage.jsx';
@@ -39,7 +40,9 @@ export default function TodoList({ onCount, openId, onOpened }) {
   const [showDone, setShowDone] = useState(false);
   const [syncing, setSyncing] = useState(false);
 
-  const load = useCallback(() => get('/api/todos').then(setData).catch(() => {}), []);
+  const load = useCallback(() => get('/api/todos')
+    .then((d) => setData({ ...d, items: overlay(d.items, 'todo', (x, m) => ({ ...x, ...m })) })) // vorgemerktes Abhaken nicht überschreiben
+    .catch(() => {}), []);
   useEffect(() => { load(); }, [load]);
   useLive('todos', load);
 
@@ -68,10 +71,12 @@ export default function TodoList({ onCount, openId, onOpened }) {
     } catch (e) { showAlert(e.message); } finally { setBusy(false); }
   }
 
-  async function toggle(t) {
-    setData((d) => ({ ...d, items: d.items.map((x) => (x.id === t.id ? { ...x, done: !t.done } : x)) }));
-    await post(`/api/todos/${t.id}/done`, { done: !t.done }).catch((e) => showAlert(e.message));
-    load();
+  // Abhaken funktioniert auch offline: wird vorgemerkt und später synchronisiert
+  function toggle(t) {
+    const done = !t.done;
+    const meta = { done, doneAt: done ? new Date().toISOString() : null };
+    setData((d) => ({ ...d, items: d.items.map((x) => (x.id === t.id ? { ...x, ...meta } : x)) }));
+    enqueue({ key: `todo:${t.id}`, path: `/api/todos/${t.id}/done`, body: { done }, topic: 'todos', meta });
   }
 
   async function save(e) {

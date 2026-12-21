@@ -4,6 +4,7 @@ import { BrowserRouter } from 'react-router-dom';
 import App from './App.jsx';
 import './index.css';
 import './lib/install.js'; // Installations-Angebot des Browsers früh abfangen
+import './lib/outbox.js'; // Offline-Warteschlange (Abhaken) früh starten
 import { registerSW } from 'virtual:pwa-register';
 
 // Neue Versionen sofort übernehmen: Service Worker regelmäßig und beim Zurückkehren in die App prüfen,
