@@ -253,7 +253,7 @@ function RecipeDetail({ id }) {
         </div>
       )}
 
-      <div className="grid gap-4 md:grid-cols-[300px_1fr]">
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-[300px_1fr]">
         <section className="card h-fit p-5">
           <div className="mb-3 flex items-center justify-between">
             <h2 className="font-semibold">Zutaten</h2>

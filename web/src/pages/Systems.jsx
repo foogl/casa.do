@@ -54,7 +54,7 @@ export default function Systems() {
     return (
       <div>
         <PageHeader title="Systeme" />
-        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">{list.map((s) => <SystemTile key={s.id} s={s} status={status} />)}</div>
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">{list.map((s) => <SystemTile key={s.id} s={s} status={status} />)}</div>
       </div>
     );
   }

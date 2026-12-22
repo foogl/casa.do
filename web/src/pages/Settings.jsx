@@ -186,7 +186,7 @@ function Security() {
       <form className="space-y-3" onSubmit={(e) => { e.preventDefault(); pw.run(async () => { if (pw.v.next !== pw.v.next2) throw new Error('Die neuen Passwörter stimmen nicht überein'); await post('/api/me/password', { current: pw.v.current, next: pw.v.next }); pw.setV({ current: '', next: '', next2: '' }); loadSessions(); return 'Passwort geändert ✓ Andere Geräte wurden abgemeldet.'; }); }}>
         <h3 className="text-sm font-semibold">Passwort ändern</h3>
         <input className="input" type="password" placeholder="Aktuelles Passwort" autoComplete="current-password" value={pw.v.current} onChange={(e) => pw.setV({ ...pw.v, current: e.target.value })} />
-        <div className="grid gap-3 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <input className="input" type="password" placeholder="Neues Passwort (min. 10 Zeichen)" autoComplete="new-password" value={pw.v.next} onChange={(e) => pw.setV({ ...pw.v, next: e.target.value })} />
           <input className="input" type="password" placeholder="Neues Passwort wiederholen" autoComplete="new-password" value={pw.v.next2} onChange={(e) => pw.setV({ ...pw.v, next2: e.target.value })} />
         </div>

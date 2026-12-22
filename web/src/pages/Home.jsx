@@ -271,7 +271,7 @@ export default function Home() {
             <h2 className="section-title">Systeme</h2>
             {user.role === 'admin' && <Link to="/systeme" className="text-sm font-medium text-accent hover:underline">Verwalten</Link>}
           </div>
-          <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
             {tiles.map((s) => <SystemTile key={s.id} s={s} status={status} />)}
           </div>
         </section>

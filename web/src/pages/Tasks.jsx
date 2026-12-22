@@ -8,7 +8,7 @@ import { useMembers, todayStr } from '../lib/members.js';
 import { useAuth } from '../lib/auth.jsx';
 import { IconPicker, IconTile, ItemIcon, guessIcon } from '../lib/icons.jsx';
 import { Alert, Avatar, Chips, DetailRow, Empty, Field, Modal, PageHeader, Spinner, Tabs } from '../components/ui.jsx';
-import EntryPage from '../components/EntryPage.jsx';
+import EntryPage, { DoneButton } from '../components/EntryPage.jsx';
 import { askConfirm, askDelete, showAlert } from '../components/Dialog.jsx';
 import { PillMenu, QuickAdd, ViewMenu, groupList, useViewPrefs } from '../components/QuickAdd.jsx';
 import AssistantButton from '../components/Assistant.jsx';
@@ -124,7 +124,7 @@ export default function Tasks() {
       key: `chore:${c.id}`, path: `/api/chores/${c.id}/complete`, topic: 'chores', meta: {},
       onResult: (r) => { setToast(r.earned); setTimeout(() => setToast(null), 3500); },
     });
-    setTimeout(() => { setJustDone(null); setChores((all) => (all || []).filter((x) => x.id !== c.id)); }, 600);
+    setTimeout(() => { setJustDone(null); setChores((all) => (all || []).filter((x) => x.id !== c.id)); setEdit((e) => (e?.view && e.id === c.id ? null : e)); }, 600);
   }
 
   /** Aus der Schnell-Eingabe eine vollständige Aufgabe machen */
@@ -314,7 +314,7 @@ export default function Tasks() {
             <div className="flex-1 text-sm text-muted">Mit gesammelten Punkten Belohnungen einlösen. Ihr legt gemeinsam fest, was es gibt und was es kostet.</div>
             <div className="text-right"><div className="text-2xl font-semibold">{me?.available ?? 0}</div><div className="text-[11px] text-muted">deine Punkte</div></div>
           </div>
-          <div className="grid gap-2 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
             {rewards.map((r) => {
               const can = (me?.available ?? 0) >= r.cost;
               return (
@@ -369,7 +369,8 @@ export default function Tasks() {
       {edit && (
         <EntryPage back="Alle Aufgaben" editing={!edit.view} title={edit.view ? edit.title : edit.id ? 'Aufgabe bearbeiten' : 'Neue Aufgabe'}
           icon={<ItemIcon value={edit.emoji} fallback="clean" className="h-4 w-4" />}
-          onClose={() => setEdit(edit.view || !edit.id ? null : edit.orig)} onEdit={() => { setError(''); setEdit({ ...edit, view: false, orig: edit }); }} onDelete={edit.id && removeChore}>
+          onClose={() => setEdit(edit.view || !edit.id ? null : edit.orig)} onEdit={() => { setError(''); setEdit({ ...edit, view: false, orig: edit }); }} onDelete={edit.id && removeChore}
+          action={<DoneButton done={justDone === edit.id} onClick={() => complete(edit)} />}>
         {edit.view && (() => {
           const due = dueInfo(edit.dueDate);
           const who = member(edit.assignee);

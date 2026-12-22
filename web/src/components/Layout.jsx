@@ -163,7 +163,8 @@ export default function Layout() {
   return (
     <UiPrefsProvider value={ui}>
     <AssistantProvider>
-      <div className="min-h-dvh lg:h-dvh lg:overflow-hidden lg:p-4">
+      {/* overflow-x-clip: ragt je etwas seitlich heraus, würde Chrome am Handy sonst alles Feststehende (Navigation, Einträge) breiter und höher als den Bildschirm machen */}
+      <div className="min-h-dvh overflow-x-clip lg:h-dvh lg:overflow-hidden lg:p-4">
         <div className="mx-auto flex min-h-dvh max-w-[1440px] flex-col lg:h-full lg:min-h-0 lg:overflow-hidden lg:rounded-2xl lg:border lg:border-line lg:bg-canvas">
           {/* Kopfleiste */}
           <header className="safe-top-bar sticky top-0 z-30 shrink-0 border-b border-line bg-surface/95 backdrop-blur-xl lg:static lg:bg-surface lg:backdrop-blur-none">

@@ -99,7 +99,7 @@ export default function Calendar() {
 
       {showFilter && <CalendarChips filter={filter} />}
 
-      <div className="grid gap-4 lg:grid-cols-[1fr_340px]">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-[1fr_340px]">
         <div className="card p-3 sm:p-4">
           <div className="mb-3 flex items-center justify-between">
             <button className="icon-btn" onClick={() => setMonth(new Date(month.getFullYear(), month.getMonth() - 1, 1))}><ChevronLeft className="h-[18px] w-[18px]" /></button>

@@ -53,7 +53,7 @@ export default function SystemSettings() {
 
   return (
     <div className="space-y-6">
-      <div className="grid gap-3 sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <div className="rounded-2xl bg-surface-2 p-4">
           <div className="text-xs text-muted">Installierte Version</div>
           <div className="text-2xl font-bold">{d.version}</div>

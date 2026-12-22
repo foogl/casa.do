@@ -5,7 +5,7 @@ import { useLive } from '../lib/live.js';
 import { enqueue, overlay } from '../lib/outbox.js';
 import { todayStr } from '../lib/members.js';
 import { Alert, DetailRow, Empty, Field, Spinner } from './ui.jsx';
-import EntryPage from './EntryPage.jsx';
+import EntryPage, { DoneButton } from './EntryPage.jsx';
 import { askDelete, askText, showAlert } from './Dialog.jsx';
 import { PillMenu, QuickAdd } from './QuickAdd.jsx';
 
@@ -77,6 +77,14 @@ export default function TodoList({ onCount, openId, onOpened }) {
     const meta = { done, doneAt: done ? new Date().toISOString() : null };
     setData((d) => ({ ...d, items: d.items.map((x) => (x.id === t.id ? { ...x, ...meta } : x)) }));
     enqueue({ key: `todo:${t.id}`, path: `/api/todos/${t.id}/done`, body: { done }, topic: 'todos', meta });
+  }
+
+  // Aus der Leseansicht: nach dem Erledigen kurz zeigen, dann zurück zur Liste; beim Wieder-Öffnen bleibt sie offen
+  function toggleOpen(t) {
+    toggle(t);
+    const done = !t.done;
+    setEdit({ ...t, done, doneAt: done ? new Date().toISOString() : null });
+    if (done) setTimeout(() => setEdit((e) => (e?.view && e.done && e.id === t.id ? null : e)), 600);
   }
 
   async function save(e) {
@@ -175,7 +183,8 @@ export default function TodoList({ onCount, openId, onOpened }) {
       {edit && (
         <EntryPage back="Alle To-dos" icon={<Check className="h-4 w-4" />} editing={!edit.view} title={edit.view ? edit.title : 'To-do bearbeiten'} strike={edit.view && edit.done}
           onClose={() => setEdit(edit.view ? null : edit.orig)} onEdit={() => { setError(''); setEdit({ ...edit, view: false, orig: edit }); }}
-          onDelete={async () => { if (await askDelete('To-do löschen?', `„${edit.title}“ wird endgültig gelöscht.`)) { await del(`/api/todos/${edit.id}`); setEdit(null); load(); } }}>
+          onDelete={async () => { if (await askDelete('To-do löschen?', `„${edit.title}“ wird endgültig gelöscht.`)) { await del(`/api/todos/${edit.id}`); setEdit(null); load(); } }}
+          action={<DoneButton done={edit.done} canUndo onClick={() => toggleOpen(edit)} />}>
         {edit.view ? (
             <div className="rows">
               <DetailRow icon={CalendarDays}>{edit.dueDate ? new Date(`${edit.dueDate}T12:00`).toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'long' }) : 'Ohne Fälligkeit'}</DetailRow>

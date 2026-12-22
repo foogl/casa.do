@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { useLocation } from 'react-router-dom';
-import { ArrowLeft, FileText, Pencil, Trash2, X } from 'lucide-react';
+import { ArrowLeft, Check, FileText, Pencil, Trash2, Undo2, X } from 'lucide-react';
 
 // Ein Eintrag (Aufgabe, Termin, Artikel, Buchung …) als volle Seite, überall gleich aufgebaut wie ein Rezept:
 //   Ansehen:    oben eine Zeile runder Knöpfe (links Zurück, rechts Bearbeiten und Löschen), darunter die Karte:
@@ -24,6 +24,12 @@ window.addEventListener('popstate', (e) => {
 
 export const EditButton = (p) => <button type="button" className="icon-btn" title="Bearbeiten" aria-label="Bearbeiten" {...p}><Pencil className="h-[18px] w-[18px]" /></button>;
 export const DeleteButton = (p) => <button type="button" className="icon-btn !text-danger" title="Löschen" aria-label="Löschen" {...p}><Trash2 className="h-[18px] w-[18px]" /></button>;
+/** Erledigen direkt in der Leseansicht. done: ist erledigt; canUndo: lässt sich wieder öffnen */
+export const DoneButton = ({ done, canUndo = false, onClick }) => (
+  <button type="button" className={`${done && canUndo ? 'btn-ghost' : done ? 'btn bg-success text-white' : 'btn-add'} w-full`} disabled={done && !canUndo} onClick={onClick}>
+    {done && canUndo ? <><Undo2 className="h-4 w-4" />Wieder öffnen</> : <><Check className="h-4 w-4" strokeWidth={2.5} />{done ? 'Erledigt' : 'Erledigen'}</>}
+  </button>
+);
 export const CloseButton = (p) => <button type="button" className="icon-btn" title="Schließen" aria-label="Schließen" {...p}><X className="h-[18px] w-[18px]" /></button>;
 
 export const BackButton = ({ label = 'Zurück', ...p }) => <button type="button" className="icon-btn" title={label} aria-label={label} {...p}><ArrowLeft className="h-[18px] w-[18px]" /></button>;
@@ -41,8 +47,9 @@ export function EntryHead({ title, onBack, back, children }) {
   );
 }
 
-/** heading: der Titel ist eine Überschrift (z. B. „Kategorien & Limits“) und kein Name eines Eintrags */
-export default function EntryPage({ title, icon, strike, heading = false, back = 'Zurück', editing = false, onClose, onEdit, onDelete, children }) {
+/** action: Hauptaktion der Leseansicht unter der Karte (z. B. DoneButton)
+ *  heading: der Titel ist eine Überschrift (z. B. „Kategorien & Limits“) und kein Name eines Eintrags */
+export default function EntryPage({ title, icon, strike, heading = false, back = 'Zurück', editing = false, onClose, onEdit, onDelete, action, children }) {
   const loc = useLocation();
   const box = useRef(null);
   const close = useRef(onClose);
@@ -97,6 +104,7 @@ export default function EntryPage({ title, icon, strike, heading = false, back =
             </div>
           ) : children}
         </div>
+        {!editing && action && <div className="mt-4">{action}</div>}
       </div>
     </div>,
     slot,
