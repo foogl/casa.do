@@ -8,7 +8,7 @@ import { Bell, Coffee, Info, Lock, Server, ChevronRight, LogOut, Mail, Monitor, 
 import { useAuth } from '../lib/auth.jsx';
 import { del, get, patch, post, put } from '../lib/api.js';
 import AiIcon from '../components/AiIcon.jsx';
-import { Alert, Avatar, Field, Modal, PageHeader, Spinner } from '../components/ui.jsx';
+import { Alert, Avatar, CopyButton, Field, Modal, PageHeader, Spinner } from '../components/ui.jsx';
 import TotpEnroll from '../components/TotpEnroll.jsx';
 import AlexaSettings from '../components/AlexaSettings.jsx';
 import TokenSettings from '../components/TokenSettings.jsx';
@@ -175,7 +175,9 @@ function Security() {
   const t = useForm(null);
   const [on, setOn] = useState(null);
   const [off, setOff] = useState(null);
-  const loadTotp = () => get('/api/me/totp').then((r) => setOn(r.enabled)).catch(() => {});
+  const [recovery, setRecovery] = useState(null); // { total, left }
+  const [bk, setBk] = useState(null); // Fenster Backup-Codes: { password } oder { codes }
+  const loadTotp = () => get('/api/me/totp').then((r) => { setOn(r.enabled); setRecovery(r.recovery); }).catch(() => {});
   useEffect(() => { loadTotp(); }, []);
   const [sessions, setSessions] = useState([]);
   const loadSessions = () => get('/api/me/sessions').then(setSessions).catch(() => {});
@@ -205,7 +207,35 @@ function Security() {
         <button className={on ? 'btn-ghost' : 'btn-primary'} onClick={() => t.run(async () => { setCode(''); setTotp(await post('/api/me/totp/begin')); }, '')}><ShieldCheck className="h-4 w-4" /> {on ? 'Neu einrichten' : '2FA einrichten'}</button>
         {on && <button className="btn-ghost text-danger" onClick={() => setOff('')}>Ausschalten</button>}
       </div>
-      <Alert tone="success">{!totp && off === null && t.msg.ok}</Alert>
+      <Alert tone="success">{!totp && off === null && !bk && t.msg.ok}</Alert>
+      {on && recovery && (
+        <div className="mt-5">
+          <h3 className="mb-2 flex items-center gap-2 text-sm font-semibold">Backup-Codes
+            <span className={`chip ${recovery.left > 2 ? 'bg-success/15 text-success' : 'bg-warning/15 text-warning'}`}>{recovery.total ? `${recovery.left} von ${recovery.total} übrig` : 'fehlen noch'}</span>
+          </h3>
+          <p className="mb-3 text-sm text-muted">Handy verloren? Mit einem Backup-Code meldest du dich ohne Authenticator-App an. Jeder Code funktioniert einmal.</p>
+          <button className={recovery.left ? 'btn-ghost' : 'btn-primary'} onClick={() => t.run(async () => { setBk({ password: '' }); }, '')}><KeyRound className="h-4 w-4" /> {recovery.total ? 'Neue Codes erstellen' : 'Backup-Codes erstellen'}</button>
+        </div>
+      )}
+      <Modal open={!!bk} onClose={() => setBk(null)} title="Backup-Codes">
+        {bk?.codes ? (
+          <div className="space-y-4">
+            <p className="text-sm text-muted">Die Codes siehst du <b>nur jetzt</b>. Bewahre sie getrennt vom Handy auf, zum Beispiel ausgedruckt oder im Passwort-Manager.</p>
+            <div className="grid grid-cols-2 gap-2 rounded-2xl bg-sunken p-4 text-center font-mono text-sm">{bk.codes.map((c) => <span key={c}>{c}</span>)}</div>
+            <div className="flex flex-wrap gap-2">
+              <CopyButton text={bk.codes.join('\n')} label="Alle kopieren" />
+              <button type="button" className="btn-primary flex-1" onClick={() => setBk(null)}>Ich habe sie gesichert</button>
+            </div>
+          </div>
+        ) : bk && (
+          <form className="space-y-4" onSubmit={(e) => { e.preventDefault(); t.run(async () => { const r = await post('/api/me/recovery-codes', { password: bk.password }); setBk({ codes: r.codes }); loadTotp(); return 'Backup-Codes erstellt ✓'; }); }}>
+            <p className="text-sm text-muted">{recovery?.total ? 'Deine bisherigen Backup-Codes werden dabei ungültig. ' : ''}Zur Bestätigung dein aktuelles Passwort:</p>
+            <input className="input" type="password" autoComplete="current-password" autoFocus value={bk.password} onChange={(e) => setBk({ password: e.target.value })} />
+            <Alert>{t.msg.error}</Alert>
+            <button className="btn-primary w-full" disabled={t.busy || !bk.password}>Codes erstellen</button>
+          </form>
+        )}
+      </Modal>
       <Modal open={off !== null} onClose={() => setOff(null)} title="2FA ausschalten">
         <form className="space-y-4" onSubmit={(e) => { e.preventDefault(); t.run(async () => { await post('/api/me/totp/disable', { password: off }); setOff(null); loadTotp(); return '2FA ausgeschaltet'; }); }}>
           <p className="text-sm text-muted">Danach reicht zum Anmelden wieder das Passwort. Zur Bestätigung dein aktuelles Passwort:</p>

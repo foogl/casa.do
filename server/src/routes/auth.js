@@ -1,6 +1,6 @@
 import { z } from 'zod';
-import { q, one } from '../db.js';
-import { decrypt, encrypt, seal, blind, randomToken, sha256, verifyPassword, hashPassword, checkTotp, newTotp, passwordProblem } from '../crypto.js';
+import { q, one, tx } from '../db.js';
+import { decrypt, encrypt, seal, blind, randomToken, sha256, verifyPassword, hashPassword, checkTotp, newTotp, passwordProblem, newRecoveryCode, recoveryHash } from '../crypto.js';
 import {
   clientIp, createSession, destroySession, tooManyAttempts, recordAttempt, requireUser, publicUser, requireBrowser,
 } from '../auth.js';
@@ -18,6 +18,13 @@ export async function verifyUserTotp(userRow, code) {
   if (reused) return false;
   await q('UPDATE users SET totp_last_code = $2, totp_last_at = now() WHERE id = $1', [userRow.id, String(code)]);
   return true;
+}
+
+/** Löst einen Backup-Code ein. Das UPDATE ist unteilbar, jeder Code gilt also nur einmal. */
+async function redeemRecoveryCode(userId, code) {
+  const hash = recoveryHash(userId, code);
+  if (!hash) return false;
+  return !!(await one('UPDATE recovery_codes SET used_at = now() WHERE user_id = $1 AND code_hash = $2 AND used_at IS NULL RETURNING id', [userId, hash]));
 }
 
 export default async function authRoutes(app) {
@@ -62,14 +69,16 @@ export default async function authRoutes(app) {
       await q('DELETE FROM auth_challenges WHERE id = $1', [ch.cid]);
       return reply.code(429).send({ error: 'Zu viele Fehlversuche. Bitte in 15 Minuten erneut versuchen.', restart: true });
     }
-    if (!(await verifyUserTotp(ch, code))) {
+    // 6 Ziffern = Authenticator-App, sonst Backup-Code
+    const valid = /^\d{6}$/.test(code) ? await verifyUserTotp(ch, code) : await redeemRecoveryCode(ch.id, code);
+    if (!valid) {
       await recordAttempt(ip, ch.email, false);
       const r = await one('UPDATE auth_challenges SET attempts = attempts + 1 WHERE id = $1 RETURNING attempts', [ch.cid]);
       if (r.attempts >= 5) {
         await q('DELETE FROM auth_challenges WHERE id = $1', [ch.cid]);
         return reply.code(401).send({ error: 'Zu viele falsche Codes. Bitte neu anmelden.', restart: true });
       }
-      return reply.code(401).send({ error: 'Code ist falsch oder abgelaufen' });
+      return reply.code(401).send({ error: 'Code ist falsch, abgelaufen oder schon benutzt' });
     }
     await q('DELETE FROM auth_challenges WHERE id = $1', [ch.cid]);
     await recordAttempt(ip, ch.email, true);
@@ -134,7 +143,29 @@ export default async function authRoutes(app) {
 
   app.get('/api/me/totp', { preHandler: requireBrowser }, async (req) => {
     const u = await one('SELECT totp_secret_enc IS NOT NULL AS on FROM users WHERE id = $1', [req.auth.user.id]);
-    return { enabled: !!u?.on };
+    const r = await one('SELECT count(*)::int AS total, count(*) FILTER (WHERE used_at IS NULL)::int AS left FROM recovery_codes WHERE user_id = $1', [req.auth.user.id]);
+    return { enabled: !!u?.on, recovery: { total: r.total, left: r.left } };
+  });
+
+  // Neue Backup-Codes erstellen – nur mit aktuellem Passwort; frühere Codes werden ungültig.
+  // Die Codes gibt es nur in dieser einen Antwort, danach kennt sie auch der Server nicht mehr.
+  app.post('/api/me/recovery-codes', { preHandler: requireBrowser }, async (req, reply) => {
+    const ip = clientIp(req);
+    const u = await one('SELECT * FROM users WHERE id = $1', [req.auth.user.id]);
+    if (await tooManyAttempts(ip, u.email)) return reply.code(429).send({ error: 'Zu viele Fehlversuche. Bitte in 15 Minuten erneut versuchen.' });
+    if (!(await verifyPassword(u.password_hash, String(req.body?.password || '')))) {
+      await recordAttempt(ip, u.email, false);
+      return reply.code(400).send({ error: 'Passwort ist falsch' });
+    }
+    if (!u.totp_secret_enc) return reply.code(400).send({ error: 'Bitte zuerst die 2FA einrichten' });
+    const codes = Array.from({ length: 10 }, newRecoveryCode);
+    await tx(async (c) => {
+      await c.query('SELECT 1 FROM users WHERE id = $1 FOR UPDATE', [u.id]);
+      await c.query('DELETE FROM recovery_codes WHERE user_id = $1', [u.id]);
+      for (const code of codes) await c.query('INSERT INTO recovery_codes (user_id, code_hash) VALUES ($1, $2)', [u.id, recoveryHash(u.id, code)]);
+    });
+    reply.header('Cache-Control', 'no-store');
+    return { codes };
   });
 
   // 2FA ausschalten – nur mit aktuellem Passwort
@@ -145,6 +176,7 @@ export default async function authRoutes(app) {
       return reply.code(400).send({ error: 'Passwort ist falsch' });
     }
     await q('UPDATE users SET totp_secret_enc = NULL, totp_pending_enc = NULL, totp_last_code = NULL, totp_last_at = NULL WHERE id = $1', [u.id]);
+    await q('DELETE FROM recovery_codes WHERE user_id = $1', [u.id]);
     return { ok: true };
   });
 

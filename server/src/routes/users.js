@@ -179,6 +179,7 @@ export default async function userRoutes(app) {
                   totp_last_code = $5, totp_last_at = CASE WHEN $4::text IS NULL THEN NULL ELSE now() END, disabled = false WHERE id = $1`,
           [id, seal(p.data.name.trim()), hash, secret && encrypt(secret), secret && p.data.code],
         );
+        await c.query('DELETE FROM recovery_codes WHERE user_id = $1', [id]);
       } else {
         const n = (await c.query('SELECT count(*)::int AS n FROM users')).rows[0].n;
         id = (await c.query(

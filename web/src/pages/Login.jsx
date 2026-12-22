@@ -14,6 +14,7 @@ export default function Login() {
   const [email, setEmail] = useState(localStorage.getItem('lastEmail') || '');
   const [password, setPassword] = useState('');
   const [code, setCode] = useState('');
+  const [recovery, setRecovery] = useState(false); // Backup-Code statt Authenticator-App
   const [remember, setRemember] = useState(true);
   const [challenge, setChallenge] = useState('');
   const [error, setError] = useState('');
@@ -27,7 +28,7 @@ export default function Login() {
     else nav(target || '/', { replace: true });
   };
 
-  useEffect(() => { if (step === 'totp') codeRef.current?.focus(); }, [step]);
+  useEffect(() => { if (step === 'totp') codeRef.current?.focus(); }, [step, recovery]);
   const alreadyIn = !loading && user && step === 'password';
   useEffect(() => { if (alreadyIn) go(); }, [alreadyIn]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -43,6 +44,8 @@ export default function Login() {
       if (r.next !== 'totp') { await refresh(); return; } // ohne 2FA: angemeldet, Weiterleitung übernimmt alreadyIn
       setChallenge(r.challenge);
       setPassword('');
+      setCode('');
+      setRecovery(false);
       setStep('totp');
     } catch (err) {
       setError(err.message);
@@ -67,7 +70,7 @@ export default function Login() {
   }
 
   return (
-    <AuthShell title={household?.name || 'casa.do'} subtitle={step === 'password' ? 'Melde dich an, um fortzufahren' : 'Bestätige mit deiner Authenticator-App'}>
+    <AuthShell title={household?.name || 'casa.do'} subtitle={step === 'password' ? 'Melde dich an, um fortzufahren' : recovery ? 'Gib einen deiner Backup-Codes ein' : 'Bestätige mit deiner Authenticator-App'}>
       {step === 'password' ? (
         <form onSubmit={submitPassword} className="space-y-4">
           <Field label="E-Mail">
@@ -86,7 +89,16 @@ export default function Login() {
       ) : (
         <form onSubmit={(e) => { e.preventDefault(); submitCode(); }} className="space-y-4">
           <div className="flex justify-center"><span className="grid h-14 w-14 place-items-center rounded-2xl bg-accent-soft text-accent"><ShieldCheck className="h-7 w-7" /></span></div>
-          <input
+          {recovery ? <input
+            ref={codeRef}
+            className="input text-center font-mono text-xl tracking-widest"
+            aria-label="Backup-Code"
+            autoComplete="off" autoCapitalize="none" autoCorrect="off" spellCheck={false}
+            maxLength={20}
+            value={code}
+            placeholder="xxxxx-xxxxx"
+            onChange={(e) => setCode(e.target.value)}
+          /> : <input
             ref={codeRef}
             className="input text-center font-mono text-3xl tracking-[.5em]"
             inputMode="numeric"
@@ -99,9 +111,11 @@ export default function Login() {
               setCode(v);
               if (v.length === 6 && !busy) submitCode(v);
             }}
-          />
+          />}
+          {recovery && <p className="text-center text-sm text-muted">Jeder Backup-Code funktioniert nur einmal.</p>}
           <Alert>{error}</Alert>
-          <button className="btn-primary w-full" disabled={busy || code.length !== 6}>{busy ? <Spinner /> : <ShieldCheck className="h-4 w-4" />} Anmelden</button>
+          <button className="btn-primary w-full" disabled={busy || (recovery ? code.replace(/[^a-z0-9]/gi, '').length !== 10 : code.length !== 6)}>{busy ? <Spinner /> : <ShieldCheck className="h-4 w-4" />} Anmelden</button>
+          <button type="button" className="w-full text-center text-sm text-muted underline hover:text-ink" onClick={() => { setRecovery(!recovery); setCode(''); setError(''); }}>{recovery ? 'Code aus der Authenticator-App eingeben' : 'Backup-Code verwenden'}</button>
           <button type="button" className="btn-ghost w-full" onClick={() => { setStep('password'); setError(''); }}><ArrowLeft className="h-4 w-4" /> Zurück</button>
         </form>
       )}

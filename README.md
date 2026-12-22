@@ -56,6 +56,7 @@ Oberfläche gibt es dann nicht, dafür `pg_dump` per Cron.
 ## Sicherheit
 
 - Passwörter mit Argon2id, TOTP-Geheimnisse und Zugangsdaten AES-256-GCM-verschlüsselt (`APP_KEY`)
+- Backup-Codes für die 2FA: einmal nutzbar, gespeichert wird nur eine Prüfsumme (HMAC)
 - Schutz gegen Durchprobieren (pro IP und Konto), Wiederverwendung von TOTP-Codes wird abgelehnt
 - Sitzungs-Cookies `HttpOnly`, `Secure`, `SameSite=Lax`; zusätzlicher CSRF-Header für alle Änderungen
 - Die App sollte nur über HTTPS hinter einem Reverse-Proxy erreichbar sein

@@ -61,6 +61,20 @@ export function checkTotp(code, secret) {
   }
 }
 
+// ---------- Backup-Codes (2FA-Ersatz, einmal nutzbar) ----------
+// Ohne leicht verwechselbare Zeichen (0/o, 1/l/i, u/v); 10 Zeichen aus 30 = rund 49 Bit
+const RECOVERY_ALPHABET = '23456789abcdefghjkmnpqrstvwxyz';
+export function newRecoveryCode() {
+  const s = Array.from({ length: 10 }, () => RECOVERY_ALPHABET[crypto.randomInt(RECOVERY_ALPHABET.length)]).join('');
+  return `${s.slice(0, 5)}-${s.slice(5)}`;
+}
+
+/** Prüfsumme eines Backup-Codes (an das Konto gebunden); null, wenn die Form nicht stimmt */
+export function recoveryHash(userId, code) {
+  const c = String(code || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+  return c.length === 10 ? blind(`recovery:${userId}:${c}`) : null;
+}
+
 // ---------- Verschlüsselung aller Inhalte in der Datenbank ----------
 // Inhalte (Namen, E-Mails, Aufgaben, Beträge …) werden als "e1.<AES-256-GCM>" gespeichert.
 // Für Suchen nach exakten Werten (E-Mail beim Login, Subdomain) gibt es einen
