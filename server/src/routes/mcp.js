@@ -123,6 +123,17 @@ function buildServer(app, authHeader) {
       return { verschoben: c.title, faellig };
     }));
 
+  server.registerTool('assign_task', { title: 'Aufgabe zuweisen', description: 'Zuständigkeit einer vorhandenen Aufgabe ändern. Titel oder ID.', inputSchema: { aufgabe: z.string().min(1), zustaendig: z.string().min(1).describe('Name eines Mitglieds') }, annotations: { idempotentHint: true, openWorldHint: false } },
+    run(async ({ aufgabe, zustaendig }) => {
+      const c = await findChore(aufgabe);
+      if (!c) throw new Error(`Aufgabe „${aufgabe}“ nicht gefunden`);
+      const assignee = await memberId(zustaendig);
+      // Rotation mit nur einer Person zieht mit, sonst fiele die Aufgabe beim nächsten Mal zurück
+      const rotation = c.rotation.length === 1 ? [assignee] : c.rotation;
+      await api('PUT', `/api/chores/${c.id}`, { title: c.title, notes: c.notes || '', emoji: c.emoji || '', points: c.points, repeatEvery: c.repeatEvery, repeatUnit: c.repeatUnit, rotation, assignee, dueDate: c.dueDate });
+      return { zugewiesen: c.title, zustaendig };
+    }));
+
   // ---- Einkauf ----
   server.registerTool('get_shopping_list', { title: 'Einkaufsliste', description: 'Offene Artikel einer Einkaufsliste (Standard: erste Liste), nach Kategorie.', inputSchema: { liste: z.string().optional() }, annotations: RO },
     run(async ({ liste }) => {
