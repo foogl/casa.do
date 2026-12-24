@@ -1,3 +1,4 @@
+import { BrandLockup } from './Brand.jsx';
 import InstallBanner from './InstallBanner.jsx';
 
 export default function AuthShell({ title, subtitle, children, wide = false }) {
@@ -6,7 +7,7 @@ export default function AuthShell({ title, subtitle, children, wide = false }) {
       <div className={`w-full ${wide ? 'max-w-xl' : 'max-w-md'}`}>
         <InstallBanner className="mb-6" />
         <div className="mb-8 flex flex-col items-center text-center">
-          <img src="/app-logo.svg" alt="" className="mb-4 h-16 w-16 drop-shadow-xl" />
+          <BrandLockup className="mb-6" />
           <h1 className="text-2xl font-bold tracking-tight">{title}</h1>
           {subtitle && <p className="mt-1 text-sm text-muted">{subtitle}</p>}
         </div>

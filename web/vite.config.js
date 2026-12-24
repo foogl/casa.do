@@ -9,20 +9,20 @@ export default defineConfig({
     tailwindcss(),
     VitePWA({
       registerType: 'autoUpdate',
-      includeAssets: ['icon.svg', 'favicon.svg', 'app-logo.svg', 'logo.svg', 'apple-touch-icon.png'],
+      includeAssets: ['brand/v2/*.svg', 'brand/v2/do.ico', 'brand/v2/do-apple-180.png', 'icon-192.png'],
       manifest: {
         name: 'casa.do',
         short_name: 'casa.do',
         description: 'Haushalt, Aufgaben, Einkauf, Kalender und Homelab an einem Ort',
         lang: 'de',
-        theme_color: '#0b1020',
-        background_color: '#0b1020',
+        theme_color: '#13141b',
+        background_color: '#13141b',
         display: 'standalone',
         start_url: '/',
         icons: [
-          { src: 'icon-192.png', sizes: '192x192', type: 'image/png' },
-          { src: 'icon-512.png', sizes: '512x512', type: 'image/png' },
-          { src: 'icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
+          { src: 'brand/v2/do-192.png', sizes: '192x192', type: 'image/png' },
+          { src: 'brand/v2/do-512.png', sizes: '512x512', type: 'image/png' },
+          { src: 'brand/v2/do-maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
         ],
       },
       workbox: {

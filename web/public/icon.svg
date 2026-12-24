@@ -1,9 +1,1 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
-  <defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1d3c6e"/><stop offset="1" stop-color="#0e2143"/></linearGradient></defs>
-  <rect width="1024" height="1024" fill="url(#g)"/>
-  <g transform="translate(512 512) scale(1.9) translate(0 10.56)">
-    <path d="M145.4 -53.69A155 155 0 0 1 155 0A155 155 0 0 1 0 155A155 155 0 0 1 -155 0A155 155 0 0 1 -99.39 -118.94L-16.67 -188.07A26 26 0 0 1 16.67 -188.07L81.9 -133.56A26 26 0 0 1 52.28 -91.06A105 105 0 0 0 -105 0A105 105 0 0 0 0 105A105 105 0 0 0 105 0A105 105 0 0 0 98.5 -36.37A25 25 0 0 1 145.4 -53.69Z" fill="#48abff"/>
-    <path d="M-126 -80V-170A10 10 0 0 1 -116 -180H-94A10 10 0 0 1 -84 -170V-110Z" fill="#48abff"/>
-    <path d="M-42 4L-12 34L44 -26" fill="none" stroke="#48abff" stroke-width="28" stroke-linecap="round" stroke-linejoin="round"/>
-  </g>
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024"><defs><linearGradient id="casa-do" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1d3c6e"/><stop offset="1" stop-color="#0e2143"/></linearGradient></defs><rect width="1024" height="1024" fill="url(#casa-do)"/><g transform="translate(512 512) scale(1) translate(-512 -512)" stroke-linecap="round" stroke-linejoin="round"><g transform="translate(512 491) scale(2.1)" stroke="#48abff"><path d="M50 -98.1L0 -140L-83.6 -69.6A130 130 0 1 0 129.8 38" fill="none" stroke-width="44"/><path d="M-87 -70V-142H-65V-80Z" fill="#48abff" stroke-width="8"/></g><g transform="translate(524 548.6) scale(0.74)"><path d="M-135 10L-40 105L135 -85" fill="none" stroke="#ffffff" stroke-width="72"/></g></g></svg>

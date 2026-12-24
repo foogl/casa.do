@@ -16,8 +16,6 @@ pct exec $CT -- env VERSION="$VERSION" SV_VERSION="$SV_VERSION" FORCE="${FORCE:-
 set -euo pipefail
 mkdir -p /opt/casadu && cd /opt/casadu
 tar -xzf /tmp/app.tgz && rm /tmp/app.tgz
-for s in 192 512; do rsvg-convert -w $s -h $s web/public/icon.svg -o web/public/icon-$s.png; done
-rsvg-convert -w 180 -h 180 web/public/icon.svg -o web/public/apple-touch-icon.png
 if ! docker image inspect "casadu:$VERSION" >/dev/null 2>&1 || [ "${FORCE:-0}" = 1 ]; then
   echo "== Baue casadu:$VERSION"
   docker build -q --network host --build-arg VERSION="$VERSION" -t "casadu:$VERSION" . >/dev/null

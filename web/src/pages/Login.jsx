@@ -70,7 +70,7 @@ export default function Login() {
   }
 
   return (
-    <AuthShell title={household?.name || 'casa.do'} subtitle={step === 'password' ? 'Melde dich an, um fortzufahren' : recovery ? 'Gib einen deiner Backup-Codes ein' : 'Bestätige mit deiner Authenticator-App'}>
+    <AuthShell title={household?.name || 'Anmelden'} subtitle={step === 'password' ? 'Melde dich an, um fortzufahren' : recovery ? 'Gib einen deiner Backup-Codes ein' : 'Bestätige mit deiner Authenticator-App'}>
       {step === 'password' ? (
         <form onSubmit={submitPassword} className="space-y-4">
           <Field label="E-Mail">

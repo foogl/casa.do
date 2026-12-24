@@ -33,10 +33,10 @@ export async function sendMail({ to, subject, html, text }, override = null) {
 export const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 export function mailLayout(title, bodyHtml) {
-  return `<!doctype html><html><body style="margin:0;background:#0f172a;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif">
+  return `<!doctype html><html><body style="margin:0;background:#13141b;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif">
   <div style="max-width:520px;margin:0 auto;padding:32px 20px">
-    <div style="background:#1e293b;border-radius:20px;padding:32px;color:#e2e8f0">
-      <div style="font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:#a5b4fc;margin-bottom:8px">casa.do</div>
+    <div style="background:#1c1d26;border-radius:16px;padding:32px;color:#eceef4">
+      <div style="font-size:20px;font-weight:700;letter-spacing:-.035em;color:#eceef4;margin-bottom:16px">casa<span style="color:#48abff">.</span>do</div>
       <h1 style="margin:0 0 16px;font-size:22px;color:#fff">${title}</h1>
       ${bodyHtml}
     </div>
@@ -44,6 +44,6 @@ export function mailLayout(title, bodyHtml) {
 }
 
 export function mailButton(href, label) {
-  return `<p style="margin:24px 0"><a href="${href}" style="display:inline-block;background:linear-gradient(135deg,#6366f1,#8b5cf6);color:#fff;text-decoration:none;padding:12px 22px;border-radius:12px;font-weight:600">${label}</a></p>
-  <p style="font-size:12px;color:#94a3b8;word-break:break-all">Falls der Knopf nicht geht: ${href}</p>`;
+  return `<p style="margin:24px 0"><a href="${href}" style="display:inline-block;background:#1f8ef1;color:#fff;text-decoration:none;padding:12px 22px;border-radius:20px;font-weight:600">${label}</a></p>
+  <p style="font-size:12px;color:#8b90a3;word-break:break-all">Falls der Knopf nicht geht: ${href}</p>`;
 }

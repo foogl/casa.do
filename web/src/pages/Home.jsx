@@ -1,3 +1,4 @@
+import { brandIcon } from '../lib/brand.js';
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { ArrowUpRight, Bell, CalendarDays, Check, ChevronDown, ChevronUp, ListChecks, MoreHorizontal, X } from 'lucide-react';
@@ -112,7 +113,7 @@ export function SystemTile({ s, status }) {
   return (
     <a href={s.url} target="_blank" rel="noopener" className="card group flex items-center gap-3.5 p-3.5 transition hover:border-accent/40">
       <div className="relative grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-surface-2 ring-1 ring-line">
-        {s.icon ? <img src={iconUrl(s.icon)} alt="" className="h-7 w-7" onError={(e) => { e.currentTarget.style.display = 'none'; }} /> : <span className="font-semibold">{s.name[0]}</span>}
+        {iconUrl(s.icon) || brandIcon(s.name) ? <img src={iconUrl(s.icon) || brandIcon(s.name)} alt="" className="h-7 w-7" onError={(e) => { e.currentTarget.style.display = 'none'; }} /> : <span className="font-semibold">{s.name[0]}</span>}
         <span className={`absolute -right-0.5 -top-0.5 h-3 w-3 rounded-full ring-2 ring-surface ${st ? (st.up ? 'bg-success' : 'bg-danger') : 'bg-muted'}`} title={st ? (st.up ? 'Online' : 'Nicht erreichbar') : 'Prüfe …'} />
       </div>
       <div className="min-w-0 flex-1">

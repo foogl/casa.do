@@ -1,3 +1,4 @@
+import { brandIcon } from '../lib/brand.js';
 import { useEffect, useState } from 'react';
 import { ArrowDown, ArrowUp, Pencil, Plus } from 'lucide-react';
 import { useAuth } from '../lib/auth.jsx';
@@ -75,7 +76,7 @@ export default function Systems() {
                 <button className="rounded-full p-1 text-muted hover:bg-sunken disabled:opacity-20" disabled={i === list.length - 1} onClick={() => move(i, 1)} aria-label="Nach unten"><ArrowDown className="h-4 w-4" /></button>
               </div>
               <div className="relative grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-sunken">
-                {s.icon && <img src={iconUrl(s.icon)} alt="" className="h-7 w-7" />}
+                {(s.icon || brandIcon(s.name)) && <img src={iconUrl(s.icon) || brandIcon(s.name)} alt="" className="h-7 w-7" />}
                 <span className={`absolute -right-0.5 -top-0.5 h-3 w-3 rounded-full border-2 border-surface ${st ? (st.up ? 'bg-success' : 'bg-danger') : 'bg-muted'}`} />
               </div>
               <div className="min-w-0 flex-1">

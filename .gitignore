@@ -1,8 +1,6 @@
 node_modules/
 dist/
 .env
-web/public/icon-*.png
-web/public/apple-touch-icon.png
 .env.*
 !.env.example
 backups/

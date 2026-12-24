@@ -1,3 +1,5 @@
+import { Wordmark } from './Brand.jsx';
+import { LOGO } from '../lib/brand.js';
 import { useEffect, useRef, useState } from 'react';
 import { useNoAutofill } from '../lib/noAutofill.js';
 import { useTheme } from '../lib/theme.js';
@@ -169,10 +171,10 @@ export default function Layout() {
           {/* Kopfleiste */}
           <header className="safe-top-bar sticky top-0 z-30 shrink-0 border-b border-line bg-surface/95 backdrop-blur-xl lg:static lg:bg-surface lg:backdrop-blur-none">
             <div className="flex h-14 items-center gap-3 px-4 lg:h-16 lg:px-5">
-              <Link to="/" className="flex min-w-0 items-center gap-2.5 lg:w-[236px]">
-                <img src="/app-logo.svg" alt="casa.do" className="h-8 w-8 shrink-0" />
-                <span className="hidden font-semibold lg:inline">casa.do</span>
-                <span className={`truncate font-semibold lg:hidden ${mobileSearch ? 'max-md:hidden' : ''}`}>{current?.to === '/' ? 'casa.do' : current?.label || 'casa.do'}</span>
+              <Link to="/" aria-label={!current || current.to === '/' ? 'casa.do' : `casa.do, ${current.label}`} className="flex min-w-0 items-center gap-2 lg:w-[236px]">
+                <img src={LOGO} alt="" className="h-8 w-8 shrink-0" />
+                <Wordmark className={`text-xl leading-none ${!current || current.to === '/' ? (mobileSearch ? 'max-md:hidden' : '') : 'max-lg:hidden'}`} />
+                {current && current.to !== '/' && <span className={`truncate font-semibold lg:hidden ${mobileSearch ? 'max-md:hidden' : ''}`}>{current.label}</span>}
               </Link>
               <div className="mx-auto hidden w-full max-w-md md:block"><SearchBox /></div>
               {/* Handy: Suche bleibt in der Leiste und klappt vom Knopf aus nach links auf */}

@@ -14,6 +14,7 @@
   --muted: #697086;
   --accent: #1f8ef1;
   --accent-soft: rgb(31 142 241 / .10);
+  --brand: #48abff; /* Logo-Blau, nur für Logo und den Punkt im Schriftzug */
   --ai: #9a78d6;
   --ai-soft: rgb(154 120 214 / .14);
   --success: #16a34a;
@@ -47,6 +48,7 @@
   --color-muted: var(--muted);
   --color-accent: var(--accent);
   --color-accent-soft: var(--accent-soft);
+  --color-brand: var(--brand);
   --color-ai: var(--ai);
   --color-ai-soft: var(--ai-soft);
   --color-success: var(--success);

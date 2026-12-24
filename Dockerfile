@@ -1,13 +1,10 @@
 # Casadu – Haushalts-PWA mit eingebautem Login-Portal
 FROM node:22-bookworm-slim AS web
 WORKDIR /src/web
-RUN apt-get update && apt-get install -y --no-install-recommends librsvg2-bin && rm -rf /var/lib/apt/lists/*
 COPY web/package*.json ./
 RUN npm install --no-audit --no-fund
 COPY web/ ./
-RUN for s in 192 512; do rsvg-convert -w $s -h $s public/icon.svg -o public/icon-$s.png; done \
- && rsvg-convert -w 180 -h 180 public/icon.svg -o public/apple-touch-icon.png \
- && npm run build
+RUN npm run build
 
 FROM node:22-bookworm-slim
 ARG VERSION=dev

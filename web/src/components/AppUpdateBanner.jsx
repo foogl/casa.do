@@ -1,4 +1,5 @@
 import { Download, ExternalLink, X } from 'lucide-react';
+import { LOGO } from '../lib/brand.js';
 import { appVersion, useAppUpdate } from '../lib/appUpdate.js';
 
 /** Knopf bzw. Fortschritt fürs Update, im Hinweis oben und in den Einstellungen */
@@ -39,7 +40,7 @@ export default function AppUpdateBanner() {
   if (!u.available || u.postponed) return null;
   return (
     <div className="card mb-4 flex items-start gap-3 border-accent/30 bg-accent-soft p-3.5">
-      <img src="/app-logo.svg" alt="" className="h-10 w-10 shrink-0" />
+      <img src={LOGO} alt="" className="h-10 w-10 shrink-0" />
       <div className="min-w-0 flex-1">
         <div className="text-sm font-semibold">Neue App-Version {u.version}</div>
         <div className="mb-2.5 mt-0.5 text-sm text-muted">Installiert ist {appVersion}.</div>
