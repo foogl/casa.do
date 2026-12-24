@@ -7,8 +7,10 @@
         <item name="android:textColorPrimary">@color/ink</item>
     </style>
     <!-- Startbildschirm (Android 12+ Splash API über core-splashscreen) -->
-    <style name="Theme.Casadu.Launch" parent="Theme.SplashScreen">
+    <style name="Theme.Casadu.Launch" parent="Theme.SplashScreen.IconBackground">
         <item name="windowSplashScreenBackground">@color/bg</item>
+        <!-- Dunkler Kreis hinter dem Zeichen: das weiße Symbol wäre auf hellem Grund unsichtbar -->
+        <item name="windowSplashScreenIconBackgroundColor">#16305C</item>
         <item name="windowSplashScreenAnimatedIcon">@drawable/ic_launcher_foreground</item>
         <item name="postSplashScreenTheme">@style/Theme.Casadu</item>
     </style>

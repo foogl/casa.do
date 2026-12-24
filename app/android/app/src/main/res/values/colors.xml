@@ -1,9 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Werte wie in casa.do (web/src/index.css, DESIGN.md) -->
 <resources>
-    <color name="bg">#F6F7FB</color>
-    <color name="ink">#0F172A</color>
-    <color name="muted">#64748B</color>
-    <color name="accent">#6366F1</color>
-    <color name="danger">#DC2626</color>
+    <color name="bg">#F4F5F8</color>
+    <color name="ink">#171A26</color>
+    <color name="muted">#697086</color>
+    <color name="accent">#1F8EF1</color>
+    <color name="danger">#E5484D</color>
     <color name="card">#FFFFFF</color>
 </resources>

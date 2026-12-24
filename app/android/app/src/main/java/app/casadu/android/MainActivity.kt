@@ -51,7 +51,7 @@ class MainActivity : BridgeActivity() {
             .setServerUrl(base)
             .setAllowNavigation(arrayOf(host))
             .setAppendedUserAgentString("casadu-android/${BuildConfig.VERSION_NAME}")
-            .setBackgroundColor(if (isNight()) "#0B1020" else "#F6F7FB")
+            .setBackgroundColor(if (isNight()) "#13141B" else "#F4F5F8")
             .create()
         registerPlugin(AppUpdatePlugin::class.java)
         registerPlugin(PushPlugin::class.java)

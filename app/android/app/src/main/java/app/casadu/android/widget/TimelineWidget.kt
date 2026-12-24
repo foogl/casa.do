@@ -56,7 +56,7 @@ import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
-private val DANGER = ColorProvider(Color(0xFFDC2626))
+private val DANGER = ColorProvider(Color(0xFFE5484D))
 private val GERMAN = Locale.GERMAN
 
 private sealed class Entry(val key: Long) {

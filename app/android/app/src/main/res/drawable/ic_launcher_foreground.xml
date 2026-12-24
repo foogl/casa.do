@@ -1,9 +1,15 @@
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp" android:height="108dp" android:viewportWidth="1024" android:viewportHeight="1024">
-    <!-- wie web/public/app-logo.svg (sichtbar sind 72 von 108dp: 1,9 × 72/108). casadu-Zeichen (c mit Hausdach, Kamin und Haken), innerhalb der Safe-Zone von 66dp -->
-    <group android:scaleX="1.26667" android:scaleY="1.26667" android:translateX="512" android:translateY="525.37">
-        <path android:fillColor="#FF48ABFF" android:pathData="M145.4 -53.69A155 155 0 0 1 155 0A155 155 0 0 1 0 155A155 155 0 0 1 -155 0A155 155 0 0 1 -99.39 -118.94L-16.67 -188.07A26 26 0 0 1 16.67 -188.07L81.9 -133.56A26 26 0 0 1 52.28 -91.06A105 105 0 0 0 -105 0A105 105 0 0 0 0 105A105 105 0 0 0 105 0A105 105 0 0 0 98.5 -36.37A25 25 0 0 1 145.4 -53.69Z" />
-        <path android:fillColor="#FF48ABFF" android:pathData="M-126 -80V-170A10 10 0 0 1 -116 -180H-94A10 10 0 0 1 -84 -170V-110Z" />
-        <path android:strokeColor="#FF48ABFF" android:strokeWidth="28" android:strokeLineCap="round" android:strokeLineJoin="round" android:pathData="M-42 4L-12 34L44 -26" />
+    <!-- wie web/public/app-logo.svg, sichtbar sind 72 von 108dp. Erzeugt von web/brand/logo.py -->
+    <group>
+    <group android:pivotX="512" android:pivotY="512" android:scaleX="0.66667" android:scaleY="0.66667">
+        <group android:translateX="512" android:translateY="491" android:scaleX="2.1" android:scaleY="2.1">
+            <path android:strokeColor="#FF48ABFF" android:strokeWidth="44" android:strokeLineCap="round" android:strokeLineJoin="round" android:pathData="M50 -98.1L0 -140L-83.6 -69.6A130 130 0 1 0 129.8 38" />
+            <path android:fillColor="#FF48ABFF" android:strokeColor="#FF48ABFF" android:strokeWidth="8" android:strokeLineCap="round" android:strokeLineJoin="round" android:pathData="M-87 -70V-142H-65V-80Z" />
+        </group>
+        <group android:translateX="524" android:translateY="548.6" android:scaleX="0.74" android:scaleY="0.74">
+            <path android:strokeColor="#FFFFFFFF" android:strokeWidth="72" android:strokeLineCap="round" android:strokeLineJoin="round" android:pathData="M-135 10L-40 105L135 -85" />
+        </group>
+    </group>
     </group>
 </vector>
